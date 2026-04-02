@@ -1,0 +1,163 @@
+
+
+<th:block th:fragment="sidebar">
+    <!-- Sidebar -->
+    <aside style="height: 100vh;" class="w-64 bg-gray-600 text-white min-h-screen p-4 flex flex-col dark:bg-gray-800 dark:text-gray-200 transition-all duration-300 !overflow-y-scroll">
+        <!-- Menu Header -->
+        <div class="mb-6 pt-[72px]" id="custom-padding-top_">
+            <h2 class="text-sm uppercase tracking-wide text-gray-200 dark:text-gray-400">
+                Menu
+            </h2>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto">
+            <!-- Group: Dashboard -->
+            <div class="mb-4">
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Dashboard</h3>
+                <ul>
+                    <li>
+                        <a href="/admin/dashboard"
+                            th:classappend="${requestURI == '/admin/dashboard'} ? 'bg-gray-700 text-white' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-chart-pie"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Group: Trucks Management -->
+            <div class="mb-4">
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Trucks</h3>
+                <ul>
+                    <li>
+                        <a href="/admin/trucks"
+                            th:classappend="${requestURI == '/admin/trucks' || requestURI == '/admin/trucks/form'} ? 'bg-gray-700 text-white' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-truck"></i>
+                            <span>All Trucks</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/admin/trucks/shoot/fats"
+                            th:classappend="${requestURI == '/admin/trucks/shoot/fats' || requestURI == '/admin/trucks/fats/shoot'} ? 'bg-gray-700 text-white' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-bolt"></i>
+                            <span>បាញ់ខ្លាញ់</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/admin/trucks/change/oils"
+                            th:classappend="${requestURI == '/admin/trucks/change/oils' || requestURI == '/admin/trucks/oils/change'} ? 'bg-gray-700 text-white' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-refresh"></i>
+                            <span>ប្តូរប្រេង</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/truck-distances"
+                            th:classappend="${requestURI.startsWith('/truck-distances')} ? 'bg-gray-700 text-white' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fa fa-arrows"></i>
+                            <span>Truck Distances</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Group: Reports -->
+            <div class="mb-4">
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Reports</h3>
+                <ul>
+                    <li>
+                        <a href="/admin/trucks/fats/reports"
+                            th:classappend="${requestURI == '/admin/trucks/fats/reports'} ? 'bg-gray-700 text-white' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fa fa-arrows-rotate"></i>
+                            <span>របាយការណ៍បាញ់ខ្លាញ់</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/admin/trucks/oils/reports"
+                            th:classappend="${requestURI == '/admin/trucks/oils/reports'} ? 'bg-gray-700 text-white' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fa fa-arrows-rotate"></i>
+                            <span>របាយការណ៍ប្ដូរប្រេង</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/inspections/reports"
+                            th:classappend="${requestURI == '/inspections/reports'} ? 'bg-gray-700 text-white' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-truck"></i>
+                            <span>Inspections Report</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Group: Users & Drivers -->
+            <div class="mb-4">
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Users & Drivers</h3>
+                <ul>
+                    <li>
+                        <a href="/admin/drivers"
+                            th:classappend="${requestURI.startsWith('/admin/drivers')} ? 'bg-gray-700 text-white' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-users"></i>
+                            <span>Drivers</span>
+                        </a>
+                    </li>
+                    <li sec:authorize="!hasRole('USER')">
+                        <a href="/admin/users"
+                            th:classappend="${requestURI.startsWith('/admin/users')} ? 'bg-gray-700 text-white' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-users"></i>
+                            <span>Users</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Group: Settings -->
+            <div class="mb-4" sec:authorize="!hasRole('USER')">
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Settings</h3>
+                <ul>
+                    <li>
+                        <a href="/fats-oils-settings"
+                            th:classappend="${requestURI.startsWith('/fats-oils-settings')} ? 'bg-gray-700 text-white' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="menu-icon h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                      d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                            <span>Settings</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Theme Toggle -->
+        <div class="mt-auto pt-4">
+            <button id="theme-toggle" class="flex items-center space-x-2 w-full p-2 rounded-lg text-gray-300 hover:bg-gray-700 transition-colors">
+                <svg id="theme-toggle-dark-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
+                </svg>
+                <svg id="theme-toggle-light-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"></path>
+                </svg>
+                <span id="theme-toggle-text" class="text-sm">Toggle theme</span>
+            </button>
+        </div>
+    </aside>
+</th:block>
+
+
+<script>
+    $(function() {
+        $('[is-show="true"]').removeAtt('style');
+    })
+
+</script>

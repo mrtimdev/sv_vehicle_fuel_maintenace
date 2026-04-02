@@ -1,0 +1,258 @@
+
+
+body{background-color:inherit;position:relative}#main-content{margin-left:230px}.dt-container .top{display:flex;justify-content:space-around}.dt-container .top:nth-child(1),.dt-container .top:nth-child(2){width:50% !important}.dt-container .top:nth-child(1){text-align:start !important}.dt-container .top:nth-child(2){text-align:end !important}.dt-container .dataTable thead th .dt-column-header .dt-column-title{align-items:center !important}[x-cloak]{display:none !important}#queueMonitor{width:280px;transition:all .3s ease}#queueMonitor:hover{transform:translateY(-5px);box-shadow:0 10px 20px rgba(0,0,0,.1)}.dark #queueMonitor{box-shadow:0 4px 6px rgba(0,0,0,.3)}.custom-backdrop-blur-md{backdrop-filter:blur(12px) !important}/*# sourceMappingURL=admin.css.map */
+
+body {
+    font-size: 12px;
+}
+
+/* Smooth transitions for cards & links */
+.card-hover {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0px 6px 15px rgba(0, 0, 0, 0.1);
+}
+
+/* Sidebar custom scrollbar */
+.sidebar {
+    overflow-y: auto;
+}
+.sidebar::-webkit-scrollbar {
+    width: 6px;
+}
+.sidebar::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.3);
+    border-radius: 3px;
+}
+.sidebar::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(255, 255, 255, 0.5);
+}
+
+/* Page fade-in animation */
+.fade-in {
+    animation: fadeIn 0.4s ease-in-out;
+}
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Chart container styling */
+.chart-container {
+    position: relative;
+    height: 300px;
+    width: 100%;
+}
+
+/* Button ripple effect */
+.btn-ripple {
+    position: relative;
+    overflow: hidden;
+}
+.btn-ripple::after {
+    content: "";
+    position: absolute;
+    background: rgba(255, 255, 255, 0.4);
+    border-radius: 50%;
+    width: 0;
+    height: 0;
+    transform: scale(0);
+    opacity: 0;
+    pointer-events: none;
+}
+.btn-ripple:active::after {
+    width: 200%;
+    height: 200%;
+    opacity: 1;
+    transform: scale(1);
+    transition: width 0.3s ease, height 0.3s ease, opacity 0.6s ease;
+}
+
+.dataTables_wrapper  
+{
+    padding: 20px;
+}
+
+input[type="checkbox"] {
+    width: 1.2em;
+    height: 1.2em;
+    margin-top: 0.2em;
+}
+
+#bulkDeleteBtn {
+    transition: all 0.3s ease;
+}
+
+#bulkDeleteBtn:not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+
+[x-cloak] {
+  display: none !important;
+}
+
+/* Use Battambang with safe fallbacks */
+body {
+  font-family: "Battambang", "Noto Sans Khmer", "Khmer OS Battambang",
+               "Khmer OS System", "Khmer UI", "DaunPenh", sans-serif;
+}
+
+
+#main-content {
+  transition: margin-left 0.1s ease-in-out; /* smooth animation */
+  margin-left: 0; /* default closed */
+}
+
+#main-content.sidebar-open {
+  margin-left: 230px; /* when sidebar open on desktop */
+}
+
+@media (max-width: 640px) {
+  /* On mobile main content stays full width */
+  #main-content,
+  #main-content.sidebar-open {
+    margin-left: 0;
+  }
+}
+
+
+/* Overlay covering entire screen */
+#sidebarOverlay {
+    position: fixed;      /* fixed to viewport */
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background-color: rgba(0, 0, 0, 0.5); /* semi-transparent black */
+    z-index: 39;        /* high enough to be above sidebar/content */
+    display: none;        /* hidden by default */
+}
+
+/* Show overlay when active */
+#sidebarOverlay.active {
+    display: block;
+    backdrop-filter: blur(4px);
+
+}
+
+/* Mobile only: hide overlay on large screens */
+@media (min-width: 640px) {
+    #sidebarOverlay {
+        display: none !important;
+    }
+}
+
+
+/* full screen overlay */
+#preloader {
+    position: fixed;
+    inset: 0;                /* shorthand for top:0;left:0;right:0;bottom:0; */
+    background: #00000075;
+    display: flex;
+    justify-content: center; /* center horizontally */
+    align-items: center;      /* center vertically */
+    z-index: 9999;
+    transition: opacity 0.6s ease, visibility 0.6s ease;
+      backdrop-filter: blur(4px);
+}
+
+/* make content a grid of 2 rows */
+#preloader .preloader-content {
+    display: grid;
+    grid-template-rows: auto auto; /* 2 rows: first for img, second for text */
+    row-gap: 15px;                /* space between rows */
+    justify-items: center;        /* center items horizontally in grid */
+    animation: fadeIn 1s ease-in-out;
+}
+
+#preloader img {
+    width: 120px;
+    height: auto;
+    animation: pulse 1.5s infinite;
+}
+
+#preloader p {
+    font-size: 14px;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    margin: 0;
+}
+
+/* hide preloader */
+#preloader.hidden {
+    opacity: 0;
+    visibility: hidden;
+}
+
+/* animations */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.05); opacity: 0.9; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+
+.select2-container .select2-selection--single
+{
+    height: 46px !important;
+}
+
+.select2-container--default .select2-selection--single
+{
+    background-color: #ffffff;
+}
+.dark .select2-container--default .select2-selection--single
+{
+    background-color: #1f2937;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered
+{
+    
+    color: rgb(31 41 55 / var(--tw-text-opacity, 1)) !important;
+}
+
+.dark .select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: rgb(229 231 235 / var(--tw-text-opacity, 1)) !important;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered
+{
+    line-height: 46px !important;
+}
+.select2-container--default .select2-selection--single .select2-selection__arrow
+{
+    top: 10px !important;
+}
+
+/* Hide scrollbar but still scrollable */
+.scrollbar-hide::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Opera */
+}
+.scrollbar-hide {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+}
+
+/* Hide text on mobile */
+.logo-text {
+    display: none;
+    font-size: 1.25rem; /* text-xl */
+    font-weight: 600;   /* font-semibold */
+}
+
+/* Show text from desktop (min-width: 768px like Tailwind md) */
+@media (min-width: 768px) {
+    .logo-text {
+        display: inline-block;
+    }
+}

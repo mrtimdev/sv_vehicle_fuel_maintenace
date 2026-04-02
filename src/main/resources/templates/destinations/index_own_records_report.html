@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<th:block th:fragment="~{layouts/main :: head}">
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css"/>
+    <style>
+    /* Custom scrollbar for mobile */
+    #mobileCards::-webkit-scrollbar {
+        width: 4px;
+    }
+    
+    #mobileCards::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    
+    #mobileCards::-webkit-scrollbar-thumb {
+        background: rgba(156, 163, 175, 0.5);
+        border-radius: 2px;
+    }
+    
+    /* Smooth animations */
+    .card-enter {
+        animation: cardEnter 0.3s ease-out;
+    }
+    
+    @keyframes cardEnter {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    /* Swipe hint animation */
+    @keyframes swipeHint {
+        0%, 100% { transform: translateX(0); }
+        50% { transform: translateX(-10px); }
+    }
+    
+    .swipe-hint {
+        animation: swipeHint 2s ease-in-out infinite;
+    }
+</style>
+</th:block>
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Destinations')}">
+    <th:block th:fragment="content">
+        <div class="">
+            <div class="mx-auto sm:px-6 lg:px-8">
+
+                <!-- Success Message -->
+                <div th:if="${success}" class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4" role="alert">
+                    <span class="block sm:inline" th:text="${success}"></span>
+                </div>
+
+                <!-- Error Message -->
+                <div th:if="${error}" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
+                    <span class="block sm:inline" th:text="${error}"></span>
+                </div>
+
+
+                <div class="flex justify-between items-center mb-6">
+                    <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200" th:text="#{destinations}"></h1>
+
+                    <div class="flex gap-2 items-center">
+        
+                        <a th:href="@{/destinations/u/report(
+                            page=${i}, size=${pageSize}, sortBy='name', order=${order == 'asc' ? 'desc' : 'asc'},
+                            all=${showAll},
+                            query=${query != null ? query : ''},
+                            startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
+                            export='excel'
+                        )}" 
+                            class="bg-green-500 hover:bg-green-700 text-white px-4 py-2 rounded-md flex items-center space-x-2">
+                            <i class="fas fa-file-export"></i>
+                            <span>Export Excel Reports Only</span>
+                        </a>
+                        
+                    </div>
+
+                    <!-- <div th:if="${!isDesktop}" class="flex gap-2 items-center mb-6">
+                    
+                        <a th:href="@{/destinations/u/report(
+                            page=${i}, size=${pageSize}, sortBy='name', order=${order == 'asc' ? 'desc' : 'asc'},
+                            all=${showAll},
+                            query=${query != null ? query : ''},
+                            startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
+                            export='excel'
+                        )}" 
+                            class="bg-gray-500 hover:bg-gray-700 text-white px-4 py-2 rounded-md flex items-center space-x-2">
+                            <i class="fas fa-file-export"></i>
+                            <span>Export Excel</span>
+                        </a>
+                        
+                    </div> -->
+                    
+                </div>
+
+                
+
+                
+                <div class="mb-2 p-5 pb-5 bg-white dark:bg-gray-800 rounded-lg shadow-md transition-colors duration-300" 
+                    th:classappend="${(startDate != null) or (endDate != null) or (!#strings.isEmpty(query))} ? 'open' : ' hidden'"
+                    id="filterContent"
+                >
+                    <form method="get"
+                        
+                        
+                    >
+                        <fieldset class="p-5 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm">
+                            <legend class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Filters</legend>
+                                <div class="grid grid-cols-3 md:grid-cols-3 gap-4" th:class="${!isDesktop} ? 'grid grid-cols-2 gap-4' : 'grid grid-cols-2 md:grid-cols-3 gap-4'">
+                                    <div class="mb-4">
+                                        <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                                            <i class="far fa-calendar-alt mr-2 text-primary-600"></i>Start Date
+                                        </label>
+                                        <input type="text"
+                                            name="startDate"
+                                            th:value="${startDate != null} ? ${#temporals.format(startDate, 'MMM dd, yyyy')} : ''"
+                                            class="datepicker w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm"
+                                            placeholder="Select start date"/>
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                                            <i class="far fa-calendar-alt mr-2 text-primary-600"></i>End Date
+                                        </label>
+                                        <input type="text"
+                                            name="endDate"
+                                            th:value="${endDate != null} ? ${#temporals.format(endDate, 'MMM dd, yyyy')} : ''"
+                                            class="datepicker w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm"
+                                            placeholder="Select end date"/>
+                                    </div>
+
+                                    <div th:if="${isDesktop}">
+                                        <label for="searchInput" class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                                            <i class="fa fa-search mr-2 text-primary-600"></i>Search by truck or destination
+                                        </label>
+                                        <input id="searchInput" type="text" name="query" th:value="${query}" placeholder="Search by truck or destination"
+                                        class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
+                                    </div>
+                                </div>
+                                <div th:if="${!isDesktop}">
+                                    <label for="searchInput" class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                                        <i class="fa fa-search mr-2 text-primary-600"></i>Search by truck or destination
+                                    </label>
+                                    <input id="searchInput" type="text" name="query" th:value="${query}" placeholder="Search by truck or destination"
+                                    class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
+                                </div>
+                        </fieldset>
+
+                        <div class="mt-4 flex justify-end">
+                            <div class="flex gap-2">
+                                <button type="submit"
+                                    th:text="#{apply_filters}"
+                                    class="px-6 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm">
+                                    Apply Filters
+                                </button>
+                                <a href="/destinations/u/report"
+                                    th:text="#{reset}"
+                                    class="px-6 py-2 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 focus:ring-2 focus:ring-red-500 focus:outline-none shadow-sm">
+                                    Reset
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+
+                
+
+                <div class="p-5 bg-white dark:bg-gray-800 rounded-lg shadow-md transition-colors duration-300">
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <form method="get" class="flex items-center gap-4 text-gray-800 dark:text-gray-200">
+                                <div class="flex items-center">
+                                    <label for="size">Size:</label>
+                                    <select id="size" name="size" onchange="this.form.submit()" class="truck w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-gray-100">
+                                        <option th:value="5" th:selected="${pageSize == '5'}">5</option>
+                                        <option th:value="10" th:selected="${pageSize == '10'}">10</option>
+                                        <option th:value="20" th:selected="${pageSize == '20'}">20</option>
+                                        <option th:value="50" th:selected="${pageSize == '50'}">50</option>
+                                        <option th:value="100" th:selected="${pageSize == '100'}">100</option>
+                                        <option th:value="200" th:selected="${pageSize == '200'}">200</option>
+                                        <option th:value="500" th:selected="${pageSize == '500'}">500</option>
+                                        <option th:value="1000" th:selected="${pageSize == '1000'}">1000</option>
+                                        <option th:value="all" th:selected="${pageSize.toString() == 'all'}">All</option>
+                                    </select>
+                                </div>
+                            </form>
+
+                            <a id="toggleFilter" class="cursor-pointer inline-flex gap-2 items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-gray-600 hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 dark:focus:ring-offset-gray-800">
+                                <i class="fa fa-filter"></i>  
+                                <span class="button-text">Show Filter</span>
+                            </a>
+                        </div>
+                        
+                        <div th:if="${isDesktop}">
+                            <table class="w-full border-collapse border border-gray-300 dark:border-gray-700">
+                                <thead>
+                                    <tr class="bg-gray-200 dark:bg-gray-700 text-left transition-colors duration-300">
+                                        <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{no}" style="width: 10px;">No</th>
+                                        <th style="width: 100px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{date}">Date</th>
+                                        <th style="width: 100px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{truck}">License Plate</th>
+                                        <th class="text-center p-3 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                                            <a th:href="@{/destinations/u/report(sortBy='code', order=${order == 'asc' ? 'desc' : 'asc'})}" th:text="#{code}">
+                                                Code
+                                            </a>
+                                        </th>
+                                        <th class="p-3 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                                            <a th:href="@{/destinations/u/report(sortBy='name', order=${order == 'asc' ? 'desc' : 'asc'})}" th:text="#{destination}">
+                                                destination
+                                            </a>
+                                        </th>
+                                        <th class="text-center p-3 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" >
+                                            <a th:href="@{/destinations/u/report(sortBy='distance', order=${order == 'asc' ? 'desc' : 'asc'})}" th:text="#{distance_header}">
+                                                Distance
+                                            </a>
+                                        </th>
+                                        <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{status}">status</th>
+                                        <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{note}"></th>
+
+                                        <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{created_at}">Created At</th>
+                                        <th sec:authorize="hasRole('ADMIN')" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{created_by}">Created By</th>
+                                        
+                                        
+                                    </tr>
+                                </thead>
+
+                                <tbody >
+                                    <tr th:each="item,iterStat : ${data}" 
+                                        class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300">
+
+                                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" 
+                                            th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}">1
+                                        </td>
+
+                                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${#temporals.format(item.date, 'MMM dd, yyyy')}"></td>
+
+                                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${item.truck.licensePlate}"></td>
+                                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${item.setting?.code}"></td>
+                                        <td class="p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${item.setting?.name}"></td>
+                                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${item.setting?.getDistanceFormat()}"></td>
+
+                                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" >
+                                            <div th:utext="${@setting.formatStatus(item.status)}"></div>
+                                        </td>
+
+                                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${item.note}"></td>
+
+
+                                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${#temporals.format(item.createdAt, 'MMM dd, yyyy HH:mm a')}"></td>
+                                        <td 
+                                            sec:authorize="hasRole('ADMIN')"
+                                            class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${item.createdBy.fullName}"></td>
+                                        
+                                        
+                                        
+                                    </tr>
+                                    <tr th:if="${data.empty}">
+                                        <!-- Option 1: Using the full version -->
+                                        <th:block th:insert="components :: empty-state(
+                                            icon=${'M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'},
+                                            title='No destinations found',
+                                            message='No data is currently available. Try adjusting your search or add a new destination.',
+                                            buttonText=null,
+                                            buttonLink=null
+                                        )" />
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+
+                        <div th:if="${!isDesktop}">
+                            <div class="space-y-4" id="mobileCards">
+                                <div th:each="item,iterStat : ${data}" 
+                                    class="bg-white dark:bg-gray-800 rounded-xl shadow-md hover:shadow-xl 
+                                            border border-gray-200 dark:border-gray-700 transition-all duration-300 
+                                            transform hover:-translate-y-1">
+                                    <div class="p-4 border-b border-gray-100 dark:border-gray-700">
+                                        <div class="flex justify-between items-start">
+                                            <div>
+                                                <div class="flex items-center space-x-2 mb-2">
+                                                    <span class="px-3 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 
+                                                                rounded-full text-xs font-semibold uppercase tracking-wider"
+                                                        th:text="${item.setting?.code}">
+                                                    </span>
+                                                    <span class="text-xs text-gray-500 dark:text-gray-400">
+                                                        #<span th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}"></span>
+                                                    </span>
+                                                    <div th:utext="${@setting.formatStatus(item.status)}"></div>
+                                                </div>
+                                                <div class="text-gray-800 dark:text-white font-extrabold" 
+                                                    >
+                                                    <h3 th:text="${item.setting?.name}"></h3>
+                                                </div>
+                                            </div>
+                                            
+                                        </div>
+                                    </div>
+
+                                    <!-- Card Body - Key Information -->
+                                    <div class="p-4">
+                                        <!-- Info Grid -->
+                                        <div class="grid grid-cols-2 gap-4 mb-4">
+                                            <div class="space-y-2">
+                                                <div>
+                                                    <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Date</p>
+                                                    <p class="text-sm font-medium text-gray-800 dark:text-white"
+                                                    th:text="${#temporals.format(item.date, 'MMM dd, yyyy')}">
+                                                    </p>
+                                                </div>
+                                                <div>
+                                                    <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Truck</p>
+                                                    <p class="text-sm font-medium text-gray-800 dark:text-white"
+                                                    th:text="${item.truck.licensePlate}">
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div class="space-y-2 text-right">
+                                                <div>
+                                                    <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Distance</p>
+                                                    <p class="text-sm font-extrabold text-gray-800 dark:text-white"
+                                                    th:text="${item.setting?.getDistanceFormat()}">
+                                                    </p>
+                                                </div>
+                                                <div>
+                                                    <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Created</p>
+                                                    <p class="text-sm font-medium text-gray-800 dark:text-white"
+                                                    th:text="${#temporals.format(item.createdAt, 'MMM dd, HH:mm')}">
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div th:if="${item.note != null and item.note != ''}" class="space-y-2 pt-3 pb-2">
+                                            <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Note</p>
+                                            <p th:text="${item.note}" class="text-sm font-medium text-gray-800 dark:text-white"></p>
+                                        </div>
+                                    </div>
+
+                                    
+                                </div>
+
+                                <!-- Empty State for Mobile -->
+                                <div th:if="${data.empty}" class="py-12 px-4 text-center">
+                                    <div class="max-w-md mx-auto">
+                                        <div class="w-24 h-24 mx-auto mb-6">
+                                            <div class="w-full h-full rounded-full bg-gradient-to-r from-blue-100 to-purple-100 
+                                                        dark:from-blue-900/30 dark:to-purple-900/30 flex items-center justify-center">
+                                                <svg class="w-12 h-12 text-blue-500 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" 
+                                                        d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                                </svg>
+                                            </div>
+                                        </div>
+                                        <h3 class="text-xl font-bold text-gray-800 dark:text-white mb-2">No destinations found</h3>
+                                        <p class="text-gray-600 dark:text-gray-400 mb-6">No data is currently available. Try adjusting your search or add a new destination.</p>
+                                        
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- Details Modal -->
+                        <div id="detailsModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+                            <div class="absolute inset-0" onclick="closeModal()"></div>
+                            <div class="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-800 rounded-t-2xl 
+                                        transform transition-transform duration-300 ease-out"
+                                id="modalContent">
+                                <!-- Modal content will be loaded dynamically -->
+                            </div>
+                        </div>
+
+
+                        <div class="flex justify-start mt-4 items-center" th:if="${not data.empty}">
+
+                            <ul class="inline-flex -space-x-px mr-4" 
+                                th:if="${totalPages > 1}">
+                                <li th:each="i : ${#numbers.sequence(0, totalPages-1)}">
+                                    <a th:href="@{/destinations/u/report(page=${i}, size=${pageSize}, sortBy='name', order=${order == 'asc' ? 'desc' : 'asc'},
+                                        all=${showAll},
+                                        query=${query != null ? query : ''},
+                                        startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                                        endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
+                                    )}"
+                                    th:text="${i + 1}"
+                                    class="px-3 py-1 border rounded-md mr-1 text-blue-500 hover:bg-blue-100 dark:hover:bg-gray-700"
+                                    th:classappend="${i == currentPage} ? ' bg-blue-500 text-white'">
+                                    </a>
+                                </li>
+                            </ul>
+
+                            <a th:href="@{/destinations/u/report(all=true)}"
+                                class="px-3 py-1 border rounded-md bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600"
+                                th:text="#{show_all}"
+                                >
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </th:block>
+</th:block>
+
+
+
+<th:block th:fragment="~{layouts/main :: body-scripts}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js" ></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+    
+    <script>
+        $(function() {
+            $('#truck').select2({
+                placeholder: "Select Truck",
+                allowClear: true
+            });
+            $('#truck').on('change', function () {
+                $('#licensePlate').val('');
+            });
+
+            if($("#filterContent").hasClass('open')) {
+                $(this).find('.button-text').text("Hide Filter");
+            } else {
+                $(this).find('.button-text').text("Show Filter");
+            }
+
+            $("#toggleFilter").click(function(e) {
+                e.preventDefault();
+                $("#filterContent").toggleClass('open').slideToggle();
+                if($("#filterContent").hasClass('open')) {
+                    $(this).find('.button-text').text("Hide Filter");
+                } else {
+                    $(this).find('.button-text').text("Show Filter");
+                }
+                
+            })
+            $(".datepicker").flatpickr({
+                dateFormat: "M d, Y",
+                allowInput: true
+            });
+            
+
+            $(document).on('click', '.show-details', function(e) {
+                const id = $(this).data("id");
+                showDetailsModal(id);
+            });
+
+        })
+
+    // Toggle card menu
+    function toggleCardMenu(button) {
+        const menu = button.nextElementSibling;
+        const isVisible = menu.classList.contains('hidden');
+        
+        // Close all other menus
+        document.querySelectorAll('#mobileCards [class*="absolute right-0"]').forEach(m => {
+            if (m !== menu) m.classList.add('hidden');
+        });
+        
+        menu.classList.toggle('hidden', !isVisible);
+    }
+
+    // Close menu when clicking elsewhere
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.relative')) {
+            document.querySelectorAll('#mobileCards [class*="absolute right-0"]').forEach(menu => {
+                menu.classList.add('hidden');
+            });
+        }
+    });
+
+    // Swipe functionality for cards
+    let touchStartX = 0;
+    let touchEndX = 0;
+    
+    document.addEventListener('touchstart', e => {
+        touchStartX = e.changedTouches[0].screenX;
+    });
+    
+    document.addEventListener('touchend', e => {
+        touchEndX = e.changedTouches[0].screenX;
+        handleSwipe();
+    });
+    
+    function handleSwipe() {
+        const swipeThreshold = 50;
+        if (touchEndX < touchStartX - swipeThreshold) {
+            // Swipe left - show actions
+            console.log('Swiped left');
+        }
+        if (touchEndX > touchStartX + swipeThreshold) {
+            // Swipe right
+            console.log('Swiped right');
+        }
+    }
+
+    // Modal functions
+    function showDetailsModal(itemId) {
+        // You can load detailed information via AJAX here
+        const modal = document.getElementById('detailsModal');
+        const content = document.getElementById('modalContent');
+        
+        // Simple example - in reality, you'd fetch data from server
+        content.innerHTML = `
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-gray-800 dark:text-white">Destination Details</h3>
+                    <button onclick="closeModal()" class="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full">
+                        <svg class="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                <p class="text-gray-600 dark:text-gray-400">Loading details for ID: ${itemId}</p>
+                <!-- Add more detailed information here -->
+            </div>
+        `;
+        
+        modal.classList.remove('hidden');
+        content.classList.remove('translate-y-full');
+    }
+    
+    function closeModal() {
+        const modal = document.getElementById('detailsModal');
+        const content = document.getElementById('modalContent');
+        
+        content.classList.add('translate-y-full');
+        setTimeout(() => {
+            modal.classList.add('hidden');
+        }, 300);
+    }
+
+    // Pull to refresh indicator
+    let startY = 0;
+    let pullDown = 0;
+    
+    document.addEventListener('touchstart', e => {
+        if (window.scrollY === 0) {
+            startY = e.touches[0].pageY;
+        }
+    });
+    
+    document.addEventListener('touchmove', e => {
+        if (window.scrollY === 0) {
+            pullDown = e.touches[0].pageY - startY;
+            if (pullDown > 0) {
+                // Show pull to refresh indicator
+            }
+        }
+    });
+    </script>
+        
+</th:block>

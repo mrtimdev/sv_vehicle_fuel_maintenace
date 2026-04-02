@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<th:block th:fragment="~{layouts/main :: head}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css"/>
+    <style>
+        .checkbox-cell {
+            width: 40px;
+        }
+        .select2-container {
+            min-width: 200px;
+        }
+    </style>
+</th:block>
+
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Average List')}">
+    <th:block th:fragment="content">
+        <div class="mx-auto sm:px-6 lg:px-8">
+            <div th:if="${error}" class="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+                <span th:text="${error}"></span>
+            </div>
+
+            <div th:if="${success}" class="mb-4 p-3 bg-green-100 border border-green-400 text-green-700 rounded">
+                <span th:text="${success}"></span>
+            </div>
+
+            <!-- Page Header -->
+            <div th:class="${isDesktop} ? 'flex justify-between items-center mb-6' : 'grid grid-rows-2 justify-between items-center mb-6'">
+                <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200" th:text="#{averages}+' '+ Measurement"></h1>
+
+                <div class="flex gap-2 items-center">
+                    
+                    <a th:href="@{/averages/form}" 
+                       class="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-md transition duration-200">
+                        <i class="fa fa-plus-circle"></i> 
+                        <span th:text="#{add_new_entry}" th:if="${isDesktop}"></span>
+                        <span th:text="#{new}" th:if="${!isDesktop}"></span>
+                    </a>
+
+                    <!-- CSV Export -->
+                    <a th:href="@{/averages/list(export='csv', format='csv', truckId=${truckId})}"
+                    class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded flex items-center gap-2">
+                        <i class="fas fa-file-csv"></i> Export CSV
+                    </a>
+
+                    <!-- Excel Export -->
+                    <a th:href="@{/averages/list(export='excel', format='xlsx', truckId=${truckId})}"
+                    class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded flex items-center gap-2">
+                        <i class="fas fa-file-excel"></i> Export Excel
+                    </a>
+                </div>
+            </div>
+
+            <!-- Main Content Container -->
+            <div class="p-5 bg-white dark:bg-gray-800 rounded-lg shadow-md transition-colors duration-300">
+                <!-- Mobile View -->
+                <div th:if="${!isDesktop}">  
+                    <div 
+                        th:replace="~{averages/mobile-view :: mobile-view}">
+                    </div>
+
+                 </div>
+                
+
+                <!-- Desktop View -->
+                <div th:if="${isDesktop}">
+                    <div 
+                        th:replace="~{averages/desktop-view :: desktop-view}">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </th:block>
+</th:block>
+
+<th:block th:fragment="~{layouts/main :: body-scripts}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+    
+    <script>
+        
+    </script>
+</th:block>

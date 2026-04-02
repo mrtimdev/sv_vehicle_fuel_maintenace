@@ -1,0 +1,31 @@
+{
+  "name": "sv_service_checker",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "tailwindcss -i ./src/main/resources/tailwind/input.css -o ./src/main/resources/static/css/main.css --minify",
+    "watch": "tailwindcss -i ./src/main/resources/tailwind/input.css -o ./src/main/resources/static/css/main.css --watch"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.18"
+  },
+  "dependencies": {
+    "@tailwindcss/forms": "^0.5.10",
+    "dayjs": "^1.11.18"
+  },
+  "description": "",
+  "main": "tailwind.config.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mrtimdev/sv_service_checker.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/mrtimdev/sv_service_checker/issues"
+  },
+  "homepage": "https://github.com/mrtimdev/sv_service_checker#readme"
+}

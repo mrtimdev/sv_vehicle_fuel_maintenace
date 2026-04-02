@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Dashboard')}">
+    <th:block th:fragment="content">
+        <div class="mx-auto sm:px-6 lg:px-8">
+
+            <div class="shadow-lg rounded-xl flex-1 w-full mb-8 p-4">
+                <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-gray-200 mb-2">
+                    <span th:text="#{welcome_back}">Welcome!</span>, <span class="text-primary" th:text="${user.username}">User</span>!
+                </h1>
+                <p class="text-gray-500">Here's what's happening with your Vehicles today</p>
+            </div>
+
+           
+
+
+
+            <div class="mb-8 w-full">
+                <div class=" shadow-lg rounded-xl p-4 w-full">
+                    <div class="main-content overflow-y-auto">
+                    
+                    
+                    <!-- Dashboard Content -->
+                    <div class="p-6">
+                        <!-- Stats Overview -->
+                        <div class="grid grid-cols-4 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8" style="display: none;">
+                            <div class="card bg-gray-100 dark:bg-gray-800 stat-card p-5">
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <p class="text-gray-500 text-sm">Total Requests</p>
+                                        <h3 class="text-gray-500 dark:text-gray-200 text-2xl font-bold" th:text="${totalRequests}">142</h3>
+                                    </div>
+                                    <div class="bg-blue-100 p-3 rounded-full">
+                                        <i class="fas fa-file-invoice text-blue-600 text-xl"></i>
+                                    </div>
+                                </div>
+                                <p class="text-green-500 text-sm mt-2"><i class="fas fa-arrow-up"></i> 12% from last week</p>
+                            </div>
+                            
+                            <div class="card bg-gray-100 dark:bg-gray-800 stat-card pending p-5">
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <p class="text-gray-500 text-sm">Pending Approval</p>
+                                        <h3 class="text-gray-500 dark:text-gray-200 text-2xl font-bold" th:text="${pendingRequests}">28</h3>
+                                    </div>
+                                    <div class="bg-yellow-100 p-3 rounded-full">
+                                        <i class="fas fa-clock text-yellow-600 text-xl"></i>
+                                    </div>
+                                </div>
+                                <p class="text-red-500 text-sm mt-2"><i class="fas fa-arrow-up"></i> 3 new today</p>
+                            </div>
+                            
+                            <div class="card bg-gray-100 dark:bg-gray-800 stat-card approved p-5">
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <p class="text-gray-500 text-sm">Approved</p>
+                                        <h3 class="text-gray-500 dark:text-gray-200 text-2xl font-bold" th:text="${approvedRequests}">94</h3>
+                                    </div>
+                                    <div class="bg-green-100 p-3 rounded-full">
+                                        <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                                    </div>
+                                </div>
+                                <p class="text-green-500 text-sm mt-2"><i class="fas fa-arrow-up"></i> 8% from last week</p>
+                            </div>
+                            
+                            <div class="card bg-gray-100 dark:bg-gray-800 stat-card rejected p-5">
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <p class="text-gray-500 text-sm">Rejected</p>
+                                        <h3 class="text-gray-500 dark:text-gray-200 text-2xl font-bold" th:text="${rejectedRequests}">20</h3>
+                                    </div>
+                                    <div class="bg-red-100 p-3 rounded-full">
+                                        <i class="fas fa-times-circle text-red-600 text-xl"></i>
+                                    </div>
+                                </div>
+                                <p class="text-gray-500 text-sm mt-2"><i class="fas fa-minus"></i> No change</p>
+                            </div>
+                        </div>
+                        
+        
+                        <!-- Recent Requests and Chat -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            
+                            <div class="bg-white shadow rounded-lg mb-8">
+                                <div class="p-4 border-b">
+                                    <h2 class="text-xl font-semibold text-gray-600">Recent Fats Reports</h2>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="min-w-full text-sm">
+                                        <thead>
+                                            <tr class="bg-gray-200 text-gray-600 uppercase text-xs leading-normal">
+                                                <th class="py-3 px-6 text-center">#</th>
+                                                <th class="py-3 px-6 text-center">Truck</th>
+                                                <th class="py-3 px-6 text-center">Date</th>
+                                                <th class="py-3 px-6 text-center">Current Km</th>
+                                                <th class="py-3 px-6 text-center">Next Range</th>
+                                                <th class="py-3 px-6 text-center">Status</th>
+                                                <th class="py-3 px-6 text-center">Note</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="text-gray-600">
+                                            <tr th:each="report, iStat : ${recentFats}" 
+                                                class="border-b hover:bg-gray-50">
+                                                <td class="py-3 px-6 text-center" th:text="${iStat.index + 1}"></td>
+                                                <td class="py-3 px-6 text-center" th:text="${report.truck.licensePlate}"></td>
+                                                <td class="py-3 px-6 text-center" th:text="${#temporals.format(report.date,'MMM dd, yyyy')}"></td>
+                                                <td class="py-3 px-6 text-center" th:text="${report.currentKm}"></td>
+                                                <td class="py-3 px-6 text-center" th:text="${report.nextRange}"></td>
+                                                <td class="py-3 px-6 text-center" th:text="${report.status}"></td>
+                                                <td class="py-3 px-6 text-center" th:utext="${report.note}"></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Recent Oils Reports -->
+                            <div class="bg-white shadow rounded-lg">
+                                <div class="p-4 border-b">
+                                    <h2 class="text-xl font-semibold text-gray-600">Recent Oils Reports</h2>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="min-w-full text-sm">
+                                        <thead>
+                                            <tr class="bg-gray-200 text-gray-600 uppercase text-xs leading-normal">
+                                                <th class="py-3 px-6 text-center">#</th>
+                                                <th class="py-3 px-6 text-center">Truck</th>
+                                                <th class="py-3 px-6 text-center">Date</th>
+                                                <th class="py-3 px-6 text-center">Current Km</th>
+                                                <th class="py-3 px-6 text-center">Next Range</th>
+                                                <th class="py-3 px-6 text-center">Status</th>
+                                                <th class="py-3 px-6 text-center">Note</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="text-gray-600">
+                                            <tr th:each="report, iStat : ${recentOils}" 
+                                                class="border-b hover:bg-gray-50">
+                                                <td class="py-3 px-6 text-center" th:text="${iStat.index + 1}"></td>
+                                                <td class="py-3 px-6 text-center" th:text="${report.truck.licensePlate}"></td>
+                                                <td class="py-3 px-6 text-center" th:text="${#temporals.format(report.date,'MMM dd, yyyy')}"></td>
+                                                <td class="py-3 px-6 text-center" th:text="${report.currentKm}"></td>
+                                                <td class="py-3 px-6 text-center" th:text="${report.nextRange}"></td>
+                                                <td class="py-3 px-6 text-center" th:text="${report.status}"></td>
+                                                <td class="py-3 px-6 text-center" th:utext="${report.note}"></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                        </div>
+                    </div>
+                </div>
+                </div>
+            </div>
+        </div>
+    </th:block>
+</th:block>
+</html>
+
+<style>
+    :root {
+        --primary: #4361ee;
+        --secondary: #3f37c9;
+        --success: #4cc9f0;
+        --danger: #f72585;
+        --warning: #f8961e;
+        --info: #4895ef;
+        --light: #f8f9fa;
+        --dark: #212529;
+    }
+    
+    body {
+        font-family: 'Inter', sans-serif;
+        background-color: #f5f7fb;
+        color: #333;
+    }
+    
+    .sidebar {
+        width: 260px;
+        background: linear-gradient(180deg, var(--primary) 0%, var(--secondary) 100%);
+        color: white;
+        transition: all 0.3s ease;
+    }
+
+    
+    .card {
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+    }
+    
+    .stat-card {
+        border-left: 4px solid var(--primary);
+    }
+    
+    .stat-card.pending {
+        border-left-color: var(--warning);
+    }
+    
+    .stat-card.approved {
+        border-left-color: var(--success);
+    }
+    
+    .stat-card.rejected {
+        border-left-color: var(--danger);
+    }
+    
+    .nav-item:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+    }
+    
+    .btn {
+        border-radius: 8px;
+        padding: 8px 16px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-primary {
+        background-color: var(--primary);
+        color: white;
+    }
+    
+    .btn-primary:hover {
+        background-color: var(--secondary);
+    }
+    
+    .chat-container {
+        height: 400px;
+        overflow-y: auto;
+    }
+    
+    .chat-message {
+        max-width: 80%;
+        border-radius: 18px;
+        padding: 12px 16px;
+        margin-bottom: 16px;
+        position: relative;
+    }
+    
+    .received {
+        background-color: #eef2ff;
+        border-bottom-left-radius: 4px;
+    }
+    
+    .sent {
+        background-color: var(--primary);
+        color: white;
+        border-bottom-right-radius: 4px;
+        margin-left: auto;
+    }
+    
+    .filter-dropdown {
+        display: none;
+        position: absolute;
+        background: white;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        border-radius: 12px;
+        padding: 16px;
+        width: 280px;
+        z-index: 100;
+        right: 0;
+        top: 40px;
+    }
+    
+    .filter-btn:hover + .filter-dropdown,
+    .filter-dropdown:hover {
+        display: block;
+    }
+    
+    @media (max-width: 768px) {
+        .sidebar {
+            width: 64px;
+        }
+
+        .sidebar .menu-text {
+            display: none;
+        }
+    }
+</style>
+
+<script>
+    
+</script>
