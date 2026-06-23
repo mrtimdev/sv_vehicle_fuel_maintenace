@@ -31,6 +31,14 @@
                 <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200" th:text="#{destination-settings}"></h1>
 
                 <div class="flex gap-2 items-center">
+                    <!-- Import -->
+                    <a sec:authorize="hasAuthority('DESTINATION_SETTINGS_CREATE')"
+                       th:href="@{/destination-settings/import}"
+                       class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-md transition duration-200 inline-flex items-center gap-2">
+                        <i class="fa fa-file-import"></i>
+                        <span th:if="${isDesktop}">Import</span>
+                    </a>
+
                     <!-- Export Selected Form -->
                     <form th:action="@{/destination-settings/export-selected}" method="post" id="exportForm" class="inline">
                         <input type="hidden" name="selectedIds" id="selectedIds" />

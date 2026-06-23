@@ -8,9 +8,15 @@ import java.util.stream.Collectors;
 
 import org.apache.commons.io.output.ByteArrayOutputStream;
 import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.HorizontalAlignment;
+import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -36,12 +42,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.AllArgsConstructor;
 import timdev.timdev.dto.CustomUserDetails;
+import timdev.timdev.dto.DestinationSettingImportResult;
 import timdev.timdev.dto.SubTruckRequestDTO;
 import timdev.timdev.entity.Destination;
 import timdev.timdev.entity.DestinationSetting;
@@ -338,6 +346,118 @@ public class DestinationSettingController {
 
         model.addAttribute("destination", new DestinationSetting());
         return "destination-settings/form";
+    }
+
+    @GetMapping("/import")
+    public String showImport(Model model, RedirectAttributes redirectAttributes) {
+        if (!permissionChecker.has("DESTINATION_SETTINGS_CREATE")) {
+            redirectAttributes.addFlashAttribute("error", "You do not have permission to import destination settings.");
+            return "redirect:/destination-settings";
+        }
+        return "destination-settings/import";
+    }
+
+    @PostMapping("/import")
+    public String importExcel(
+            @RequestParam("file") MultipartFile file,
+            RedirectAttributes redirectAttributes,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        if (!permissionChecker.has("DESTINATION_SETTINGS_CREATE")) {
+            redirectAttributes.addFlashAttribute("error", "You do not have permission to import destination settings.");
+            return "redirect:/destination-settings";
+        }
+
+        String fileName = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase();
+        if (file.isEmpty()) {
+            redirectAttributes.addFlashAttribute("error", "Please choose an Excel file to import.");
+            return "redirect:/destination-settings/import";
+        }
+        if (!fileName.endsWith(".xlsx") && !fileName.endsWith(".xls")) {
+            redirectAttributes.addFlashAttribute("error", "Please upload an Excel file (.xlsx or .xls).");
+            return "redirect:/destination-settings/import";
+        }
+
+        try {
+            User user = userDetails == null ? null : userDetails.getUser();
+            DestinationSettingImportResult importResult = service.importExcel(file, user);
+
+            if (importResult.getImportedCount() > 0) {
+                redirectAttributes.addFlashAttribute(
+                    "success",
+                    importResult.getImportedCount() + " destination" +
+                        (importResult.getImportedCount() == 1 ? "" : "s") + " imported successfully."
+                );
+            }
+            if (!importResult.getErrors().isEmpty()) {
+                redirectAttributes.addFlashAttribute("errorCount", importResult.getErrors().size());
+                redirectAttributes.addFlashAttribute("errorDetails", importResult.getErrors());
+            }
+            if (importResult.getImportedCount() == 0 && importResult.getErrors().isEmpty()) {
+                redirectAttributes.addFlashAttribute("error", "No destination rows were found in the file.");
+            }
+        } catch (IllegalArgumentException exception) {
+            redirectAttributes.addFlashAttribute("error", exception.getMessage());
+        } catch (Exception exception) {
+            redirectAttributes.addFlashAttribute("error", "Import failed. Please check the file and try again.");
+        }
+
+        return "redirect:/destination-settings/import";
+    }
+
+    @GetMapping("/import/template")
+    public void downloadImportTemplate(HttpServletResponse response) throws IOException {
+        if (!permissionChecker.has("DESTINATION_SETTINGS_CREATE")) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setHeader("Content-Disposition", "attachment; filename=destination_import_template.xlsx");
+
+        try (Workbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("Destinations");
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 2));
+
+            CellStyle titleStyle = workbook.createCellStyle();
+            titleStyle.setAlignment(HorizontalAlignment.CENTER);
+            Font titleFont = workbook.createFont();
+            titleFont.setBold(true);
+            titleFont.setFontHeightInPoints((short) 14);
+            titleStyle.setFont(titleFont);
+
+            CellStyle headerStyle = workbook.createCellStyle();
+            headerStyle.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            Font headerFont = workbook.createFont();
+            headerFont.setBold(true);
+            headerFont.setColor(IndexedColors.WHITE.getIndex());
+            headerStyle.setFont(headerFont);
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+
+            Row title = sheet.createRow(0);
+            title.createCell(0).setCellValue("Import New Destination");
+            title.getCell(0).setCellStyle(titleStyle);
+
+            Row header = sheet.createRow(1);
+            String[] columns = {"Code", "Destination", "Distance"};
+            for (int column = 0; column < columns.length; column++) {
+                Cell cell = header.createCell(column);
+                cell.setCellValue(columns[column]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            Row example = sheet.createRow(2);
+            example.createCell(0).setCellValue("D-3844");
+            example.createCell(1).setCellValue("Phnom Penh - Siem Reap");
+            example.createCell(2).setCellValue(320);
+
+            sheet.setColumnWidth(0, 18 * 256);
+            sheet.setColumnWidth(1, 60 * 256);
+            sheet.setColumnWidth(2, 18 * 256);
+            sheet.createFreezePane(0, 2);
+
+            workbook.write(response.getOutputStream());
+        }
     }
 
     @GetMapping("/edit/{id}")

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<th:block th:fragment="~{layouts/main :: head}">
+    <style>
+        .import-shell { max-width: 980px; margin: 0 auto; }
+        .import-hero {
+            position: relative; overflow: hidden; border-radius: 18px; padding: 26px;
+            color: #fff; background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #4338ca 100%);
+            box-shadow: 0 18px 45px rgba(37, 99, 235, .18);
+        }
+        .import-hero::after {
+            content: ""; position: absolute; width: 230px; height: 230px; right: -75px; top: -110px;
+            border-radius: 9999px; background: rgba(255, 255, 255, .10);
+        }
+        .import-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 18px; box-shadow: 0 12px 30px rgba(15, 23, 42, .06); }
+        .import-step { display: flex; align-items: flex-start; gap: 12px; }
+        .import-step-number {
+            flex: 0 0 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+            color: #4f46e5; background: #eef2ff; font-weight: 700; font-size: 13px;
+        }
+        .import-dropzone {
+            border: 2px dashed #cbd5e1; border-radius: 16px; padding: 42px 24px; text-align: center;
+            background: #f8fafc; cursor: pointer; transition: border-color .2s, background .2s, transform .2s;
+        }
+        .import-dropzone:hover, .import-dropzone.is-dragging { border-color: #4f46e5; background: #eef2ff; transform: translateY(-1px); }
+        .import-dropzone.has-file { border-style: solid; border-color: #22c55e; background: #f0fdf4; }
+        .import-file-icon {
+            width: 58px; height: 58px; margin: 0 auto 15px; border-radius: 16px; display: grid; place-items: center;
+            color: #fff; background: linear-gradient(135deg, #22c55e, #16a34a); box-shadow: 0 10px 24px rgba(34, 197, 94, .22);
+        }
+        .import-alert { border-radius: 13px; padding: 14px 16px; display: flex; align-items: flex-start; gap: 11px; }
+        .import-error-list { max-height: 190px; overflow: auto; }
+        .dark .import-card { background: #1f2937; border-color: #374151; }
+        .dark .import-dropzone { background: #111827; border-color: #4b5563; }
+        .dark .import-dropzone:hover, .dark .import-dropzone.is-dragging { background: rgba(79, 70, 229, .14); border-color: #818cf8; }
+        .dark .import-dropzone.has-file { background: rgba(22, 163, 74, .12); border-color: #22c55e; }
+        @media (max-width: 640px) { .import-hero { padding: 21px; } .import-dropzone { padding: 32px 16px; } }
+    </style>
+</th:block>
+
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Import Destination Settings')}">
+    <th:block th:fragment="content">
+        <div class="import-shell">
+            <div class="import-hero mb-6">
+                <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <div class="text-sm text-blue-100 mb-2">Destination Settings</div>
+                        <h1 class="text-2xl font-bold mb-2">Import new destinations</h1>
+                        <p class="text-blue-100 text-sm">Add many destination codes and distances from one Excel file.</p>
+                    </div>
+                    <a th:href="@{/destination-settings}"
+                       class="inline-flex items-center justify-center px-4 py-2 rounded-md text-sm font-medium text-white border border-white hover:bg-white hover:text-indigo-600 transition">
+                        <i class="fa fa-arrow-left mr-2"></i> Back to list
+                    </a>
+                </div>
+            </div>
+
+            <div th:if="${success}" class="import-alert bg-green-100 border border-green-300 text-green-800 mb-4 dark:bg-green-900 dark:border-green-700 dark:text-green-200" role="alert">
+                <i class="fa fa-circle-check mt-1"></i>
+                <span th:text="${success}"></span>
+            </div>
+            <div th:if="${error}" class="import-alert bg-red-100 border border-red-300 text-red-800 mb-4 dark:bg-red-900 dark:border-red-700 dark:text-red-200" role="alert">
+                <i class="fa fa-circle-exclamation mt-1"></i>
+                <span th:text="${error}"></span>
+            </div>
+            <div th:if="${errorCount}" class="import-alert bg-amber-100 border border-amber-300 text-amber-900 mb-4 dark:bg-yellow-900 dark:border-yellow-700 dark:text-yellow-100" role="alert">
+                <i class="fa fa-triangle-exclamation mt-1"></i>
+                <div>
+                    <div class="font-semibold mb-2"><span th:text="${errorCount}"></span> row(s) were skipped</div>
+                    <ul class="import-error-list text-sm list-disc pl-5 space-y-1" th:if="${errorDetails}">
+                        <li th:each="detail : ${errorDetails}" th:text="${detail}"></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-3 gap-5">
+                <aside class="import-card p-5">
+                    <h2 class="font-bold text-gray-900 dark:text-gray-100 mb-5">How it works</h2>
+                    <div class="space-y-5">
+                        <div class="import-step">
+                            <span class="import-step-number">1</span>
+                            <div><p class="font-medium text-gray-800 dark:text-gray-200">Get the template</p><p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Keep the three column names unchanged.</p></div>
+                        </div>
+                        <div class="import-step">
+                            <span class="import-step-number">2</span>
+                            <div><p class="font-medium text-gray-800 dark:text-gray-200">Add your records</p><p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Use a unique code and destination name.</p></div>
+                        </div>
+                        <div class="import-step">
+                            <span class="import-step-number">3</span>
+                            <div><p class="font-medium text-gray-800 dark:text-gray-200">Upload &amp; import</p><p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Invalid rows are skipped with a clear reason.</p></div>
+                        </div>
+                    </div>
+                    <a th:href="@{/destination-settings/import/template}"
+                       class="mt-6 w-full inline-flex items-center justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-4 py-2 rounded-md font-medium transition dark:bg-gray-700 dark:text-indigo-300 dark:hover:bg-gray-600">
+                        <i class="fa fa-download mr-2"></i> Download template
+                    </a>
+                </aside>
+
+                <section class="import-card p-5 lg:col-span-2">
+                    <div class="flex items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h2 class="font-bold text-gray-900 dark:text-gray-100">Upload Excel file</h2>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">.xlsx or .xls, up to 5 MB</p>
+                        </div>
+                        <span class="text-xs font-medium text-green-700 bg-green-100 px-3 py-1 rounded-full dark:bg-green-900 dark:text-green-300">3 columns</span>
+                    </div>
+
+                    <form id="import-form" th:action="@{/destination-settings/import}" method="post" enctype="multipart/form-data">
+                        <input id="file-input" name="file" type="file" accept=".xlsx,.xls" class="hidden" required>
+                        <div id="dropzone" class="import-dropzone" role="button" tabindex="0" aria-controls="file-input">
+                            <div class="import-file-icon"><i class="fa fa-file-excel text-2xl"></i></div>
+                            <div id="empty-state">
+                                <p class="font-semibold text-gray-800 dark:text-gray-100">Drop your Excel file here</p>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">or click to browse from your device</p>
+                            </div>
+                            <div id="file-state" class="hidden">
+                                <p id="file-name" class="font-semibold text-gray-800 dark:text-gray-100 break-all"></p>
+                                <p id="file-size" class="text-sm text-gray-500 dark:text-gray-400 mt-1"></p>
+                                <button id="remove-file" type="button" class="mt-3 text-sm text-red-600 hover:text-red-700 font-medium">
+                                    <i class="fa fa-xmark mr-1"></i> Remove file
+                                </button>
+                            </div>
+                        </div>
+                        <p id="client-error" class="hidden text-sm text-red-600 mt-3" role="alert"></p>
+
+                        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 mt-5">
+                            <a th:href="@{/destination-settings}" class="px-5 py-2 rounded-md text-center text-gray-700 bg-gray-100 hover:bg-gray-200 transition dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600">Cancel</a>
+                            <button id="submit-btn" type="submit" disabled
+                                    class="px-5 py-2 rounded-md text-white bg-green-500 hover:bg-green-600 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                                <i id="submit-icon" class="fa fa-file-import mr-2"></i><span id="submit-label">Import destinations</span>
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            </div>
+        </div>
+    </th:block>
+</th:block>
+
+<th:block th:fragment="~{layouts/main :: body-scripts}">
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const input = document.getElementById('file-input');
+            const dropzone = document.getElementById('dropzone');
+            const emptyState = document.getElementById('empty-state');
+            const fileState = document.getElementById('file-state');
+            const fileName = document.getElementById('file-name');
+            const fileSize = document.getElementById('file-size');
+            const removeButton = document.getElementById('remove-file');
+            const submitButton = document.getElementById('submit-btn');
+            const clientError = document.getElementById('client-error');
+            const form = document.getElementById('import-form');
+
+            function showError(message) {
+                clientError.textContent = message;
+                clientError.classList.remove('hidden');
+            }
+
+            function clearFile() {
+                input.value = '';
+                emptyState.classList.remove('hidden');
+                fileState.classList.add('hidden');
+                dropzone.classList.remove('has-file');
+                submitButton.disabled = true;
+            }
+
+            function useFile(file) {
+                clientError.classList.add('hidden');
+                const extensionIsValid = /\.(xlsx|xls)$/i.test(file.name);
+                if (!extensionIsValid) { clearFile(); showError('Choose an Excel file in .xlsx or .xls format.'); return; }
+                if (file.size > 5 * 1024 * 1024) { clearFile(); showError('The file is larger than the 5 MB upload limit.'); return; }
+
+                const transfer = new DataTransfer();
+                transfer.items.add(file);
+                input.files = transfer.files;
+                fileName.textContent = file.name;
+                fileSize.textContent = file.size < 1024 * 1024
+                    ? (file.size / 1024).toFixed(1) + ' KB'
+                    : (file.size / (1024 * 1024)).toFixed(1) + ' MB';
+                emptyState.classList.add('hidden');
+                fileState.classList.remove('hidden');
+                dropzone.classList.add('has-file');
+                submitButton.disabled = false;
+            }
+
+            dropzone.addEventListener('click', function (event) { if (!event.target.closest('#remove-file')) input.click(); });
+            dropzone.addEventListener('keydown', function (event) { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); input.click(); } });
+            input.addEventListener('change', function () { if (input.files.length) useFile(input.files[0]); });
+            ['dragenter', 'dragover'].forEach(function (name) { dropzone.addEventListener(name, function (event) { event.preventDefault(); dropzone.classList.add('is-dragging'); }); });
+            ['dragleave', 'drop'].forEach(function (name) { dropzone.addEventListener(name, function (event) { event.preventDefault(); dropzone.classList.remove('is-dragging'); }); });
+            dropzone.addEventListener('drop', function (event) { if (event.dataTransfer.files.length) useFile(event.dataTransfer.files[0]); });
+            removeButton.addEventListener('click', function (event) { event.stopPropagation(); clearFile(); });
+            form.addEventListener('submit', function () {
+                submitButton.disabled = true;
+                document.getElementById('submit-icon').className = 'fa fa-spinner fa-spin mr-2';
+                document.getElementById('submit-label').textContent = 'Importing...';
+            });
+        });
+    </script>
+</th:block>
+</html>
