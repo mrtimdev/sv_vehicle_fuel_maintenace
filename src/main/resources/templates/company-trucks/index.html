@@ -1,9 +1,13 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <th:block th:insert="~{layouts/main :: head}"></th:block>
     <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.11.5/css/jquery.dataTables.css">
     <style>
+        .maintenance-details {
+            display: none;
+        }
     </style>
 </head>
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Dashboard')}">
@@ -12,11 +16,14 @@
             <div class="mx-auto sm:px-6 lg:px-8">
 
                 <!-- Success Message -->
-                <div th:if="${success}" class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4" role="alert">
+                <div th:if="${success}"
+                    class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4"
+                    role="alert">
                     <span class="block sm:inline" th:text="${success}"></span>
                 </div>
 
-                <div th:if="${errorCount}" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4 dark:bg-red-900 dark:border-red-700 dark:text-red-300">
+                <div th:if="${errorCount}"
+                    class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4 dark:bg-red-900 dark:border-red-700 dark:text-red-300">
                     <strong>Failed to import: <span th:text="${errorCount}"></span> rows</strong>
                     <ul th:if="${errorDetails}">
                         <li th:each="error : ${errorDetails}" th:text="${error}"></li>
@@ -24,24 +31,28 @@
                 </div>
 
                 <!-- Error Message -->
-                <div th:if="${error}" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
+                <div th:if="${error}"
+                    class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
                     <span class="block sm:inline" th:text="${error}"></span>
                 </div>
 
                 <div class="flex justify-between items-center mb-6">
-                <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200">Company Big Trucks Reports Histories</h1>
+                    <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200">Company Big Trucks Reports Histories
+                    </h1>
 
-                <div class="flex gap-2 items-center">
-                    <a th:href="@{/company-trucks/create}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center space-x-2">
-                        <i class="fa fa-plus mr-1"></i>
-                        Add New Entry
-                    </a>
-                    <a th:href="@{/company-trucks/import}" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md flex items-center space-x-2">
-                        <i class="fa fa-file-text mr-1"></i>
-                        Import Entries
-                    </a>
+                    <div class="flex gap-2 items-center">
+                        <a th:href="@{/company-trucks/create}"
+                            class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center space-x-2">
+                            <i class="fa fa-plus mr-1"></i>
+                            Add New Entry
+                        </a>
+                        <a th:href="@{/company-trucks/import}"
+                            class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md flex items-center space-x-2">
+                            <i class="fa fa-file-text mr-1"></i>
+                            Import Entries
+                        </a>
 
-                    <a th:href="@{/company-trucks(
+                        <a th:href="@{/company-trucks(
                         page=${currentPage},
                         size=${pageSize},
                         all=${showAll},
@@ -50,235 +61,484 @@
                         endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
                         status=${status != null ? status.name() : ''},
                         export='excel'
-                    )}" 
-                        class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md flex items-center space-x-2">
-                        <i class="fas fa-file-export"></i>
-                        <span>Export to Excel</span>
-                    </a>
-                </div>
-                
-            </div>
+                    )}" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md flex items-center space-x-2">
+                            <i class="fas fa-file-export"></i>
+                            <span>Export to Excel</span>
+                        </a>
+                    </div>
 
-            <div class="mb-2">
-                <form method="get"
-                    th:class="${startDate != null or endDate != null or query != null or status != null} ? '' : 'hidden'" 
-                    id="filterContent" 
-                >
-                    <fieldset class="p-5 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm">
-                        <legend class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Filters</legend>
+                </div>
+
+                <div class="mb-2">
+                    <form method="get"
+                        th:class="${startDate != null or endDate != null or query != null or status != null} ? '' : 'hidden'"
+                        id="filterContent">
+                        <fieldset class="p-5 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm">
+                            <legend class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Filters</legend>
                             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                                 <div class="mb-4">
                                     <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
                                         <i class="far fa-calendar-alt mr-2 text-primary-600"></i>Start Date
                                     </label>
-                                    <input type="text"
-                                        name="startDate"
+                                    <input type="text" name="startDate"
                                         th:value="${startDate != null} ? ${#temporals.format(startDate, 'MMM dd, yyyy')} : ''"
                                         class="datepicker w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm"
-                                        placeholder="Select start date"/>
+                                        placeholder="Select start date" />
                                 </div>
 
                                 <div>
                                     <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
                                         <i class="far fa-calendar-alt mr-2 text-primary-600"></i>End Date
                                     </label>
-                                    <input type="text"
-                                        name="endDate"
+                                    <input type="text" name="endDate"
                                         th:value="${endDate != null} ? ${#temporals.format(endDate, 'MMM dd, yyyy')} : ''"
                                         class="datepicker w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm"
-                                        placeholder="Select end date"/>
+                                        placeholder="Select end date" />
                                 </div>
 
                                 <div>
-                                    <label for="searchInput" class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                                    <label for="searchInput"
+                                        class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
                                         <i class="fa fa-search mr-2 text-primary-600"></i>Search by truck or destination
                                     </label>
-                                    <input id="searchInput" type="text" name="query" th:value="${query}" placeholder="Search by truck or destination"
-                                    class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
+                                    <input id="searchInput" type="text" name="query" th:value="${query}"
+                                        placeholder="Search by truck or destination"
+                                        class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
                                 </div>
                                 <div>
-                                    <label for="status" class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                                    <label for="status"
+                                        class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
                                         <i class="fa fa-info-circle mr-2 text-primary-600"></i>Status
                                     </label>
-                                    <select id="status" name="status" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
+                                    <select id="status" name="status"
+                                        class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
                                         <option value="" th:selected="${status == null}">All</option>
-                                        <option th:each="status_ : ${statuses}" th:value="${status_.name()}" th:selected="${status_ == status}" th:text="${status_.name()}"></option>
+                                        <option th:each="status_ : ${statuses}" th:value="${status_.name()}"
+                                            th:selected="${status_ == status}" th:text="${status_.name()}"></option>
                                     </select>
                                 </div>
                             </div>
-                    </fieldset>
+                        </fieldset>
 
-                    <div class="mt-4 mb-4 flex justify-end">
-                        <div class="flex gap-2">
-                            <button type="submit"
-                                th:text="#{apply_filters}"
-                                class="px-6 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm">
-                                Apply Filters
-                            </button>
-                            <a href="/company-trucks"
-                                th:text="#{reset}"
-                                class="px-6 py-2 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 focus:ring-2 focus:ring-red-500 focus:outline-none shadow-sm">
-                                Reset
-                            </a>
-                        </div>
-                    </div>
-                </form>
-            </div>
-
-            <div class="">
-                <div class="flex justify-between items-center mb-4">
-                    <form method="get" class="flex items-center gap-4 text-gray-800 dark:text-gray-200">
-
-                        <!-- keep filters -->
-                        <input type="hidden" name="query" th:value="${query}" />
-                        <input type="hidden" name="startDate"
-                            th:value="${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''}" />
-                        <input type="hidden" name="endDate"
-                            th:value="${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}" />
-                        <input type="hidden" name="status" th:value="${status}" />
-
-                        <!-- reset page -->
-                        <input type="hidden" name="page" value="0" />
-                        <!-- Page size selector -->
-                        <div class="flex items-center">
-                            <label for="size">Size:</label>
-                            <select id="size" name="size" onchange="this.form.submit()" class="truck w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-gray-100">
-                                <option th:value="5" th:selected="${pageSize == '5'}">5</option>
-                                <option th:value="10" th:selected="${pageSize == '10'}">10</option>
-                                <option th:value="20" th:selected="${pageSize == '20'}">20</option>
-                                <option th:value="50" th:selected="${pageSize == '50'}">50</option>
-                                <option th:value="100" th:selected="${pageSize == '100'}">100</option>
-                                <option th:value="all" th:selected="${pageSize.toString() == 'all'}">All</option>
-                            </select>
+                        <div class="mt-4 mb-4 flex justify-end">
+                            <div class="flex gap-2">
+                                <button type="submit" th:text="#{apply_filters}"
+                                    class="px-6 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm">
+                                    Apply Filters
+                                </button>
+                                <a href="/company-trucks" th:text="#{reset}"
+                                    class="px-6 py-2 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 focus:ring-2 focus:ring-red-500 focus:outline-none shadow-sm">
+                                    Reset
+                                </a>
+                            </div>
                         </div>
                     </form>
-                    <a id="toggleFilter" class="cursor-pointer inline-flex gap-2 items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-gray-600 hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 dark:focus:ring-offset-gray-800">
-                        <i class="fa fa-filter"></i>  
-                        <span>Toggle Filter</span>
-                    </a>
                 </div>
-                
 
-                <table class="w-full border-collapse border border-gray-300 dark:border-gray-700">
-                    <thead>
-                        <tr class="bg-gray-200 dark:bg-gray-700 text-left transition-colors duration-300">
-                            <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{no}" style="width: 10px;">No</th>
-                            <th style="width: 120px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">កាលបរិច្ឆេទ</th>
-                            <th style="width: 80px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">លេខឡាន</th>
-                            <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">គោលដៅសរុប</th>
-                            <th style="width: 120px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{total_distance}">ចម្ងាយសរុប</th>
-                            <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{average}">មធ្យមភាគ</th>
-                            <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{measurement}"></th>
-                            <th style="width: 120px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{fuel_quantity}">ចំនួនប្រេង</th>
-                            <th style="width: 100px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">ប្រេងផ្សេងៗ</th>
-                            <th style="width: 150px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">សរុបប្រេងចាក់អោយឡាន</th>
-                            <th style="width: 160px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">បង្កើតនៅ</th>
-                            <th style="width: 120px;"  class="p-3 text-center text-gray-700 border border-gray-300 dark:border-gray-700 bg-yellow-500">ស្ថានភាពចាក់ប្រេង</th>
-                            
-                            <th style="width: 150px;"class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">អ្នកចាក់</th>
-                            <th  style="width: 160px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">ចាក់នៅម៉ោង</th>
-                            <th style="width: 250px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{fuel_actions}"></th>
-                            <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">សកម្មភាព</th>
-                        </tr>
-                    </thead>
+                <div class="">
+                    <div class="flex justify-between items-center mb-4">
+                        <form method="get" class="flex items-center gap-4 text-gray-800 dark:text-gray-200">
 
-                    <tbody>
-                        <tr th:each="data, iterStat : ${trucks}" class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300">
-                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" 
-                                th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}">1
-                            </td>
-                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${#temporals.format(data.date, 'MMM dd, yyyy')}"></td>
-                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.truck.licensePlate}"></td>
-                            <td class="text-left p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.totalDestination}"></td>
-                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.getTotalKmFormat()}"></td>
-                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.getAverageFormat()}"></td>
-                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.measurement}"></td>
-                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.getLitreQuantityFormat()}"></td>
-                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.otherOils}"></td>
-                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.getTotalOilsChangeFormat()}"></td>
-                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${#temporals.format(data.createdAt, 'MMM dd, yyyy HH:mm a')}"></td>
-                            
+                            <!-- keep filters -->
+                            <input type="hidden" name="query" th:value="${query}" />
+                            <input type="hidden" name="startDate"
+                                th:value="${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''}" />
+                            <input type="hidden" name="endDate"
+                                th:value="${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}" />
+                            <input type="hidden" name="status" th:value="${status}" />
 
-                            <td class="p-3 border text-center border-gray-300 dark:border-gray-700">
-                                <span th:class="${data.status.name == 'PENDING' ? 
+                            <!-- reset page -->
+                            <input type="hidden" name="page" value="0" />
+                            <!-- Page size selector -->
+                            <div class="flex items-center">
+                                <label for="size">Size:</label>
+                                <select id="size" name="size" onchange="this.form.submit()"
+                                    class="truck w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-gray-100">
+                                    <option th:value="5" th:selected="${pageSize == '5'}">5</option>
+                                    <option th:value="10" th:selected="${pageSize == '10'}">10</option>
+                                    <option th:value="20" th:selected="${pageSize == '20'}">20</option>
+                                    <option th:value="50" th:selected="${pageSize == '50'}">50</option>
+                                    <option th:value="100" th:selected="${pageSize == '100'}">100</option>
+                                    <option th:value="all" th:selected="${pageSize.toString() == 'all'}">All</option>
+                                </select>
+                            </div>
+                        </form>
+                        <a id="toggleFilter"
+                            class="cursor-pointer inline-flex gap-2 items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-gray-600 hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 dark:focus:ring-offset-gray-800">
+                            <i class="fa fa-filter"></i>
+                            <span>Toggle Filter</span>
+                        </a>
+                    </div>
+
+
+                    <div th:if="${isDesktop}" class="overflow-x-auto">
+                        <table class="w-full border-collapse border border-gray-300 dark:border-gray-700">
+                            <thead>
+                                <tr class="bg-gray-200 dark:bg-gray-700 text-left transition-colors duration-300">
+                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                        th:text="#{no}" style="width: 10px;">No</th>
+                                    <th style="width: 120px;"
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                                        កាលបរិច្ឆេទ</th>
+                                    <th style="width: 80px;"
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                                        លេខឡាន</th>
+                                    <th class="p-3 text-center border">ស្ថានភាពបាញ់ខ្លាញ់</th>
+                                    <th class="p-3 text-center border">ស្ថានភាពប្តូរប្រេង</th>
+                                    <th class="p-3 text-center border">ព័ត៌មានគីឡូ</th>
+                                    <th
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                                        គោលដៅសរុប</th>
+                                    <th style="width: 120px;"
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                        th:text="#{total_distance}">ចម្ងាយសរុប</th>
+                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                        th:text="#{average}">មធ្យមភាគ</th>
+                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                        th:text="#{measurement}"></th>
+                                    <th style="width: 120px;"
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                        th:text="#{fuel_quantity}">ចំនួនប្រេង</th>
+                                    <th style="width: 100px;"
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                                        ប្រេងផ្សេងៗ</th>
+                                    <th style="width: 150px;"
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                                        សរុបប្រេងចាក់អោយឡាន</th>
+                                    <th style="width: 160px;"
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                                        បង្កើតនៅ</th>
+                                    <th style="width: 120px;"
+                                        class="p-3 text-center text-gray-700 border border-gray-300 dark:border-gray-700 bg-yellow-500">
+                                        ស្ថានភាពចាក់ប្រេង</th>
+
+                                    <th style="width: 150px;"
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                                        អ្នកចាក់</th>
+                                    <th style="width: 160px;"
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                                        ចាក់នៅម៉ោង</th>
+                                    <th style="width: 250px;"
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                        th:text="#{fuel_actions}"></th>
+                                    <th
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                                        សកម្មភាព</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                <tr th:each="data, iterStat : ${trucks}"
+                                    th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}"
+                                    class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300">
+                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                        th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}">1
+                                    </td>
+                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                        th:text="${#temporals.format(data.date, 'MMM dd, yyyy')}"></td>
+                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                        th:text="${data.truck.licensePlate}"></td>
+                                    <td class="p-3 text-center border"
+                                        th:classappend="${maintenance?.fats?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.fats?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' bg-white dark:bg-gray-800')}"
+                                        th:text="${maintenance?.fats?.status ?: '—'}"></td>
+                                    <td class="p-3 text-center border"
+                                        th:classappend="${maintenance?.oils?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.oils?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' bg-white dark:bg-gray-800')}"
+                                        th:text="${maintenance?.oils?.status ?: '—'}"></td>
+                                    <td class="p-3 text-center border">
+                                        <div x-data="{ open: false }" class="relative">
+                                            <button type="button" @click="open = !open"
+                                                class="rounded-lg bg-blue-600 px-3 py-2 text-white"><i
+                                                    class="fa fa-eye"></i></button>
+                                            <div x-show="open" x-cloak @click.away="open = false"
+                                                class="absolute left-1/2 z-50 mt-2 w-auto -translate-x-1/2 rounded-lg border bg-white p-4 text-left shadow-xl dark:border-gray-600 dark:bg-gray-800">
+                                                <p><b>ផ្នែកការរ៉ាស់:</b> <span
+                                                        th:text="${maintenance?.groupName ?: '—'}"></span></p>
+                                                <p><b>គីឡូកំណត់:</b> <span
+                                                        th:text="${maintenance?.fats?.serviceIntervalKm != null ? 'ខ្លាញ់ ' + #numbers.formatDecimal(maintenance.fats.serviceIntervalKm, 1, 2) : 'ខ្លាញ់ —'}"></span>
+                                                    / <span
+                                                        th:text="${maintenance?.oils?.serviceIntervalKm != null ? 'ប្រេង ' + #numbers.formatDecimal(maintenance.oils.serviceIntervalKm, 1, 2) : 'ប្រេង —'}"></span>
+                                                </p>
+                                                <p><b>គីឡូបច្ចុប្បន្ន:</b> <span
+                                                        th:text="${maintenance?.currentKm != null ? #numbers.formatDecimal(maintenance.currentKm, 1, 2) + ' km' : '—'}"></span>
+                                                </p>
+                                                <p><b>គីឡូនៅសល់: លើស(-) / សល់(+):</b> <span
+                                                        th:text="${maintenance?.fats?.remainingKm != null ? 'ខ្លាញ់ ' + #numbers.formatDecimal(maintenance.fats.remainingKm, 1, 2) : 'ខ្លាញ់ —'}"></span>
+                                                    / <span
+                                                        th:text="${maintenance?.oils?.remainingKm != null ? 'ប្រេង ' + #numbers.formatDecimal(maintenance.oils.remainingKm, 1, 2) : 'ប្រេង —'}"></span>
+                                                </p>
+                                                <div class="mt-3 border-t border-gray-200 pt-3 dark:border-gray-600">
+                                                    <p th:if="${!(maintenance?.fats?.request?.requested or maintenance?.oils?.request?.requested)}"
+                                                        class="font-bold text-red-600 dark:text-red-300"><i
+                                                            class="fas fa-exclamation mr-1"></i> មិនទាន់ដាក់សំណើរ</p>
+                                                    <div th:if="${maintenance?.fats?.request?.requested}"
+                                                        class="mb-2 rounded bg-red-50 p-2 dark:bg-red-900/20">
+                                                        <p class="font-bold text-red-700 dark:text-red-300">
+                                                            សំណើបាញ់ខ្លាញ់</p>
+                                                        <p>Created: <b
+                                                                th:text="${maintenance.fats.request.createdAt != null ? #temporals.format(maintenance.fats.request.createdAt, 'dd MMM yyyy hh:mm a') : '—'}"></b>
+                                                        </p>
+                                                        <p>Requester: <b
+                                                                th:text="${maintenance.fats.request.requester != null ? maintenance.fats.request.requester.name + ' (#' + maintenance.fats.request.requester.id + ')' : '—'}"></b>
+                                                        </p>
+                                                        <p>Reason: <b th:text="${maintenance.fats.request.reason ?: '—'}"></b></p>
+                                                    </div>
+                                                    <div th:if="${maintenance?.oils?.request?.requested}"
+                                                        class="rounded bg-blue-50 p-2 dark:bg-blue-900/20">
+                                                        <p class="font-bold text-blue-700 dark:text-blue-300">
+                                                            សំណើប្តូរប្រេង</p>
+                                                        <p>Created: <b
+                                                                th:text="${maintenance.oils.request.createdAt != null ? #temporals.format(maintenance.oils.request.createdAt, 'dd MMM yyyy hh:mm a') : '—'}"></b>
+                                                        </p>
+                                                        <p>Requester: <b
+                                                                th:text="${maintenance.oils.request.requester != null ? maintenance.oils.request.requester.name + ' (#' + maintenance.oils.request.requester.id + ')' : '—'}"></b>
+                                                        </p>
+                                                        <p>Reason: <b th:text="${maintenance.oils.request.reason ?: '—'}"></b></p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-left p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                        th:text="${data.totalDestination}"></td>
+                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                        th:text="${data.getTotalKmFormat()}"></td>
+                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                        th:text="${data.getAverageFormat()}"></td>
+                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                        th:text="${data.measurement}"></td>
+                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                        th:text="${data.getLitreQuantityFormat()}"></td>
+                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                        th:text="${data.otherOils}"></td>
+                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                        th:text="${data.getTotalOilsChangeFormat()}"></td>
+                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                        th:text="${#temporals.format(data.createdAt, 'MMM dd, yyyy HH:mm a')}"></td>
+
+
+                                    <td class="p-3 border text-center border-gray-300 dark:border-gray-700">
+                                        <span
+                                            th:class="${data.status.name == 'PENDING' ? 
                                     'px-2 py-1 rounded-md text-xs bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' : 
-                                    'px-2 py-1 rounded-md text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'}" 
-                                    th:text="${data.status}">
-                                </span>
-                            </td>
+                                    'px-2 py-1 rounded-md text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'}"
+                                            th:text="${data.status}">
+                                        </span>
+                                    </td>
 
-                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.deductedBy?.fullName}"></td>
-                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${#temporals.format(data.deductedAt, 'MMM dd, yyyy HH:mm a')}"></td>
+                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                        th:text="${data.deductedBy?.fullName}"></td>
+                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                        th:text="${#temporals.format(data.deductedAt, 'MMM dd, yyyy HH:mm a')}"></td>
 
-                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700">
-                                
-                                <div class="flex gap-2 items-center justify-center">
+                                    <td
+                                        class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700">
 
-                                    <a 
-                                        th:if="${data.status.name == 'PENDING'}"
-                                        th:href="@{/company-trucks/status/update(id=${data.id}, action='DEDUCTED', isByAdmin=true, backUrl=${requestPathWithParams})}"
-                                        class="cursor-pointer bg-green-600 text-white px-3 py-1 rounded-lg shadow">
-                                        <i class="fa fa-arrow-alt-circle-right"></i> Mark as Deducted
-                                    </a>
+                                        <div class="flex gap-2 items-center justify-center">
 
-                                    <a 
-                                        th:if="${
+                                            <a th:if="${data.status.name == 'PENDING'}"
+                                                th:href="@{/company-trucks/status/update(id=${data.id}, action='DEDUCTED', isByAdmin=true, backUrl=${requestPathWithParams})}"
+                                                class="cursor-pointer bg-green-600 text-white px-3 py-1 rounded-lg shadow">
+                                                <i class="fa fa-arrow-alt-circle-right"></i> Mark as Deducted
+                                            </a>
+
+                                            <a th:if="${
                                             data.status.name == 'DEDUCTED'
-                                        }"
-                                        th:href="@{/company-trucks/status/update(id=${data.id}, action='PENDING', isByAdmin=true, backUrl=${requestPathWithParams})}"
-                                        class="!cursor-pointer bg-red-600 text-white px-3 py-1 rounded-lg shadow">
-                                        <i class="fa fa-arrow-alt-circle-left"></i> Change to Pending
-                                    </a>
+                                        }" th:href="@{/company-trucks/status/update(id=${data.id}, action='PENDING', isByAdmin=true, backUrl=${requestPathWithParams})}"
+                                                class="!cursor-pointer bg-red-600 text-white px-3 py-1 rounded-lg shadow">
+                                                <i class="fa fa-arrow-alt-circle-left"></i> Change to Pending
+                                            </a>
 
+                                        </div>
+
+                                    </td>
+
+                                    <td
+                                        class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700">
+                                        <div x-data="{ open: false }" class="relative">
+                                            <!-- Dropdown toggle button -->
+                                            <button @click="open = !open"
+                                                class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-md text-sm flex items-center space-x-2">
+                                                <i class="fas fa-bars"></i>
+                                                <span>សកម្មភាព</span>
+                                            </button>
+
+                                            <!-- Dropdown menu -->
+                                            <div x-show="open" x-cloak @click.away="open = false" x-transition
+                                                class="absolute right-0 mt-2 w-52 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+
+                                                <a th:href="@{/company-trucks/edit/{id}(id=${data.id})}"
+                                                    class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 space-x-2">
+                                                    <i class="fas fa-edit text-green-500"></i>
+                                                    <span th:text="#{edit}"></span>
+                                                </a>
+
+                                                <a th:href="@{/company-trucks/delete/{id}(id=${data.id})}"
+                                                    class="flex items-center px-4 py-2 text-sm text-red-600 hover:bg-red-100 space-x-2"
+                                                    onclick="return confirm('Are you sure, delete this record?')">
+                                                    <i class="fas fa-trash-alt text-red-500"></i>
+                                                    <span th:text="#{delete}">លុប</span>
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div th:if="${!isDesktop}" class="space-y-4">
+                        <article th:each="data, iterStat : ${trucks}"
+                            th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}"
+                            class="rounded-xl border border-gray-200 bg-white p-4 shadow dark:border-gray-700 dark:bg-gray-800">
+                            <div class="mb-3 flex items-center justify-between">
+                                <div><span class="text-xs text-gray-400"
+                                        th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}"></span>
+                                    <strong class="ml-2 text-gray-800 dark:text-white"
+                                        th:text="${data.truck.licensePlate}"></strong>
                                 </div>
-
-                            </td>
-
-                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700">
-                                <div x-data="{ open: false }" class="relative">
-                                    <!-- Dropdown toggle button -->
-                                    <button 
-                                        @click="open = !open" 
-                                        class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-md text-sm flex items-center space-x-2">
-                                        <i class="fas fa-bars"></i>
-                                        <span>សកម្មភាព</span>
-                                    </button>
-
-                                    <!-- Dropdown menu -->
-                                    <div 
-                                        x-show="open" 
-                                        x-cloak
-                                        @click.away="open = false" 
-                                        x-transition 
-                                        class="absolute right-0 mt-2 w-52 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-
-                                        <a th:href="@{/company-trucks/edit/{id}(id=${data.id})}" 
-                                            class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 space-x-2">
-                                            <i class="fas fa-edit text-green-500"></i>
-                                            <span th:text="#{edit}"></span>
-                                        </a>
-
-                                        <a th:href="@{/company-trucks/delete/{id}(id=${data.id})}" 
-                                            class="flex items-center px-4 py-2 text-sm text-red-600 hover:bg-red-100 space-x-2"
-                                            onclick="return confirm('Are you sure, delete this record?')">
-                                            <i class="fas fa-trash-alt text-red-500"></i>
-                                            <span th:text="#{delete}">លុប</span>
-                                        </a>
-                                    </div>
+                                <span class="rounded-full px-2 py-1 text-xs"
+                                    th:classappend="${data.status.name == 'PENDING' ? ' bg-yellow-100 text-yellow-800' : ' bg-green-100 text-green-800'}"
+                                    th:text="${data.status}"></span>
+                            </div>
+                            <div class="mb-3 grid grid-cols-2 gap-2 text-sm">
+                                <div class="rounded-lg p-2"
+                                    th:classappend="${maintenance?.fats?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.fats?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' border bg-white dark:bg-gray-700')}">
+                                    <p class="text-xs opacity-75">ស្ថានភាពបាញ់ខ្លាញ់</p><b
+                                        th:text="${maintenance?.fats?.status ?: '—'}"></b>
                                 </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                                <div class="rounded-lg p-2"
+                                    th:classappend="${maintenance?.oils?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.oils?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' border bg-white dark:bg-gray-700')}">
+                                    <p class="text-xs opacity-75">ស្ថានភាពប្តូរប្រេង</p><b
+                                        th:text="${maintenance?.oils?.status ?: '—'}"></b>
+                                </div>
+                            </div>
+                            <button type="button"
+                                class="maintenance-toggle mb-3 flex w-full items-center justify-center gap-2 rounded-lg border border-blue-300 px-3 py-2 text-sm font-semibold text-blue-600 dark:border-blue-700 dark:text-blue-400">
+                                <i class="fa fa-eye"></i><span>មើលព័ត៌មានគីឡូ</span>
+                            </button>
+                            <div class="maintenance-details mb-3 grid grid-cols-2 gap-2 text-sm text-gray-700 dark:text-gray-200"
+                                style="display: none;">
+                                <div><span class="text-gray-400">ផ្នែកការរ៉ាស់</span>
+                                    <p th:text="${maintenance?.groupName ?: '—'}"></p>
+                                </div>
+                                <div><span class="text-gray-400">គីឡូកំណត់ប្ដូរប្រេង និង បាញ់ខ្លាញ់</span>
+                                    <p
+                                        th:text="${maintenance?.fats?.serviceIntervalKm != null ? 'ខ្លាញ់: ' + #numbers.formatDecimal(maintenance.fats.serviceIntervalKm, 1, 2) : 'ខ្លាញ់: —'}">
+                                    </p>
+                                    <p
+                                        th:text="${maintenance?.oils?.serviceIntervalKm != null ? 'ប្រេង: ' + #numbers.formatDecimal(maintenance.oils.serviceIntervalKm, 1, 2) : 'ប្រេង: —'}">
+                                    </p>
+                                </div>
+                                <div><span class="text-gray-400">គីឡូបច្ចុប្បន្ន</span>
+                                    <p
+                                        th:text="${maintenance?.currentKm != null ? #numbers.formatDecimal(maintenance.currentKm, 1, 2) + ' km' : '—'}">
+                                    </p>
+                                </div>
+                                <div><span class="text-gray-400">គីឡូនៅសល់: លើស(-) / សល់(+)</span>
+                                    <p
+                                        th:text="${maintenance?.fats?.remainingKm != null ? 'ខ្លាញ់: ' + #numbers.formatDecimal(maintenance.fats.remainingKm, 1, 2) : 'ខ្លាញ់: —'}">
+                                    </p>
+                                    <p
+                                        th:text="${maintenance?.oils?.remainingKm != null ? 'ប្រេង: ' + #numbers.formatDecimal(maintenance.oils.remainingKm, 1, 2) : 'ប្រេង: —'}">
+                                    </p>
+                                </div>
+                                <div class="col-span-2"
+                                    th:if="${!(maintenance?.fats?.request?.requested or maintenance?.oils?.request?.requested)}">
+                                    <span class="font-bold text-red-600 dark:text-red-300"><i
+                                            class="fas fa-exclamation mr-1"></i> មិនទាន់ដាក់សំណើរ</span></div>
+                                <div class="col-span-2 rounded bg-red-50 p-2 dark:bg-red-900/20"
+                                    th:if="${maintenance?.fats?.request?.requested}"><b
+                                        class="text-red-700 dark:text-red-300">សំណើបាញ់ខ្លាញ់</b>
+                                    <p>Created: <span
+                                            th:text="${maintenance.fats.request.createdAt != null ? #temporals.format(maintenance.fats.request.createdAt, 'dd MMM yyyy hh:mm a') : '—'}"></span>
+                                    </p>
+                                    <p>Requester: <span
+                                            th:text="${maintenance.fats.request.requester != null ? maintenance.fats.request.requester.name + ' (#' + maintenance.fats.request.requester.id + ')' : '—'}"></span>
+                                    </p>
+                                    <p>Reason: <span th:text="${maintenance.fats.request.reason ?: '—'}"></span></p>
+                                </div>
+                                <div class="col-span-2 rounded bg-blue-50 p-2 dark:bg-blue-900/20"
+                                    th:if="${maintenance?.oils?.request?.requested}"><b
+                                        class="text-blue-700 dark:text-blue-300">សំណើប្តូរប្រេង</b>
+                                    <p>Created: <span
+                                            th:text="${maintenance.oils.request.createdAt != null ? #temporals.format(maintenance.oils.request.createdAt, 'dd MMM yyyy hh:mm a') : '—'}"></span>
+                                    </p>
+                                    <p>Requester: <span
+                                            th:text="${maintenance.oils.request.requester != null ? maintenance.oils.request.requester.name + ' (#' + maintenance.oils.request.requester.id + ')' : '—'}"></span>
+                                    </p>
+                                    <p>Reason: <span th:text="${maintenance.oils.request.reason ?: '—'}"></span></p>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-sm text-gray-700 dark:text-gray-200">
+                                <div><span class="text-gray-400">កាលបរិច្ឆេទ</span>
+                                    <p th:text="${#temporals.format(data.date, 'MMM dd, yyyy')}"></p>
+                                </div>
+                                <div><span class="text-gray-400">គោលដៅសរុប</span>
+                                    <p th:text="${data.totalDestination}"></p>
+                                </div>
+                                <div><span class="text-gray-400">Total Distance</span>
+                                    <p th:text="${data.getTotalKmFormat()}"></p>
+                                </div>
+                                <div><span class="text-gray-400">Average</span>
+                                    <p th:text="${data.getAverageFormat()}"></p>
+                                </div>
+                                <div><span class="text-gray-400">Measurement</span>
+                                    <p th:text="${data.measurement}"></p>
+                                </div>
+                                <div><span class="text-gray-400">Fuel Quantity</span>
+                                    <p th:text="${data.getLitreQuantityFormat()}"></p>
+                                </div>
+                                <div><span class="text-gray-400">ប្រេងផ្សេងៗ</span>
+                                    <p th:text="${data.otherOils}"></p>
+                                </div>
+                                <div><span class="text-gray-400">សរុបប្រេងចាក់អោយឡាន</span>
+                                    <p th:text="${data.getTotalOilsChangeFormat()}"></p>
+                                </div>
+                                <div><span class="text-gray-400">បង្កើតនៅ</span>
+                                    <p th:text="${#temporals.format(data.createdAt, 'MMM dd, yyyy HH:mm a')}"></p>
+                                </div>
+                                <div><span class="text-gray-400">ស្ថានភាពចាក់ប្រេង</span>
+                                    <p th:text="${data.status}"></p>
+                                </div>
+                                <div><span class="text-gray-400">អ្នកចាក់</span>
+                                    <p th:text="${data.deductedBy?.fullName ?: '—'}"></p>
+                                </div>
+                                <div><span class="text-gray-400">ចាក់នៅម៉ោង</span>
+                                    <p
+                                        th:text="${data.deductedAt != null ? #temporals.format(data.deductedAt, 'MMM dd, yyyy HH:mm a') : '—'}">
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <p class="mb-2 text-sm font-semibold text-gray-500">Fuel Actions</p>
+                                <a th:if="${data.status.name == 'PENDING'}"
+                                    th:href="@{/company-trucks/status/update(id=${data.id},action='DEDUCTED',isByAdmin=true,backUrl=${requestPathWithParams})}"
+                                    class="block rounded-lg bg-green-600 px-3 py-2 text-center text-white"><i
+                                        class="fa fa-arrow-alt-circle-right"></i> Mark as Deducted</a>
+                                <a th:if="${data.status.name == 'DEDUCTED'}"
+                                    th:href="@{/company-trucks/status/update(id=${data.id},action='PENDING',isByAdmin=true,backUrl=${requestPathWithParams})}"
+                                    class="block rounded-lg bg-red-600 px-3 py-2 text-center text-white"><i
+                                        class="fa fa-arrow-alt-circle-left"></i> Change to Pending</a>
+                            </div>
+                            <div class="mt-3 flex gap-2">
+                                <a th:href="@{/company-trucks/edit/{id}(id=${data.id})}"
+                                    class="flex-1 rounded-lg bg-blue-600 px-3 py-2 text-center text-white"><i
+                                        class="fa fa-edit"></i> Edit</a>
+                                <a th:href="@{/company-trucks/delete/{id}(id=${data.id})}"
+                                    onclick="return confirm('Are you sure, delete this record?')"
+                                    class="rounded-lg bg-red-600 px-3 py-2 text-white"><i class="fa fa-trash"></i></a>
+                            </div>
+                        </article>
+                    </div>
 
 
 
 
-                
 
-            </div>
 
-            <!-- <div class="flex justify-start mt-4 items-center">
+                </div>
+
+                <!-- <div class="flex justify-start mt-4 items-center">
                 <ul class="inline-flex -space-x-px mr-4">
                     <li th:if="${totalPages > 1}" th:each="i : ${#numbers.sequence(0, totalPages-1)}">
                         <a th:href="@{/company-trucks(
@@ -309,93 +569,105 @@
                     <!-- Info -->
                     <div class="text-sm text-gray-600 dark:text-gray-400">
                         <span th:if="${totalElements > 0}">
-                            Showing 
-                            <span th:text="${startIndex}">1</span> to 
-                            <span th:text="${endIndex}">10</span> of 
+                            Showing
+                            <span th:text="${startIndex}">1</span> to
+                            <span th:text="${endIndex}">10</span> of
                             <span th:text="${totalElements}">100</span> entries
                         </span>
                         <span th:if="${totalElements == 0}">
                             No entries found
                         </span>
                     </div>
-                    
+
                     <!-- Pagination -->
-                    <div class="flex items-center space-x-2" th:if="${totalPages > 1}">
+                    <div class="flex items-center space-x-2" th:if="${isDesktop and totalPages > 1}">
                         <!-- First Page -->
-                        <a th:href="@{/company-trucks(page=0, size=${pageSize}, sortBy=${sortBy}, order=${order}, query=${query != null ? query : ''},
+                        <a th:href="@{/company-trucks(page=0, size=${pageSize}, query=${query != null ? query : ''},
                             startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
                             endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
-                        th:if="${currentPage > 0}"
-                        class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-                        title="First Page">
+                            th:if="${currentPage > 0}"
+                            class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                            title="First Page">
                             <i class="fa fa-angle-double-left"></i>
                         </a>
-                        
+
                         <!-- Previous Page -->
-                        <a th:href="@{/company-trucks(page=${currentPage - 1}, size=${pageSize}, sortBy=${sortBy}, order=${order}, query=${query != null ? query : ''},
+                        <a th:href="@{/company-trucks(page=${currentPage - 1}, size=${pageSize}, query=${query != null ? query : ''},
                             startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
                             endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
-                        th:if="${currentPage > 0}"
-                        class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-                        title="Previous Page">
+                            th:if="${currentPage > 0}"
+                            class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                            title="Previous Page">
                             <i class="fa fa-angle-left"></i>
                         </a>
-                        
+
                         <!-- Page Numbers -->
                         <div class="flex items-center space-x-1">
-                            <span th:each="i : ${#numbers.sequence(0, totalPages-1)}">
-                                <a th:href="@{/company-trucks(page=${i}, size=${pageSize}, sortBy=${sortBy}, order=${order}, query=${query != null ? query : ''},
+                            <span th:if="${paginationStart > 0}" class="px-1 text-gray-500">…</span>
+                            <span th:each="i : ${#numbers.sequence(paginationStart, paginationEnd)}">
+                                <a th:href="@{/company-trucks(page=${i}, size=${pageSize}, query=${query != null ? query : ''},
                                     startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
                                     endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
-                                th:text="${i + 1}"
-                                th:classappend="${i == currentPage} ? 
+                                    th:text="${i + 1}"
+                                    th:classappend="${i == currentPage} ? 
                                     'bg-blue-500 text-white border-blue-500' : 
                                     'text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'"
-                                class="px-3 py-2 border rounded-md text-sm">
+                                    class="px-3 py-2 border rounded-md text-sm">
                                 </a>
                             </span>
+                            <span th:if="${paginationEnd < totalPages - 1}" class="px-1 text-gray-500">…</span>
                         </div>
-                        
+
                         <!-- Next Page -->
-                        <a th:href="@{/company-trucks(page=${currentPage + 1}, size=${pageSize}, sortBy=${sortBy}, order=${order}, query=${query != null ? query : ''},
-                            startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
-                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''},)}"
-                        th:if="${currentPage < totalPages - 1}"
-                        class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-                        title="Next Page">
-                            <i class="fa fa-angle-right"></i>
-                        </a>
-                        
-                        <!-- Last Page -->
-                        <a th:href="@{/company-trucks(page=${totalPages - 1}, size=${pageSize}, sortBy=${sortBy}, order=${order}, query=${query != null ? query : ''},
+                        <a th:href="@{/company-trucks(page=${currentPage + 1}, size=${pageSize}, query=${query != null ? query : ''},
                             startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
                             endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
-                        th:if="${currentPage < totalPages - 1}"
-                        class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-                        title="Last Page">
+                            th:if="${currentPage < totalPages - 1}"
+                            class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                            title="Next Page">
+                            <i class="fa fa-angle-right"></i>
+                        </a>
+
+                        <!-- Last Page -->
+                        <a th:href="@{/company-trucks(page=${totalPages - 1}, size=${pageSize}, query=${query != null ? query : ''},
+                            startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
+                            th:if="${currentPage < totalPages - 1}"
+                            class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                            title="Last Page">
                             <i class="fa fa-angle-double-right"></i>
                         </a>
+                    </div>
+                    <div class="flex items-center gap-3" th:if="${!isDesktop and totalPages > 1}">
+                        <a th:if="${currentPage > 0}"
+                            th:href="@{/company-trucks(page=${currentPage - 1},size=${pageSize},query=${query},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},status=${status})}"
+                            class="rounded-lg border px-3 py-2"><i class="fa fa-angle-left"></i></a>
+                        <span class="text-sm" th:text="${(currentPage + 1) + ' / ' + totalPages}"></span>
+                        <a th:if="${currentPage < totalPages - 1}"
+                            th:href="@{/company-trucks(page=${currentPage + 1},size=${pageSize},query=${query},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},status=${status})}"
+                            class="rounded-lg border px-3 py-2"><i class="fa fa-angle-right"></i></a>
                     </div>
                 </div>
 
 
-                
+
             </div>
         </div>
     </th:block>
 </th:block>
+
 </html>
 
 
 
 <th:block th:fragment="~{layouts/main :: body-scripts}">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js" ></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
 
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
-    
+
     <script>
-        $(function() {
+        $(function () {
             $('#truck').select2({
                 placeholder: "Select Truck",
                 allowClear: true
@@ -404,15 +676,19 @@
                 $('#licensePlate').val('');
             });
 
-            $("#toggleFilter").click(function(e) {
+            $("#toggleFilter").click(function (e) {
                 e.preventDefault();
                 $("#filterContent").slideToggle();
             })
+            $(".maintenance-toggle").click(function () {
+                $(this).next(".maintenance-details").slideToggle(200);
+                $(this).find("i").toggleClass("fa-eye fa-eye-slash");
+            });
             $(".datepicker").flatpickr({
                 dateFormat: "M d, Y",
                 allowInput: true
             });
         })
     </script>
-        
+
 </th:block>

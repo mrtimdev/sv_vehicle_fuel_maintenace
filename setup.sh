@@ -40,6 +40,7 @@ scp -P 2236 deverloper@154.26.134.117:~/backup/sv_vehicle_maintenace_backup_Dec_
 sudo nano /etc/systemd/system/sv_vehicle_maintenace.service
 
 sudo systemctl daemon-reload
+sudo systemctl restart sv_vehicle_maintenace
 sudo systemctl start sv_vehicle_maintenace
 sudo systemctl stop sv_vehicle_maintenace
 sudo systemctl enable sv_vehicle_maintenace

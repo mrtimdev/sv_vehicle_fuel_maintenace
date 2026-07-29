@@ -1,25 +1,28 @@
 <th:block th:fragment="mobile-view">
     <div class="space-y-4 px-2">
 
-        <div th:each="data, iterStat : ${trucks}" 
-             class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-md p-4 transform transition duration-200 hover:scale-105">
-            
+        <div th:each="data, iterStat : ${trucks}"
+            th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}"
+            class="mobile-view-row bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-md p-4 transform transition duration-200 hover:scale-105">
+
             <!-- Card Header -->
             <div class="flex justify-between items-center mb-3">
                 <div class="flex items-center space-x-2">
                     <span class="text-sm text-gray-500 dark:text-gray-400">No.</span>
                     <span class="text-sm font-semibold text-gray-700 dark:text-gray-200"
-                          th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}"></span>
+                        th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}"></span>
                 </div>
                 <div class="flex items-center space-x-2">
-                    <div th:class="${data.status.name == 'PENDING' ? 
+                    <div
+                        th:class="${data.status.name == 'PENDING' ?
                                     'px-3 py-1 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' : 
                                     'px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'}">
-                        <i th:class="${data.status.name == 'PENDING' ? 'fa fa-hourglass-half mr-1' : 'fa fa-check-circle mr-1'}"></i>
+                        <i
+                            th:class="${data.status.name == 'PENDING' ? 'fa fa-hourglass-half mr-1' : 'fa fa-check-circle mr-1'}"></i>
                         <span th:text="#{${#strings.capitalize(data.status.name.toLowerCase())}}"></span>
                     </div>
-                    <!-- Toggle Button -->
-                    <button type="button" class="toggle-details text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 ml-2">
+                    <button type="button"
+                        class="toggle-details text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 ml-2">
                         <i class="fa fa-chevron-down"></i>
                     </button>
                 </div>
@@ -29,7 +32,8 @@
             <div class="grid grid-cols-2 gap-4 mb-4 text-sm">
                 <div class="text-left">
                     <p class="text-gray-400 dark:text-gray-400" th:text="#{date}">Date</p>
-                    <p class="font-medium text-gray-700 dark:text-gray-200" th:text="${#temporals.format(data.date, 'MMM dd, yyyy')}"></p>
+                    <p class="font-medium text-gray-700 dark:text-gray-200"
+                        th:text="${#temporals.format(data.date, 'MMM dd, yyyy')}"></p>
                 </div>
                 <div class="text-right">
                     <p class="text-gray-400 dark:text-gray-400" th:text="#{truck_no}">Truck No.</p>
@@ -37,10 +41,118 @@
                 </div>
             </div>
 
+            <div class="grid grid-cols-2 gap-3 mb-4 text-sm">
+                <div class="rounded-lg p-2"
+                    th:classappend="${maintenance?.fats?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.fats?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' bg-white text-gray-800 border dark:bg-gray-700 dark:text-gray-100')}">
+                    <p class="opacity-75">ស្ថានភាពបាញ់ខ្លាញ់</p>
+                    <span class="inline-block mt-1 px-2 py-1 rounded-md text-xs font-semibold"
+                        th:if="${maintenance?.fats != null}" th:text="${maintenance.fats.status}"></span>
+                    <span th:if="${maintenance?.fats == null}">—</span>
+                </div>
+                <div class="rounded-lg p-2"
+                    th:classappend="${maintenance?.oils?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.oils?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' bg-white text-gray-800 border dark:bg-gray-700 dark:text-gray-100')}">
+                    <p class="opacity-75">ស្ថានភាពប្តូរប្រេង</p>
+                    <span class="inline-block mt-1 px-2 py-1 rounded-md text-xs font-semibold"
+                        th:if="${maintenance?.oils != null}" th:text="${maintenance.oils.status}"></span>
+                    <span th:if="${maintenance?.oils == null}">—</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 mb-4 text-sm">
+                <div th:if="${maintenance?.fats?.request?.requested or maintenance?.oils?.request?.requested}"
+                    class="inline-flex gap-2 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
+                    <i class="fas fa-bullhorn"></i> <span>បានដាក់សំណើរ</span>
+                </div>
+                <div th:if="${!(maintenance?.fats?.request?.requested or maintenance?.oils?.request?.requested)}"
+                    class="inline-flex gap-2 items-center justify-center rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 dark:border-red-700 dark:bg-red-700 dark:text-red-300">
+                    <i class="fas fa-exclamation"></i> <span>មិនទាន់ដាក់សំណើរ</span>
+
+
+                </div>
+                <button type="button"
+                    class="api-toggle-details flex w-full items-center justify-center gap-2 rounded-lg border border-blue-300 px-3 py-2 text-sm font-semibold text-blue-600 dark:border-blue-700 dark:text-blue-400">
+                    <i class="fa fa-eye"></i>
+                    <span>មើលបន្ថែម</span>
+                </button>
+            </div>
+
+
+
+            <div class="api-toggle-section">
+                <div class="grid grid-cols-2 gap-3 mb-4 text-sm">
+                    <div class="rounded-lg bg-gray-50 dark:bg-gray-700 p-2">
+                        <p class="text-gray-400">ផ្នែកការរ៉ាស់</p>
+                        <p class="font-semibold text-gray-800 dark:text-gray-100"
+                            th:text="${maintenance?.groupName != null ? maintenance.groupName : '—'}"></p>
+                    </div>
+                    <div class="rounded-lg bg-gray-50 dark:bg-gray-700 p-2">
+                        <p class="text-gray-400">គីឡូនៅសល់: លើស(-) / សល់(+)</p>
+                        <p
+                            th:text="${maintenance?.fats?.remainingKm != null ? 'ខ្លាញ់: ' + #numbers.formatDecimal(maintenance.fats.remainingKm, 1, 2) + ' km' : 'ខ្លាញ់: —'}">
+                        </p>
+                        <p
+                            th:text="${maintenance?.oils?.remainingKm != null ? 'ប្រេង: ' + #numbers.formatDecimal(maintenance.oils.remainingKm, 1, 2) + ' km' : 'ប្រេង: —'}">
+                        </p>
+                    </div>
+                    <div class="rounded-lg bg-gray-50 dark:bg-gray-700 p-2">
+                        <p class="text-gray-400">គីឡូកំណត់ប្ដូរប្រេង និង បាញ់ខ្លាញ់</p>
+                        <p
+                            th:text="${maintenance?.fats?.serviceIntervalKm != null ? 'ខ្លាញ់: ' + #numbers.formatDecimal(maintenance.fats.serviceIntervalKm, 1, 2) + ' km' : 'ខ្លាញ់: —'}">
+                        </p>
+                        <p
+                            th:text="${maintenance?.oils?.serviceIntervalKm != null ? 'ប្រេង: ' + #numbers.formatDecimal(maintenance.oils.serviceIntervalKm, 1, 2) + ' km' : 'ប្រេង: —'}">
+                        </p>
+                    </div>
+                    <div class="rounded-lg bg-gray-50 dark:bg-gray-700 p-2">
+                        <p class="text-gray-400">គីឡូបច្ចុប្បន្ន</p>
+                        <p
+                            th:text="${maintenance?.currentKm != null ? #numbers.formatDecimal(maintenance.currentKm, 1, 2) + ' km' : '—'}">
+                        </p>
+                    </div>
+                    <div th:if="${maintenance?.fats?.request?.requested}"
+                        class="col-span-2 rounded-lg border border-red-100 bg-red-50 p-3 text-xs text-gray-700 dark:border-red-900 dark:bg-red-900/20 dark:text-gray-200">
+                        <p class="mb-2 font-bold text-red-700 dark:text-red-300">សំណើនៅលើស្ថានភាពរបាញ់ខ្លាញ់</p>
+                        <div class="grid grid-cols-2 gap-2">
+
+                            <p class="col-span-2">Created:
+                                <b
+                                    th:text="${maintenance.fats.request.createdAt != null ? #temporals.format(maintenance.fats.request.createdAt, 'dd MMM yyyy hh:mm a') : '—'}"></b>
+                            </p>
+                            <p class="col-span-2">Requester:
+                                <b
+                                    th:text="${maintenance.fats.request.requester != null ? maintenance.fats.request.requester.name + ' (#' + maintenance.fats.request.requester.id + ')' : '—'}"></b>
+                            </p>
+                            <p class="col-span-2">Reason:
+                                <b th:text="${maintenance.fats.request.reason ?: '—'}"></b>
+                            </p>
+                        </div>
+                    </div>
+                    <div th:if="${maintenance?.oils?.request?.requested}"
+                        class="col-span-2 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-gray-700 dark:border-blue-900 dark:bg-blue-900/20 dark:text-gray-200">
+                        <p class="mb-2 font-bold text-blue-700 dark:text-blue-300">សំណើនៅលើស្ថានភាពប្តូរប្រេង</p>
+                        <div class="grid grid-cols-2 gap-2">
+
+                            <p class="col-span-2">Created At:
+                                <b
+                                    th:text="${maintenance.oils.request.createdAt != null ? #temporals.format(maintenance.oils.request.createdAt, 'dd MMM yyyy hh:mm a') : '—'}"></b>
+                            </p>
+                            <p class="col-span-2">Requester By:
+                                <b
+                                    th:text="${maintenance.oils.request.requester != null ? maintenance.oils.request.requester.name + ' (#' + maintenance.oils.request.requester.id + ')' : '—'}"></b>
+                            </p>
+                            <p class="col-span-2">Reason:
+                                <b th:text="${maintenance.oils.request.reason ?: '—'}"></b>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Destination -->
             <div class="mb-4">
                 <p class="text-gray-400 dark:text-gray-400 text-sm" th:text="#{destination}">Destination</p>
-                <p class="font-semibold text-gray-800 dark:text-gray-100 text-sm" th:text="${data.totalDestination}"></p>
+                <p class="font-semibold text-gray-800 dark:text-gray-100 text-sm" th:text="${data.totalDestination}">
+                </p>
             </div>
 
             <!-- Toggleable Sections -->
@@ -50,7 +162,8 @@
                 <div class="grid grid-cols-3 gap-3 text-center text-sm">
                     <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-2">
                         <p class="text-gray-400 dark:text-gray-400" th:text="#{distance}">Distance</p>
-                        <p class="font-bold text-gray-800 dark:text-gray-100" th:text="${data.getTotalKmFormat()}"></p>
+                        <p class="font-bold text-gray-800 dark:text-gray-100" th:text="${data.getTotalKmFormat()}">
+                        </p>
                     </div>
                     <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-2">
                         <p class="text-gray-400 dark:text-gray-400" th:text="#{measurement}">Measurement</p>
@@ -58,7 +171,8 @@
                     </div>
                     <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-2 text-center">
                         <p class="text-gray-400 dark:text-gray-400" th:text="#{fuel_quantity}">Fuel Quantity</p>
-                        <p class="font-bold text-blue-600 dark:text-blue-400" th:text="${data.getLitreQuantityFormat()}"></p>
+                        <p class="font-bold text-blue-600 dark:text-blue-400"
+                            th:text="${data.getLitreQuantityFormat()}"></p>
                     </div>
                 </div>
 
@@ -66,20 +180,23 @@
 
             <!-- Total Oils -->
             <div class="mb-4 p-3 bg-blue-50 dark:bg-blue-900 rounded-lg text-center">
-                <p class="text-gray-500 dark:text-gray-300 text-sm mb-1" th:text="#{total_fuel_fill_for_truck}">Total Fuel for Truck</p>
-                <p class="text-lg font-bold text-blue-600 dark:text-blue-400" th:text="${data.getTotalOilsChangeFormat()}"></p>
+                <p class="text-gray-500 dark:text-gray-300 text-sm mb-1" th:text="#{total_fuel_fill_for_truck}">
+                    Total
+                    Fuel for Truck</p>
+                <p class="text-lg font-bold text-blue-600 dark:text-blue-400"
+                    th:text="${data.getTotalOilsChangeFormat()}"></p>
             </div>
 
             <!-- Action Buttons -->
             <div class="flex gap-2">
                 <a th:if="${data.status.name == 'PENDING'}"
-                   th:href="@{/company-small-trucks/status/update(id=${data.id}, action='DEDUCTED', backUrl=${requestPathWithParams})}"
-                   class="flex-1 px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-lg hover:from-blue-600 hover:to-blue-700 text-center transition">
+                    th:href="@{/company-small-trucks/status/update(id=${data.id}, action='DEDUCTED', backUrl=${requestPathWithParams})}"
+                    class="flex-1 px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-lg hover:from-blue-600 hover:to-blue-700 text-center transition">
                     <i class="fa fa-check-double mr-2"></i> Mark Deducted
                 </a>
             </div>
         </div>
 
-        
+
     </div>
 </th:block>

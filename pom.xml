@@ -28,6 +28,10 @@
 	</scm>
 	<properties>
 		<java.version>17</java.version>
+		<!-- Fixed Lombok version to the latest stable release -->
+		<!-- <lombok.version>1.18.36</lombok.version> -->
+		<!-- <maven.compiler.source>17</maven.compiler.source>
+		<maven.compiler.target>17</maven.compiler.target> -->
 		<maven.compiler.source>21</maven.compiler.source>
 		<maven.compiler.target>21</maven.compiler.target>
 		<maven.compiler.plugin.version>3.13.0</maven.compiler.plugin.version>

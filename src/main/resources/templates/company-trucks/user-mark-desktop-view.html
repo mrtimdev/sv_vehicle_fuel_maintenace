@@ -1,70 +1,176 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <th:block th:insert="~{layouts/main :: head}"></th:block>
 </head>
+
 <body>
     <th:block th:fragment="desktop-view">
-        <div>
+        <div class="overflow-x-auto">
             <table class="w-full border-collapse border border-gray-300 dark:border-gray-700">
                 <thead>
                     <tr class="bg-gray-200 dark:bg-gray-700 text-left transition-colors duration-300">
-                        <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{no}" style="width: 10px;">No</th>
-                        <th style="width: 100px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">កាលបរិច្ឆេទ</th>
-                        <th style="width: 80px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">លេខឡាន</th>
-                        <th style="width: 250px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">គោលដៅសរុប</th>
-                        <th style="width: 120px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{total_distance}">ចម្ងាយសរុប</th>
-                        <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{average}">មធ្យមភាគ</th>
-                        <th style="width: 120px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{measurement}"></th>
-                        <th style="width: 120px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{fuel_quantity}">ចំនួនប្រេង</th>
-                        <th style="width: 100px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">ប្រេងផ្សេងៗ</th>
-                        <th style="width: 150px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">សរុបប្រេងចាក់អោយឡាន</th>
-                        
-                        <th style="width: 120px;"  class="p-3 text-center text-gray-700 border border-gray-300 dark:border-gray-700 bg-yellow-500" th:text="#{status}">ស្ថានភាពចាក់ប្រេង</th>
-                        
-                        <th  style="width: 200px;"  class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">សកម្មភាព</th>
+                        <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                            th:text="#{no}" style="width: 10px;">No</th>
+                        <th style="width: 100px;"
+                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                            កាលបរិច្ឆេទ</th>
+                        <th style="width: 80px;"
+                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                            លេខឡាន</th>
+                        <th
+                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                            ស្ថានភាពបាញ់ខ្លាញ់</th>
+                        <th
+                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                            ស្ថានភាពប្តូរប្រេង</th>
+                        <th
+                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                            ព័ត៌មានគីឡូ</th>
+                        <th style="width: 250px;"
+                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                            គោលដៅសរុប</th>
+                        <th style="width: 120px;"
+                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                            th:text="#{total_distance}">ចម្ងាយសរុប</th>
+                        <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                            th:text="#{average}">មធ្យមភាគ</th>
+                        <th style="width: 120px;"
+                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                            th:text="#{measurement}"></th>
+                        <th style="width: 120px;"
+                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                            th:text="#{fuel_quantity}">ចំនួនប្រេង</th>
+                        <th style="width: 100px;"
+                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                            ប្រេងផ្សេងៗ</th>
+                        <th style="width: 150px;"
+                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                            សរុបប្រេងចាក់អោយឡាន</th>
+
+                        <th style="width: 120px;"
+                            class="p-3 text-center text-gray-700 border border-gray-300 dark:border-gray-700 bg-yellow-500"
+                            th:text="#{status}">ស្ថានភាពចាក់ប្រេង</th>
+
+                        <th style="width: 200px;"
+                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                            សកម្មភាព</th>
                     </tr>
                 </thead>
 
                 <tbody>
-                    <tr th:each="data, iterStat : ${trucks}" class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300">
-                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" 
-                                    th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}">1
-                                </td>
-                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${#temporals.format(data.date, 'MMM dd, yyyy')}"></td>
-                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.truck.licensePlate}"></td>
-                        <td class="text-left p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.totalDestination}"></td>
-                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.getTotalKmFormat()}"></td>
-                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.getAverageFormat()}"></td>
-                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" 
-                            th:text="#{${#strings.capitalize(data.measurement.name.toLowerCase())}}"
-                        ></td>
-                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.getLitreQuantityFormat()}"></td>
-                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.otherOils}"></td>
-                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700 font-extrabold" th:text="${data.getTotalOilsChangeFormat()}"></td>
+                    <tr th:each="data, iterStat : ${trucks}"
+                        th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}"
+                        class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300">
+                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                            th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}">1
+                        </td>
+                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                            th:text="${#temporals.format(data.date, 'MMM dd, yyyy')}"></td>
+                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                            th:text="${data.truck.licensePlate}"></td>
+                        <td class="p-3 text-center border border-gray-300 dark:border-gray-700"
+                            th:classappend="${maintenance?.fats?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.fats?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' bg-white text-gray-800 dark:bg-gray-800 dark:text-gray-200')}">
+                            <span class="px-2 py-1 rounded-md text-xs font-semibold"
+                                th:if="${maintenance?.fats != null}" th:text="${maintenance.fats.status}"></span>
+                            <span th:if="${maintenance?.fats == null}">—</span>
+                        </td>
+                        <td class="p-3 text-center border border-gray-300 dark:border-gray-700"
+                            th:classappend="${maintenance?.oils?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.oils?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' bg-white text-gray-800 dark:bg-gray-800 dark:text-gray-200')}">
+                            <span class="px-2 py-1 rounded-md text-xs font-semibold"
+                                th:if="${maintenance?.oils != null}" th:text="${maintenance.oils.status}"></span>
+                            <span th:if="${maintenance?.oils == null}">—</span>
+                        </td>
+                        <td
+                            class="p-3 text-center text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700">
+                            <div x-data="{ open: false }" class="relative">
+                                <button type="button" @click="open = !open"
+                                    class="rounded-lg bg-blue-600 px-3 py-2 text-white"><i
+                                        class="fa fa-eye"></i></button>
+                                <div x-show="open" x-cloak @click.away="open = false"
+                                    class="absolute left-1/2 z-50 mt-2 w-auto -translate-x-1/2 rounded-lg border bg-white p-4 text-left shadow-xl dark:border-gray-600 dark:bg-gray-800">
+                                    <p><b>ផ្នែកការរ៉ាស់:</b> <span th:text="${maintenance?.groupName ?: '—'}"></span>
+                                    </p>
+                                    <p><b>គីឡូកំណត់:</b> <span
+                                            th:text="${maintenance?.fats?.serviceIntervalKm != null ? 'ខ្លាញ់ ' + #numbers.formatDecimal(maintenance.fats.serviceIntervalKm, 1, 2) : 'ខ្លាញ់ —'}"></span>
+                                        / <span
+                                            th:text="${maintenance?.oils?.serviceIntervalKm != null ? 'ប្រេង ' + #numbers.formatDecimal(maintenance.oils.serviceIntervalKm, 1, 2) : 'ប្រេង —'}"></span>
+                                    </p>
+                                    <p><b>គីឡូបច្ចុប្បន្ន:</b> <span
+                                            th:text="${maintenance?.currentKm != null ? #numbers.formatDecimal(maintenance.currentKm, 1, 2) + ' km' : '—'}"></span>
+                                    </p>
+                                    <p><b>គីឡូនៅសល់: លើស(-) / សល់(+):</b> <span
+                                            th:text="${maintenance?.fats?.remainingKm != null ? 'ខ្លាញ់ ' + #numbers.formatDecimal(maintenance.fats.remainingKm, 1, 2) : 'ខ្លាញ់ —'}"></span>
+                                        / <span
+                                            th:text="${maintenance?.oils?.remainingKm != null ? 'ប្រេង ' + #numbers.formatDecimal(maintenance.oils.remainingKm, 1, 2) : 'ប្រេង —'}"></span>
+                                    </p>
+                                    <div class="mt-3 border-t border-gray-200 pt-3 dark:border-gray-600">
+                                        <p th:if="${!(maintenance?.fats?.request?.requested or maintenance?.oils?.request?.requested)}"
+                                            class="font-bold text-red-600 dark:text-red-300"><i
+                                                class="fas fa-exclamation mr-1"></i> មិនទាន់ដាក់សំណើរ</p>
+                                        <div th:if="${maintenance?.fats?.request?.requested}"
+                                            class="mb-2 rounded bg-red-50 p-2 dark:bg-red-900/20">
+                                            <p class="font-bold text-red-700 dark:text-red-300">សំណើបាញ់ខ្លាញ់</p>
+                                            <p>Created: <b
+                                                    th:text="${maintenance.fats.request.createdAt != null ? #temporals.format(maintenance.fats.request.createdAt, 'dd MMM yyyy hh:mm a') : '—'}"></b>
+                                            </p>
+                                            <p>Requester: <b
+                                                    th:text="${maintenance.fats.request.requester != null ? maintenance.fats.request.requester.name + ' (#' + maintenance.fats.request.requester.id + ')' : '—'}"></b>
+                                            </p>
+                                            <p>Reason: <b th:text="${maintenance.fats.request.reason ?: '—'}"></b></p>
+                                        </div>
+                                        <div th:if="${maintenance?.oils?.request?.requested}"
+                                            class="rounded bg-blue-50 p-2 dark:bg-blue-900/20">
+                                            <p class="font-bold text-blue-700 dark:text-blue-300">សំណើប្តូរប្រេង</p>
+                                            <p>Created: <b
+                                                    th:text="${maintenance.oils.request.createdAt != null ? #temporals.format(maintenance.oils.request.createdAt, 'dd MMM yyyy hh:mm a') : '—'}"></b>
+                                            </p>
+                                            <p>Requester: <b
+                                                    th:text="${maintenance.oils.request.requester != null ? maintenance.oils.request.requester.name + ' (#' + maintenance.oils.request.requester.id + ')' : '—'}"></b>
+                                            </p>
+                                            <p>Reason: <b th:text="${maintenance.oils.request.reason ?: '—'}"></b></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="text-left p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                            th:text="${data.totalDestination}"></td>
+                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                            th:text="${data.getTotalKmFormat()}"></td>
+                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                            th:text="${data.getAverageFormat()}"></td>
+                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                            th:text="#{${#strings.capitalize(data.measurement.name.toLowerCase())}}"></td>
+                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                            th:text="${data.getLitreQuantityFormat()}"></td>
+                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                            th:text="${data.otherOils}"></td>
+                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700 font-extrabold"
+                            th:text="${data.getTotalOilsChangeFormat()}"></td>
 
                         <td class="p-3 border text-center border-gray-300 dark:border-gray-700">
-                            <span th:class="${data.status.name == 'PENDING' ? 
+                            <span
+                                th:class="${data.status.name == 'PENDING' ?
                                 'px-2 py-1 rounded-md text-xs bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' : 
-                                'px-2 py-1 rounded-md text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'}" 
+                                'px-2 py-1 rounded-md text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'}"
                                 th:text="#{${#strings.capitalize(data.status.name.toLowerCase())}}">
                             </span>
                         </td>
-                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700">
-                            
+                        <td
+                            class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700">
+
                             <div class="flex gap-2 items-center justify-center">
-                                <a 
-                                    th:if="${data.status.name == 'PENDING'}"
+                                <a th:if="${data.status.name == 'PENDING'}"
                                     th:href="@{/company-trucks/status/update(id=${data.id}, action='DEDUCTED', backUrl=${requestPathWithParams})}"
                                     class="cursor-pointer bg-blue-600 text-white px-3 py-1 rounded-lg shadow">
                                     <i class="fa fa-check-double"></i> <span th:text="#{mark_as_deducted}"></span>
                                 </a>
 
-                                
 
-                                <a 
-                                    class="text-green-500"
-                                    th:if="${
+
+                                <a class="text-green-500" th:if="${
                                         data.status.name == 'DEDUCTED'
                                     }">
                                     <i class="fa fa-check-double"></i> <span th:text="#{Deducted}"></span>
@@ -79,4 +185,5 @@
         </div>
     </th:block>
 </body>
+
 </html>
