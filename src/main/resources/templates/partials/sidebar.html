@@ -307,6 +307,14 @@
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1" th:text="#{settings}">Settings</h3>
                 <ul>
                     <li>
+                        <a href="/settings"
+                            th:classappend="${requestURI == '/settings'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-cog"></i>
+                            <span>Application Settings</span>
+                        </a>
+                    </li>
+                    <li>
                         <a href="/admin/trucks"
                             th:classappend="${requestURI.startsWith('/admin/trucks')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">

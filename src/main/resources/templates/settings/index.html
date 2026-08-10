@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Application Settings')}">
+    <th:block th:fragment="content">
+        <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+            <div th:if="${success}"
+                class="mb-4 rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-green-800"
+                th:text="${success}"></div>
+
+            <div class="rounded-xl border border-gray-200 bg-white shadow dark:border-gray-700 dark:bg-gray-800">
+                <div class="border-b border-gray-200 px-6 py-5 dark:border-gray-700">
+                    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Application Settings</h1>
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">These settings apply to all users.</p>
+                </div>
+
+                <form th:action="@{/settings/maintenance-visibility}" method="post" class="p-6">
+                    <div class="flex items-start justify-between gap-6">
+                        <div>
+                            <label for="showFatsAndOilMaintenance"
+                                class="font-semibold text-gray-900 dark:text-white">
+                                Show fats and oil maintenance
+                            </label>
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                Show approved fats and oil maintenance information on company truck pages.
+                            </p>
+                        </div>
+
+                        <label class="relative inline-flex cursor-pointer items-center">
+                            <input id="showFatsAndOilMaintenance" name="showFatsAndOilMaintenance"
+                                type="checkbox" value="true" class="peer sr-only"
+                                th:checked="${applicationSetting.showFatsAndOilMaintenance}">
+                            <span class="h-6 w-11 rounded-full bg-gray-300 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all after:content-[''] peer-checked:bg-blue-600 peer-checked:after:translate-x-full"></span>
+                        </label>
+                    </div>
+
+                    <div class="mt-6 border-t border-gray-200 pt-5 dark:border-gray-700">
+                        <button type="submit"
+                            class="rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700">
+                            Save setting
+                        </button>
+                    </div>
+                </form>
+
+                <div th:if="${applicationSetting.updatedAt != null}"
+                    class="border-t border-gray-200 px-6 py-4 text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                    Last updated
+                    <span th:text="${#temporals.format(applicationSetting.updatedAt, 'dd MMM yyyy hh:mm a')}"></span>
+                    <span th:if="${applicationSetting.updatedBy != null}">
+                        by <strong th:text="${applicationSetting.updatedBy.username}"></strong>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </th:block>
+</th:block>
+
+</html>

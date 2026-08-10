@@ -10,9 +10,22 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 
 import jakarta.servlet.http.HttpServletRequest;
 import sv.timdev.dto.CustomUserDetails;
+import sv.timdev.entity.ApplicationSetting;
+import sv.timdev.service.ApplicationSettingService;
 
 @ControllerAdvice
 public class GlobalControllerAdvice {
+
+    private final ApplicationSettingService applicationSettingService;
+
+    public GlobalControllerAdvice(ApplicationSettingService applicationSettingService) {
+        this.applicationSettingService = applicationSettingService;
+    }
+
+    @ModelAttribute("setting")
+    public ApplicationSetting addApplicationSetting() {
+        return applicationSettingService.getSetting();
+    }
     
     @ModelAttribute("currentUser")
     public UserDetails getCurrentUser(@AuthenticationPrincipal CustomUserDetails userDetails) {

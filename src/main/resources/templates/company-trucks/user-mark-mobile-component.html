@@ -41,15 +41,16 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-3 mb-4 text-sm">
-                <div class="rounded-lg p-2"
+            <div class="grid grid-cols-2 gap-3 mb-4 text-sm"
+                th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}">
+                <div class="rounded-lg p-2" th:if="${maintenance.hasApprovedFatsRequest()}"
                     th:classappend="${maintenance?.fats?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.fats?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' bg-white text-gray-800 border dark:bg-gray-700 dark:text-gray-100')}">
                     <p class="opacity-75">ស្ថានភាពបាញ់ខ្លាញ់</p>
                     <span class="inline-block mt-1 px-2 py-1 rounded-md text-xs font-semibold"
                         th:if="${maintenance?.fats != null}" th:text="${maintenance.fats.status}"></span>
                     <span th:if="${maintenance?.fats == null}">—</span>
                 </div>
-                <div class="rounded-lg p-2"
+                <div class="rounded-lg p-2" th:if="${maintenance.hasApprovedOilsRequest()}"
                     th:classappend="${maintenance?.oils?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.oils?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' bg-white text-gray-800 border dark:bg-gray-700 dark:text-gray-100')}">
                     <p class="opacity-75">ស្ថានភាពប្តូរប្រេង</p>
                     <span class="inline-block mt-1 px-2 py-1 rounded-md text-xs font-semibold"
@@ -58,12 +59,13 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-3 mb-4 text-sm">
-                <div th:if="${maintenance?.fats?.request?.requested or maintenance?.oils?.request?.requested}"
+            <div class="grid grid-cols-2 gap-3 mb-4 text-sm"
+                th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}">
+                <div th:if="${maintenance != null and maintenance.hasAnyApprovedRequest()}"
                     class="inline-flex gap-2 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
                     <i class="fas fa-bullhorn"></i> <span>បានដាក់សំណើរ</span>
                 </div>
-                <div th:if="${!(maintenance?.fats?.request?.requested or maintenance?.oils?.request?.requested)}"
+                <div th:if="${maintenance == null or !maintenance.hasAnyApprovedRequest()}"
                     class="inline-flex gap-2 items-center justify-center rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 dark:border-red-700 dark:bg-red-700 dark:text-red-300">
                     <i class="fas fa-exclamation"></i> <span>មិនទាន់ដាក់សំណើរ</span>
 
@@ -76,7 +78,7 @@
                 </button>
             </div>
 
-            <div class="api-toggle-section">
+            <div class="api-toggle-section" th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}">
                 <div class="grid grid-cols-2 gap-3 mb-4 text-sm">
                     <div class="rounded-lg bg-gray-50 dark:bg-gray-700 p-2">
                         <p class="text-gray-400">ផ្នែកការរ៉ាស់</p>
@@ -107,7 +109,7 @@
                             th:text="${maintenance?.currentKm != null ? #numbers.formatDecimal(maintenance.currentKm, 1, 2) + ' km' : '—'}">
                         </p>
                     </div>
-                    <div th:if="${maintenance?.fats?.request?.requested}"
+                    <div th:if="${maintenance != null and maintenance.hasApprovedFatsRequest()}"
                         class="col-span-2 rounded-lg border border-red-100 bg-red-50 p-3 text-xs text-gray-700 dark:border-red-900 dark:bg-red-900/20 dark:text-gray-200">
                         <p class="mb-2 font-bold text-red-700 dark:text-red-300">សំណើនៅលើស្ថានភាពបាញ់ខ្លាញ់</p>
                         <div class="grid grid-cols-2 gap-2">
@@ -123,9 +125,13 @@
                             <p class="col-span-2">Reason:
                                 <b th:text="${maintenance.fats.request.reason ?: '—'}"></b>
                             </p>
+                            <p class="col-span-2">Approved by: <b
+                                    th:text="${maintenance.fats.request.approvedBy?.name ?: '—'}"></b></p>
+                            <p class="col-span-2">Deduction: <b
+                                    th:text="${maintenance.fats.request.deductionStatus ?: 'PENDING'}"></b></p>
                         </div>
                     </div>
-                    <div th:if="${maintenance?.oils?.request?.requested}"
+                    <div th:if="${maintenance != null and maintenance.hasApprovedOilsRequest()}"
                         class="col-span-2 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-gray-700 dark:border-blue-900 dark:bg-blue-900/20 dark:text-gray-200">
                         <p class="mb-2 font-bold text-blue-700 dark:text-blue-300">សំណើនៅលើស្ថានភាពប្តូរប្រេង</p>
                         <div class="grid grid-cols-2 gap-2">
@@ -141,6 +147,10 @@
                             <p class="col-span-2">Reason:
                                 <b th:text="${maintenance.oils.request.reason ?: '—'}"></b>
                             </p>
+                            <p class="col-span-2">Approved by: <b
+                                    th:text="${maintenance.oils.request.approvedBy?.name ?: '—'}"></b></p>
+                            <p class="col-span-2">Deduction: <b
+                                    th:text="${maintenance.oils.request.deductionStatus ?: 'PENDING'}"></b></p>
                         </div>
                     </div>
                 </div>
@@ -199,7 +209,7 @@
             <!-- Action Buttons -->
             <div class="flex gap-2">
                 <a th:if="${data.status.name == 'PENDING'}"
-                    th:href="@{/company-trucks/status/update(id=${data.id}, action='DEDUCTED', backUrl=${requestPathWithParams})}"
+                    th:href="@{/company-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, backUrl=${requestPathWithParams})}"
                     class="flex-1 px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-lg hover:from-blue-600 hover:to-blue-700 text-center transition">
                     <i class="fa fa-check-double mr-2"></i> Mark Deducted
                 </a>

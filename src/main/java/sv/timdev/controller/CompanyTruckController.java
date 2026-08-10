@@ -59,17 +59,16 @@ import sv.timdev.service.NotificationService;
 import sv.timdev.service.TruckService;
 import sv.timdev.service.TruckMaintenanceStatusService;
 
-
 @Controller
 @AllArgsConstructor
 @RequestMapping("/company-trucks")
 public class CompanyTruckController {
-    
+
     private CompanyTruckService service;
     private TruckService truckService;
 
-    private  DestinationService destinationService;
-    private  DestinationSettingService destinationSettingService;
+    private DestinationService destinationService;
+    private DestinationSettingService destinationSettingService;
 
     private NotificationService notificationService;
 
@@ -78,105 +77,108 @@ public class CompanyTruckController {
 
     // @GetMapping
     // public Object index(Model model,
-    //     @RequestParam(value = "page", defaultValue = "0") int page,
-    //     @RequestParam(value = "size", defaultValue = "20") String sizeParam,
-    //     @RequestParam(value = "all", defaultValue = "false") boolean showAll,
-    //     @RequestParam(value = "query", required = false) String query,
-    //     @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
-    //     @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
-    //     @RequestParam(value = "status", required = false) Status status,
-    //     @RequestParam(value = "export", required = false) String export,
-    //     HttpServletResponse response,
-    //     RedirectAttributes redirectAttributes
+    // @RequestParam(value = "page", defaultValue = "0") int page,
+    // @RequestParam(value = "size", defaultValue = "20") String sizeParam,
+    // @RequestParam(value = "all", defaultValue = "false") boolean showAll,
+    // @RequestParam(value = "query", required = false) String query,
+    // @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern
+    // = "MMM dd, yyyy") LocalDate startDate,
+    // @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern =
+    // "MMM dd, yyyy") LocalDate endDate,
+    // @RequestParam(value = "status", required = false) Status status,
+    // @RequestParam(value = "export", required = false) String export,
+    // HttpServletResponse response,
+    // RedirectAttributes redirectAttributes
     // ) throws IOException {
 
-    //     List<CompanyTruck> trucks;
-    //     int totalPages = 1;
-    //     // int size;
-    //     long totalElements = 0;
+    // List<CompanyTruck> trucks;
+    // int totalPages = 1;
+    // // int size;
+    // long totalElements = 0;
 
-    //     if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
-    //         redirectAttributes.addFlashAttribute("error", "Start date cannot be after end date!");
-    //         return "redirect:/company-trucks";
-    //     }
+    // if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+    // redirectAttributes.addFlashAttribute("error", "Start date cannot be after end
+    // date!");
+    // return "redirect:/company-trucks";
+    // }
 
-    //     // if ("all".equalsIgnoreCase(sizeParam)) {
-    //     //     size = Integer.MAX_VALUE;
-    //     // } else {
-    //     //     size = Integer.parseInt(sizeParam);
-    //     // }
+    // // if ("all".equalsIgnoreCase(sizeParam)) {
+    // // size = Integer.MAX_VALUE;
+    // // } else {
+    // // size = Integer.parseInt(sizeParam);
+    // // }
 
-    //     boolean fetchAll = "all".equalsIgnoreCase(sizeParam);
-    //     int size = fetchAll ? Integer.MAX_VALUE : Integer.parseInt(sizeParam);
+    // boolean fetchAll = "all".equalsIgnoreCase(sizeParam);
+    // int size = fetchAll ? Integer.MAX_VALUE : Integer.parseInt(sizeParam);
 
-    //     Sort sortByIdDesc = Sort.by(Sort.Direction.DESC, "id");
+    // Sort sortByIdDesc = Sort.by(Sort.Direction.DESC, "id");
 
-    //     Pageable pageable = fetchAll
-    //             ? Pageable.unpaged()
-    //             : PageRequest.of(page, size, sortByIdDesc);
+    // Pageable pageable = fetchAll
+    // ? Pageable.unpaged()
+    // : PageRequest.of(page, size, sortByIdDesc);
 
-    //     List<CompanyTruck> allTrucks;
-        
+    // List<CompanyTruck> allTrucks;
 
-    //     // allTrucks = service.findByFilterQueriesListAndSort(startDate, endDate, query, sortByIdDesc);
-    //     allTrucks = service.findByFilterQueriesListAndSortAndStatus(startDate, endDate, query, sortByIdDesc, status);
+    // // allTrucks = service.findByFilterQueriesListAndSort(startDate, endDate,
+    // query, sortByIdDesc);
+    // allTrucks = service.findByFilterQueriesListAndSortAndStatus(startDate,
+    // endDate, query, sortByIdDesc, status);
 
-    //     if (showAll) {
-    //         trucks = allTrucks;
-    //     } else {
-    //         // Pageable pageable = PageRequest.of(page, size, sortByIdDesc);
-    //         // Page<CompanyTruck> truckPage = service.findByFilterQueriesPage(startDate, endDate, query, pageable);
-    //         Page<CompanyTruck> truckPage = service.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable, status);
+    // if (showAll) {
+    // trucks = allTrucks;
+    // } else {
+    // // Pageable pageable = PageRequest.of(page, size, sortByIdDesc);
+    // // Page<CompanyTruck> truckPage = service.findByFilterQueriesPage(startDate,
+    // endDate, query, pageable);
+    // Page<CompanyTruck> truckPage =
+    // service.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable,
+    // status);
 
+    // trucks = truckPage.getContent();
+    // totalPages = truckPage.getTotalPages();
+    // }
 
-    //         trucks = truckPage.getContent();
-    //         totalPages = truckPage.getTotalPages();
-    //     }
+    // if ("excel".equalsIgnoreCase(export)) {
+    // exportCompanyTrucksReportToExcel(trucks, response);
+    // return null;
+    // }
 
-    //     if ("excel".equalsIgnoreCase(export)) {
-    //         exportCompanyTrucksReportToExcel(trucks, response);
-    //         return null;
-    //     }
+    // long startIndex = fetchAll ? 1 : (long) page * size + 1;
 
-    //     long startIndex = fetchAll ? 1 : (long) page * size + 1;
+    // long endIndex = fetchAll
+    // ? totalElements
+    // : calculateEndIndex(page, size, totalElements);
 
-    //     long endIndex = fetchAll
-    //             ? totalElements
-    //             : calculateEndIndex(page, size, totalElements);
+    // model.addAttribute("trucks", trucks);
+    // model.addAttribute("currentPage", page);
+    // model.addAttribute("totalPages", totalPages);
+    // model.addAttribute("pageSize", sizeParam);
+    // model.addAttribute("pageSizeNumber", size);
+    // model.addAttribute("showAll", showAll);
+    // model.addAttribute("query", query);
+    // model.addAttribute("startDate", startDate);
+    // model.addAttribute("endDate", endDate);
+    // model.addAttribute("statuses", Status.values());
+    // model.addAttribute("status", status);
 
-    //     model.addAttribute("trucks", trucks);
-    //     model.addAttribute("currentPage", page);
-    //     model.addAttribute("totalPages", totalPages);
-    //     model.addAttribute("pageSize", sizeParam);
-    //     model.addAttribute("pageSizeNumber", size);
-    //     model.addAttribute("showAll", showAll);
-    //     model.addAttribute("query", query);
-    //     model.addAttribute("startDate", startDate);
-    //     model.addAttribute("endDate", endDate);
-    //     model.addAttribute("statuses", Status.values());
-    //     model.addAttribute("status", status);
+    // model.addAttribute("startIndex", startIndex);
+    // model.addAttribute("endIndex", endIndex);
+    // model.addAttribute("totalElements", totalElements);
 
-    //     model.addAttribute("startIndex", startIndex);
-    //     model.addAttribute("endIndex", endIndex);
-    //     model.addAttribute("totalElements", totalElements); 
-
-    //     return "company-trucks/index";
+    // return "company-trucks/index";
     // }
 
     @GetMapping
     public Object index(Model model,
-        @RequestParam(value = "page", defaultValue = "0") int page,
-        @RequestParam(value = "size", defaultValue = "20") String sizeParam,
-        @RequestParam(value = "query", required = false) String query,
-        @RequestParam(value = "startDate", required = false)
-            @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
-        @RequestParam(value = "endDate", required = false)
-            @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
-        @RequestParam(value = "status", required = false) Status status,
-        @RequestParam(value = "export", required = false) String export,
-        HttpServletResponse response,
-        RedirectAttributes redirectAttributes
-    ) throws IOException {
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "20") String sizeParam,
+            @RequestParam(value = "query", required = false) String query,
+            @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
+            @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
+            @RequestParam(value = "status", required = false) Status status,
+            @RequestParam(value = "export", required = false) String export,
+            HttpServletResponse response,
+            RedirectAttributes redirectAttributes) throws IOException {
 
         if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
             redirectAttributes.addFlashAttribute("error", "Start date cannot be after end date!");
@@ -195,8 +197,8 @@ public class CompanyTruckController {
                 : PageRequest.of(page, size, sort);
 
         // ===== QUERY =====
-        Page<CompanyTruck> resultPage =
-                service.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable, status);
+        Page<CompanyTruck> resultPage = service.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable,
+                status);
 
         List<CompanyTruck> trucks = resultPage.getContent();
 
@@ -242,13 +244,10 @@ public class CompanyTruckController {
         return "company-trucks/index";
     }
 
-
     private long calculateEndIndex(int currentPage, int pageSizeNumber, long totalElements) {
         long endIndex = (long) currentPage * pageSizeNumber + pageSizeNumber;
         return Math.min(endIndex, totalElements);
     }
-
-
 
     // --- Create Form ---
     @GetMapping("/create")
@@ -283,7 +282,9 @@ public class CompanyTruckController {
 
     // --- Save or Update ---
     @PostMapping("/save")
-    public String saveTruck(@ModelAttribute("truckDto") CompanyTruckRequestDTO dto, RedirectAttributes redirectAttributes, @AuthenticationPrincipal CustomUserDetails userDetails, Model model) {
+    public String saveTruck(@ModelAttribute("truckDto") CompanyTruckRequestDTO dto,
+            RedirectAttributes redirectAttributes, @AuthenticationPrincipal CustomUserDetails userDetails,
+            Model model) {
         User user = userDetails.getUser();
         Truck truck = truckService.findById(dto.getTruckId()).orElse(null);
         if (truck == null) {
@@ -291,20 +292,22 @@ public class CompanyTruckController {
             return "redirect:/company-trucks";
         }
 
-        // // ✅ Only check for existing record if creating new OR editing to a different date
+        // // ✅ Only check for existing record if creating new OR editing to a different
+        // date
         // boolean exists = service.isExistsByTruckAndDate(truck, dto.getDate());
 
         // if (exists) {
-        //     // ✅ Fetch existing record by truck and date
-        //     CompanyTruck existing = service.findByTruckAndDate(truck, dto.getDate());
-        //     // If it's not the same record being edited, block it
-        //     if (dto.getId() == null || !existing.getId().equals(dto.getId())) {
-        //         redirectAttributes.addFlashAttribute(
-        //             "error",
-        //             "ឡានលេខ " + truck.getLicensePlate() + " មានរបាយការណ៍សម្រាប់ថ្ងៃ " + dto.getDate() + " រួចហើយ!"
-        //         );
-        //         return "redirect:/company-trucks/create?truckId=" + truck.getId();
-        //     }
+        // // ✅ Fetch existing record by truck and date
+        // CompanyTruck existing = service.findByTruckAndDate(truck, dto.getDate());
+        // // If it's not the same record being edited, block it
+        // if (dto.getId() == null || !existing.getId().equals(dto.getId())) {
+        // redirectAttributes.addFlashAttribute(
+        // "error",
+        // "ឡានលេខ " + truck.getLicensePlate() + " មានរបាយការណ៍សម្រាប់ថ្ងៃ " +
+        // dto.getDate() + " រួចហើយ!"
+        // );
+        // return "redirect:/company-trucks/create?truckId=" + truck.getId();
+        // }
         // }
         if (dto.getId() == null) {
             dto.setCreatedBy(user.getId());
@@ -315,14 +318,13 @@ public class CompanyTruckController {
         }
 
         String destinationCode = dto.getTotalDestination().trim();
-        
+
         DestinationSetting destinationSetting = destinationSettingService.findByName(destinationCode);
 
         Optional<Destination> optionalDest = destinationService.findFirstByDateAndTruckIdAndSettingId(
-            dto.getDate(),
-            truck.getId(),
-            destinationSetting.getId()
-        );
+                dto.getDate(),
+                truck.getId(),
+                destinationSetting.getId());
 
         if (optionalDest.isPresent()) {
             Destination destination = optionalDest.get();
@@ -334,14 +336,11 @@ public class CompanyTruckController {
         }
 
         redirectAttributes.addFlashAttribute(
-            "success",
-            "✅ Report for truck " + truck.getLicensePlate() + " on " + dto.getDate() + " saved successfully!"
-        );
+                "success",
+                "✅ Report for truck " + truck.getLicensePlate() + " on " + dto.getDate() + " saved successfully!");
 
-        return "redirect:/company-trucks?licensePlate="+truck.getLicensePlate();
+        return "redirect:/company-trucks?licensePlate=" + truck.getLicensePlate();
     }
-
-
 
     @GetMapping("/delete/{id}")
     public String delete(@PathVariable Long id, Model model, RedirectAttributes redirectAttributes) {
@@ -350,7 +349,7 @@ public class CompanyTruckController {
             if (truckOpt.isEmpty()) {
                 CompanyTruck companyTruck = truckOpt.get();
                 redirectAttributes.addFlashAttribute("error", "Truck not found");
-                return "redirect:/company-trucks?licensePlate="+companyTruck.getTruck().getLicensePlate();
+                return "redirect:/company-trucks?licensePlate=" + companyTruck.getTruck().getLicensePlate();
             } else {
                 CompanyTruck companyTruck = truckOpt.get();
                 DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM dd, yyyy");
@@ -358,25 +357,25 @@ public class CompanyTruckController {
 
                 if (Status.DEDUCTED.equals(companyTruck.getStatus())) {
                     redirectAttributes.addFlashAttribute(
-                    "error",
-                        "Oops, This truck transaction " + companyTruck.getTruck().getLicensePlate() + " on " + dateString + " fuel has been filled, can not deletable!"
-                    );
+                            "error",
+                            "Oops, This truck transaction " + companyTruck.getTruck().getLicensePlate() + " on "
+                                    + dateString + " fuel has been filled, can not deletable!");
 
-                    return "redirect:/company-trucks?licensePlate="+companyTruck.getTruck().getLicensePlate();
+                    return "redirect:/company-trucks?licensePlate=" + companyTruck.getTruck().getLicensePlate();
                 }
 
                 String destinationCode = companyTruck.getTotalDestination().trim();
-        
+
                 DestinationSetting destinationSetting = destinationSettingService.findByName(destinationCode);
 
                 Truck truck = truckService.findByLicensePlate(companyTruck.getTruck().getLicensePlate().trim())
-                .orElseThrow(() -> new RuntimeException("Truck not found: " + companyTruck.getTruck().getLicensePlate()));
+                        .orElseThrow(() -> new RuntimeException(
+                                "Truck not found: " + companyTruck.getTruck().getLicensePlate()));
 
                 Optional<Destination> optionalDest = destinationService.findFirstByDateAndTruckIdAndSettingId(
-                    companyTruck.getDate(),
-                    truck.getId(),
-                    destinationSetting.getId()
-                );
+                        companyTruck.getDate(),
+                        truck.getId(),
+                        destinationSetting.getId());
 
                 if (optionalDest.isPresent()) {
                     Destination destination = optionalDest.get();
@@ -384,15 +383,16 @@ public class CompanyTruckController {
                     // // 🔥 NEW: Check if already completed → throw error
                     // if (destination.getStatus() == Status.COMPLETED) {
 
-                    //     redirectAttributes.addFlashAttribute(
+                    // redirectAttributes.addFlashAttribute(
                     // "error",
-                    //         "Destination already COMPLETED for date: " + 
-                    //             companyTruck.getDate().format(DateTimeFormatter.ofPattern("dd-MMM-yyyy")) +
-                    //             ", truck: " + truck.getLicensePlate() +
-                    //             ", destination: " + destinationCode
-                    //     );
+                    // "Destination already COMPLETED for date: " +
+                    // companyTruck.getDate().format(DateTimeFormatter.ofPattern("dd-MMM-yyyy")) +
+                    // ", truck: " + truck.getLicensePlate() +
+                    // ", destination: " + destinationCode
+                    // );
 
-                    //     return "redirect:/company-trucks?licensePlate="+companyTruck.getTruck().getLicensePlate();
+                    // return
+                    // "redirect:/company-trucks?licensePlate="+companyTruck.getTruck().getLicensePlate();
                     // }
 
                     // 🔥 Update status (only if not completed)
@@ -401,18 +401,18 @@ public class CompanyTruckController {
 
                 } else {
                     redirectAttributes.addFlashAttribute(
-                    "error",
-                        "No destination found for date: " + 
-                        companyTruck.getDate().format(DateTimeFormatter.ofPattern("dd-MMM-yyyy")) +
-                        ", truck: " + truck.getLicensePlate() +
-                        ", destination: " + destinationCode
-                    );
+                            "error",
+                            "No destination found for date: " +
+                                    companyTruck.getDate().format(DateTimeFormatter.ofPattern("dd-MMM-yyyy")) +
+                                    ", truck: " + truck.getLicensePlate() +
+                                    ", destination: " + destinationCode);
 
-                    return "redirect:/company-trucks?licensePlate="+companyTruck.getTruck().getLicensePlate();
+                    return "redirect:/company-trucks?licensePlate=" + companyTruck.getTruck().getLicensePlate();
                 }
 
                 service.deleteById(id);
-                redirectAttributes.addFlashAttribute("success", "Record on "+ dateString+ ", " + companyTruck.getTruck().getLicensePlate() + " deleted successfully!");
+                redirectAttributes.addFlashAttribute("success", "Record on " + dateString + ", "
+                        + companyTruck.getTruck().getLicensePlate() + " deleted successfully!");
             }
         } catch (RuntimeException e) {
             redirectAttributes.addFlashAttribute("error", "Something went wrong: " + e.getMessage());
@@ -422,13 +422,13 @@ public class CompanyTruckController {
 
     @GetMapping("/import")
     public String showImportForm() {
-        return "company-trucks/import"; 
+        return "company-trucks/import";
     }
 
     @PostMapping("/import")
     public String importExcel(@RequestParam("file") MultipartFile file,
-                            RedirectAttributes redirectAttributes,
-                            @AuthenticationPrincipal CustomUserDetails userDetails) {
+            RedirectAttributes redirectAttributes,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         String fileName = file.getOriginalFilename();
         String username = userDetails != null ? userDetails.getUsername() : "System";
@@ -439,7 +439,6 @@ public class CompanyTruckController {
             int successCount = 0;
             int errorCount = 0;
             List<String> errorMessages = new ArrayList<>();
-            
 
             for (int i = 0; i < list.size(); i++) {
                 CompanyTruckRequestDTO dto = list.get(i);
@@ -451,19 +450,18 @@ public class CompanyTruckController {
                     errorMessages.add("Row " + (i + 1) + " (" + dto.getLicensePlate() + "): " + e.getMessage());
                 }
             }
-            if(successCount > 0) {
+            if (successCount > 0) {
                 redirectAttributes.addFlashAttribute("success",
-                    "Imported successfully: " + successCount + " rows");
+                        "Imported successfully: " + successCount + " rows");
             }
-            
-            
+
             if (!errorMessages.isEmpty()) {
                 redirectAttributes.addFlashAttribute("errorCount", errorMessages.size());
                 redirectAttributes.addFlashAttribute("errorDetails", errorMessages);
             }
 
-            sendImportNotification(successCount, errorCount, fileName, username, "Import Notification", "Company Big Trucks Import Completed");
-
+            sendImportNotification(successCount, errorCount, fileName, username, "Import Notification",
+                    "Company Big Trucks Import Completed");
 
         } catch (Exception e) {
             String errorMsg = "Import failed: " + e.getMessage();
@@ -474,13 +472,14 @@ public class CompanyTruckController {
         return "redirect:/company-trucks/import";
     }
 
-    private void exportCompanyTrucksReportToExcel(List<CompanyTruck> trucks, HttpServletResponse response) throws IOException {
+    private void exportCompanyTrucksReportToExcel(List<CompanyTruck> trucks, HttpServletResponse response)
+            throws IOException {
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.setHeader("Content-Disposition", "attachment; filename=\"company_trucks_fuel_report.xlsx\"");
-        
+
         try (Workbook workbook = new XSSFWorkbook()) {
             Sheet sheet = workbook.createSheet("របាយការណ៏តួរលេខចាក់ប្រេងឡាន");
-            
+
             // Create styles
             CellStyle headerStyle = workbook.createCellStyle();
             Font headerFont = workbook.createFont();
@@ -496,7 +495,7 @@ public class CompanyTruckController {
             headerStyle.setBorderBottom(BorderStyle.THIN);
             headerStyle.setBorderLeft(BorderStyle.THIN);
             headerStyle.setBorderRight(BorderStyle.THIN);
-            
+
             CellStyle titleStyle = workbook.createCellStyle();
             Font titleFont = workbook.createFont();
             titleFont.setBold(true);
@@ -505,7 +504,7 @@ public class CompanyTruckController {
             titleStyle.setFont(titleFont);
             titleStyle.setAlignment(HorizontalAlignment.CENTER);
             titleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
-            
+
             CellStyle dataStyle = workbook.createCellStyle();
             dataStyle.setAlignment(HorizontalAlignment.CENTER);
             dataStyle.setVerticalAlignment(VerticalAlignment.CENTER);
@@ -514,7 +513,7 @@ public class CompanyTruckController {
             dataStyle.setBorderLeft(BorderStyle.THIN);
             dataStyle.setBorderRight(BorderStyle.THIN);
             dataStyle.setWrapText(true);
-            
+
             CellStyle numberStyle = workbook.createCellStyle();
             numberStyle.setAlignment(HorizontalAlignment.CENTER);
             numberStyle.setVerticalAlignment(VerticalAlignment.CENTER);
@@ -523,7 +522,7 @@ public class CompanyTruckController {
             numberStyle.setBorderLeft(BorderStyle.THIN);
             numberStyle.setBorderRight(BorderStyle.THIN);
             numberStyle.setDataFormat(workbook.createDataFormat().getFormat("#,##0.00"));
-            
+
             CellStyle dateStyle = workbook.createCellStyle();
             dateStyle.setAlignment(HorizontalAlignment.CENTER);
             dateStyle.setVerticalAlignment(VerticalAlignment.CENTER);
@@ -532,7 +531,7 @@ public class CompanyTruckController {
             dateStyle.setBorderLeft(BorderStyle.THIN);
             dateStyle.setBorderRight(BorderStyle.THIN);
             dateStyle.setDataFormat(workbook.createDataFormat().getFormat("MMM dd, yyyy"));
-            
+
             CellStyle datetimeStyle = workbook.createCellStyle();
             datetimeStyle.setAlignment(HorizontalAlignment.CENTER);
             datetimeStyle.setVerticalAlignment(VerticalAlignment.CENTER);
@@ -549,12 +548,13 @@ public class CompanyTruckController {
             titleCell.setCellValue("របាយការណ៏តួរលេខចាក់ប្រេងឡាន");
             titleCell.setCellStyle(titleStyle);
             sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 11));
-            
+
             // Create info row (date generated)
             Row infoRow = sheet.createRow(1);
             infoRow.setHeightInPoints(20);
             Cell infoCell = infoRow.createCell(0);
-            infoCell.setCellValue("Generated on: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMM dd, yyyy HH:mm a")));
+            infoCell.setCellValue(
+                    "Generated on: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMM dd, yyyy HH:mm a")));
             CellStyle infoStyle = workbook.createCellStyle();
             Font infoFont = workbook.createFont();
             infoFont.setItalic(true);
@@ -562,107 +562,106 @@ public class CompanyTruckController {
             infoStyle.setFont(infoFont);
             infoCell.setCellStyle(infoStyle);
             sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 11));
-            
+
             // Create header row
             Row headerRow = sheet.createRow(2);
             headerRow.setHeightInPoints(25);
-            
+
             String[] headers = {
-                "កាលបរិច្ឆេទ", 
-                "លេខឡាន", 
-                "គោលដៅសរុប", 
-                "ចម្ងាយសរុប (គីឡូម៉ែត្រ)", 
-                "មធ្យមភាគ (Average)", 
-                "ប្រភេទវាស់វែង",
-                "ចំនួនប្រេង", 
-                "ប្រេងផ្សេងៗ", 
-                "សរុបប្រេងចាក់អោយឡាន",
-                "ស្ថានភាព",
-                "បង្កើតនៅ", 
-                "កែប្រែចុងក្រោយ", 
-                "អ្នកបង្កើត"
+                    "កាលបរិច្ឆេទ",
+                    "លេខឡាន",
+                    "គោលដៅសរុប",
+                    "ចម្ងាយសរុប (គីឡូម៉ែត្រ)",
+                    "មធ្យមភាគ (Average)",
+                    "ប្រភេទវាស់វែង",
+                    "ចំនួនប្រេង",
+                    "ប្រេងផ្សេងៗ",
+                    "សរុបប្រេងចាក់អោយឡាន",
+                    "ស្ថានភាព",
+                    "បង្កើតនៅ",
+                    "កែប្រែចុងក្រោយ",
+                    "អ្នកបង្កើត"
             };
-            
+
             for (int i = 0; i < headers.length; i++) {
                 createCell(headerRow, i, headers[i], headerStyle);
             }
-            
+
             // Create data rows
             int rowNum = 3;
             for (CompanyTruck truck : trucks) {
                 Row row = sheet.createRow(rowNum++);
                 row.setHeightInPoints(20);
-                
+
                 // Date
                 createCell(row, 0, truck.getDate() != null ? truck.getDate() : LocalDate.now(), dateStyle);
-                
+
                 // License Plate
-                createCell(row, 1, truck.getTruck() != null && truck.getTruck().getLicensePlate() != null ? 
-                    truck.getTruck().getLicensePlate() : "", dataStyle);
-                
+                createCell(row, 1,
+                        truck.getTruck() != null && truck.getTruck().getLicensePlate() != null
+                                ? truck.getTruck().getLicensePlate()
+                                : "",
+                        dataStyle);
+
                 // Total Destination
-                createCell(row, 2, truck.getTotalDestination() != null ? 
-                    truck.getTotalDestination() : "0", dataStyle);
-                
+                createCell(row, 2, truck.getTotalDestination() != null ? truck.getTotalDestination() : "0", dataStyle);
+
                 // Total KM
-                createCell(row, 3, truck.getTotalKm() != null ? 
-                    truck.getTotalKmFormat() : 0.0, numberStyle);
-                
+                createCell(row, 3, truck.getTotalKm() != null ? truck.getTotalKmFormat() : 0.0, numberStyle);
+
                 // Average
-                createCell(row, 4, truck.getAverage() != null ? 
-                    truck.getAverageFormat() : 0.0, numberStyle);
-                
+                createCell(row, 4, truck.getAverage() != null ? truck.getAverageFormat() : 0.0, numberStyle);
+
                 // Measurement
-                createCell(row, 5, truck.getMeasurement() != null ? 
-                    truck.getMeasurement().name() : "", dataStyle);
-                
+                createCell(row, 5, truck.getMeasurement() != null ? truck.getMeasurement().name() : "", dataStyle);
+
                 // Litre Quantity
-                createCell(row, 6, truck.getLitreQuantity() != null ? 
-                    truck.getLitreQuantityFormat() : 0.0, numberStyle);
-                
+                createCell(row, 6, truck.getLitreQuantity() != null ? truck.getLitreQuantityFormat() : 0.0,
+                        numberStyle);
+
                 // Other Oils
-                createCell(row, 7, truck.getOtherOils() != null ? 
-                    truck.getOtherOils() : "", dataStyle);
-                
+                createCell(row, 7, truck.getOtherOils() != null ? truck.getOtherOils() : "", dataStyle);
+
                 // Total Oils Change
-                createCell(row, 8, truck.getTotalOilsChange() != null ? 
-                    truck.getTotalOilsChangeFormat() : 0.0, numberStyle);
+                createCell(row, 8, truck.getTotalOilsChange() != null ? truck.getTotalOilsChangeFormat() : 0.0,
+                        numberStyle);
                 // Status
-                createCell(row, 9, truck.getStatus() != null ? 
-                    truck.getStatus().name() : "", dataStyle);
+                createCell(row, 9, truck.getStatus() != null ? truck.getStatus().name() : "", dataStyle);
                 // Created At
-                createCell(row, 10, truck.getCreatedAt() != null ? 
-                    truck.getCreatedAt() : LocalDateTime.now(), datetimeStyle);
-                
+                createCell(row, 10, truck.getCreatedAt() != null ? truck.getCreatedAt() : LocalDateTime.now(),
+                        datetimeStyle);
+
                 // Updated At
-                createCell(row, 11, truck.getUpdatedAt() != null ? 
-                    truck.getUpdatedAt() : "", datetimeStyle);
-                
+                createCell(row, 11, truck.getUpdatedAt() != null ? truck.getUpdatedAt() : "", datetimeStyle);
+
                 // Created By
-                createCell(row, 12, truck.getCreatedBy() != null && truck.getCreatedBy().fullName() != null ? 
-                    truck.getCreatedBy().fullName() : "", dataStyle);
+                createCell(row, 12,
+                        truck.getCreatedBy() != null && truck.getCreatedBy().fullName() != null
+                                ? truck.getCreatedBy().fullName()
+                                : "",
+                        dataStyle);
             }
-            
+
             // Auto-size columns with padding
             for (int i = 0; i < headers.length; i++) {
                 sheet.autoSizeColumn(i);
                 int currentWidth = sheet.getColumnWidth(i);
                 sheet.setColumnWidth(i, Math.min(currentWidth + 1024, 256 * 256)); // Add padding but limit max width
             }
-            
+
             // Freeze header rows (title, info, and header)
             sheet.createFreezePane(0, 3);
-            
+
             // Add auto-filter to header row
             sheet.setAutoFilter(new CellRangeAddress(2, 2, 0, headers.length - 1));
-            
+
             workbook.write(response.getOutputStream());
         }
     }
 
     private void createCell(Row row, int column, Object value, CellStyle style) {
         Cell cell = row.createCell(column);
-        
+
         if (value instanceof String) {
             cell.setCellValue((String) value);
         } else if (value instanceof Number) {
@@ -674,7 +673,7 @@ public class CompanyTruckController {
         } else if (value instanceof Boolean) {
             cell.setCellValue((Boolean) value);
         }
-        
+
         if (style != null) {
             cell.setCellStyle(style);
         }
@@ -686,33 +685,34 @@ public class CompanyTruckController {
     }
 
     private String formatDate(LocalDate date) {
-        if (date == null) return "";
+        if (date == null)
+            return "";
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM dd, yyyy");
         return date.format(formatter);
     }
 
     private String formatDateTime(LocalDateTime dateTime) {
-        if (dateTime == null) return "";
+        if (dateTime == null)
+            return "";
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM dd, yyyy HH:mm a");
         return dateTime.format(formatter);
     }
-
 
     @GetMapping("/status/update")
     public String changeOilStatus(
             @RequestParam("id") Long id,
             @RequestParam("action") String action,
             @RequestParam("backUrl") String backUrl,
+            @RequestParam(required = false) Long requestId,
             @RequestParam(required = false) String requestNote,
             @RequestParam(required = false) Boolean isByAdmin,
             RedirectAttributes redirectAttributes,
-            @AuthenticationPrincipal CustomUserDetails userDetails
-            ) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         Optional<CompanyTruck> optional = service.findById(id);
         if (optional.isEmpty()) {
             redirectAttributes.addFlashAttribute("error", "CompanyTruck not found");
-            return "redirect:"+backUrl;
+            return "redirect:" + backUrl;
         }
 
         CompanyTruck truck = optional.get();
@@ -721,49 +721,45 @@ public class CompanyTruckController {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM dd, yyyy");
         String dateString = truck.getDate().format(formatter);
 
-        
-
         switch (action.toUpperCase()) {
             case "DEDUCTED" -> {
                 truck.setStatus(Status.DEDUCTED);
-                
+
                 if (isByAdmin == null) {
                     truck.setDeductedBy(user);
                     truck.setDeductedAt(LocalDateTime.now());
                 }
                 String message = String.format(
-                    """
-                        📌 *Transaction Information*
-                        • License Plate: `%s`
-                        • Record Date: `%s`
-                        • Destination: `%s`
-                        
-                        ⚙️ *Action Performed*
-                        • Status Changed To: *DEDUCTED*
-                        • Performed By: `%s`""",
-                    truck.getTruck().getLicensePlate(),
-                    dateString,
-                    truck.getTotalDestination(),
-                    user.fullName()
-                );
-                redirectAttributes.addFlashAttribute("success", "Record on "+ dateString+ ", " + truck.getTruck().getLicensePlate() + " update status to " + action.toUpperCase());
+                        """
+                                📌 *Transaction Information*
+                                • License Plate: `%s`
+                                • Record Date: `%s`
+                                • Destination: `%s`
+
+                                ⚙️ *Action Performed*
+                                • Status Changed To: *DEDUCTED*
+                                • Performed By: `%s`""",
+                        truck.getTruck().getLicensePlate(),
+                        dateString,
+                        truck.getTotalDestination(),
+                        user.fullName());
+                redirectAttributes.addFlashAttribute("success", "Record on " + dateString + ", "
+                        + truck.getTruck().getLicensePlate() + " update status to " + action.toUpperCase());
                 notificationService.sendMarkdownNotification(
-                    "🔔 Big Truck Deduction Notify",
-                    message
-                );
+                        "🔔 Big Truck Deduction Notify",
+                        message);
             }
             case "PENDING" -> {
                 truck.setStatus(Status.PENDING);
-                
 
                 if (isByAdmin != null) {
                     truck.setPendingBy(user);
                     truck.setPendingAt(LocalDateTime.now());
                 }
-                
 
                 truck.setRequestStatus(RequestStatus.REQUESTED);
-                redirectAttributes.addFlashAttribute("success", "Record on "+ dateString+ ", " + truck.getTruck().getLicensePlate() + " update status to " + action.toUpperCase());
+                redirectAttributes.addFlashAttribute("success", "Record on " + dateString + ", "
+                        + truck.getTruck().getLicensePlate() + " update status to " + action.toUpperCase());
             }
             case "REQUESTED" -> {
                 truck.setRequestNote(requestNote.trim());
@@ -771,26 +767,29 @@ public class CompanyTruckController {
                 truck.setRequested(true);
                 truck.setRequestedAt(LocalDateTime.now());
                 truck.setRequestedBy(user);
-                redirectAttributes.addFlashAttribute("success", "Record on "+ dateString+ ", " + truck.getTruck().getLicensePlate() + " is now on requesting!");
+                redirectAttributes.addFlashAttribute("success", "Record on " + dateString + ", "
+                        + truck.getTruck().getLicensePlate() + " is now on requesting!");
             }
             default -> {
                 redirectAttributes.addFlashAttribute("error", "Invalid action");
-                return "redirect:"+backUrl;
+                return "redirect:" + backUrl;
             }
         }
 
         service.saveTruck(truck);
-        
-        return "redirect:"+backUrl;
-    }
+        if ("DEDUCTED".equalsIgnoreCase(action) && requestId != null) {
+            truckMaintenanceStatusService.markApprovedRequestDeducted(requestId, id);
+        }
 
+        return "redirect:" + backUrl;
+    }
 
     // user requested deduction only and approved
 
     @PostMapping("/approve/{id}")
-    public String approve(@PathVariable Long id, @RequestParam("status") RequestStatus status, RedirectAttributes redirectAttributes,
-    @AuthenticationPrincipal CustomUserDetails userDetails
-    ) {
+    public String approve(@PathVariable Long id, @RequestParam("status") RequestStatus status,
+            RedirectAttributes redirectAttributes,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
         CompanyTruck companyTruck = service.findById(id).orElse(null);
         if (companyTruck == null) {
             redirectAttributes.addFlashAttribute("error", "CompanyTruck not found!");
@@ -798,41 +797,39 @@ public class CompanyTruckController {
         }
 
         User currentUser = userDetails.getUser();
-        if(status.equals(RequestStatus.APPROVED)) {
+        if (status.equals(RequestStatus.APPROVED)) {
             companyTruck.setRequestStatus(status);
             companyTruck.setApprovedAt(LocalDateTime.now());
             companyTruck.setApprovedBy(currentUser);
         }
 
-        else if(status.equals(RequestStatus.REJECTED)) {
+        else if (status.equals(RequestStatus.REJECTED)) {
             companyTruck.setRequestStatus(status);
             companyTruck.setRejectedAt(LocalDateTime.now());
             companyTruck.setRejectedBy(currentUser);
-        }
-        else if(status.equals(status)) {
+        } else if (status.equals(status)) {
             companyTruck.setRequestStatus(RequestStatus.REQUESTED);
-            companyTruck.setRejectedAt(LocalDateTime.now()); 
+            companyTruck.setRejectedAt(LocalDateTime.now());
             companyTruck.setRejectedBy(currentUser);
         }
-        
-        service.saveTruck(companyTruck); 
-        redirectAttributes.addFlashAttribute("success", "Request has been "+ status);
+
+        service.saveTruck(companyTruck);
+        redirectAttributes.addFlashAttribute("success", "Request has been " + status);
         return "redirect:/company-trucks/deduction/status";
     }
 
     @GetMapping("/deduction/status")
     public Object userRequestTruckForChangeToDeduction(Model model,
-        @RequestParam(value = "page", defaultValue = "0") int page,
-        @RequestParam(value = "size", defaultValue = "20") String sizeParam,
-        @RequestParam(value = "all", defaultValue = "false") boolean showAll,
-        @RequestParam(value = "query", required = false) String query,
-        @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
-        @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
-        @RequestParam(value = "status", required = false) Status status,
-        @RequestParam(value = "export", required = false) String export,
-        HttpServletResponse response,
-        RedirectAttributes redirectAttributes
-    ) throws IOException {
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "20") String sizeParam,
+            @RequestParam(value = "all", defaultValue = "false") boolean showAll,
+            @RequestParam(value = "query", required = false) String query,
+            @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
+            @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
+            @RequestParam(value = "status", required = false) Status status,
+            @RequestParam(value = "export", required = false) String export,
+            HttpServletResponse response,
+            RedirectAttributes redirectAttributes) throws IOException {
 
         List<CompanyTruck> trucks;
         int totalPages = 1;
@@ -859,8 +856,10 @@ public class CompanyTruckController {
             trucks = allTrucks;
         } else {
             Pageable pageable = PageRequest.of(page, size, sortByIdDesc);
-            // Page<CompanyTruck> truckPage = service.findByFilterQueriesPage(startDate, endDate, query, pageable);
-            Page<CompanyTruck> truckPage = service.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable, status);
+            // Page<CompanyTruck> truckPage = service.findByFilterQueriesPage(startDate,
+            // endDate, query, pageable);
+            Page<CompanyTruck> truckPage = service.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable,
+                    status);
 
             trucks = truckPage.getContent();
             totalPages = truckPage.getTotalPages();
@@ -885,21 +884,19 @@ public class CompanyTruckController {
         return "company-trucks/deduction_status";
     }
 
-
     // for user's records
     @GetMapping("/user-record")
     public Object companyTrucksForUser(Model model,
-        @RequestParam(value = "page", defaultValue = "0") int page,
-        @RequestParam(value = "size", defaultValue = "20") String sizeParam,
-        @RequestParam(value = "all", defaultValue = "false") boolean showAll,
-        @RequestParam(value = "licensePlate", required = false) String licensePlate,
-        @RequestParam(value = "query", required = false) String query,
-        @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
-        @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
-        @RequestParam(value = "export", required = false) String export,
-        HttpServletResponse response,
-        RedirectAttributes redirectAttributes
-    ) throws IOException {
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "20") String sizeParam,
+            @RequestParam(value = "all", defaultValue = "false") boolean showAll,
+            @RequestParam(value = "licensePlate", required = false) String licensePlate,
+            @RequestParam(value = "query", required = false) String query,
+            @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
+            @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
+            @RequestParam(value = "export", required = false) String export,
+            HttpServletResponse response,
+            RedirectAttributes redirectAttributes) throws IOException {
 
         List<CompanyTruck> trucks;
         int totalPages = 1;
@@ -919,25 +916,27 @@ public class CompanyTruckController {
         List<CompanyTruck> allTrucks;
         Sort sortByIdDesc = Sort.by(Sort.Direction.DESC, "id");
 
-        allTrucks = service.findByFilterQueriesListAndSortAndStatus(startDate, endDate, query, sortByIdDesc, Status.PENDING);
+        allTrucks = service.findByFilterQueriesListAndSortAndStatus(startDate, endDate, query, sortByIdDesc,
+                Status.PENDING);
 
         if (showAll) {
             trucks = allTrucks;
         } else {
             Pageable pageable = PageRequest.of(page, size, sortByIdDesc);
-            Page<CompanyTruck> truckPage = service.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable, Status.PENDING);
+            Page<CompanyTruck> truckPage = service.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable,
+                    Status.PENDING);
 
             trucks = truckPage.getContent();
             totalPages = truckPage.getTotalPages();
         }
-        
+
         model.addAttribute("trucks", trucks);
         model.addAttribute("currentPage", page);
         model.addAttribute("totalPages", totalPages);
         model.addAttribute("pageSize", sizeParam);
         model.addAttribute("pageSizeNumber", size);
         model.addAttribute("showAll", showAll);
-        model.addAttribute("licensePlate", licensePlate);  
+        model.addAttribute("licensePlate", licensePlate);
         model.addAttribute("query", query);
         model.addAttribute("startDate", startDate);
         model.addAttribute("endDate", endDate);
@@ -948,17 +947,16 @@ public class CompanyTruckController {
 
     @GetMapping("/user-record/report")
     public Object companyTrucksForUserReport(Model model,
-        @RequestParam(value = "page", defaultValue = "0") int page,
-        @RequestParam(value = "size", defaultValue = "20") String sizeParam,
-        @RequestParam(value = "all", defaultValue = "false") boolean showAll,
-        @RequestParam(value = "licensePlate", required = false) String licensePlate,
-        @RequestParam(value = "query", required = false) String query,
-        @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
-        @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
-        @RequestParam(value = "export", required = false) String export,
-        HttpServletResponse response,
-        RedirectAttributes redirectAttributes
-    ) throws IOException {
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "20") String sizeParam,
+            @RequestParam(value = "all", defaultValue = "false") boolean showAll,
+            @RequestParam(value = "licensePlate", required = false) String licensePlate,
+            @RequestParam(value = "query", required = false) String query,
+            @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
+            @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
+            @RequestParam(value = "export", required = false) String export,
+            HttpServletResponse response,
+            RedirectAttributes redirectAttributes) throws IOException {
 
         List<CompanyTruck> trucks;
         int totalPages = 1;
@@ -978,106 +976,101 @@ public class CompanyTruckController {
         List<CompanyTruck> allTrucks;
         Sort sortByIdDesc = Sort.by(Sort.Direction.DESC, "id");
 
-        allTrucks = service.findByFilterQueriesListAndSortAndStatus(startDate, endDate, query, sortByIdDesc, Status.DEDUCTED);
+        allTrucks = service.findByFilterQueriesListAndSortAndStatus(startDate, endDate, query, sortByIdDesc,
+                Status.DEDUCTED);
 
         if (showAll) {
             trucks = allTrucks;
         } else {
             Pageable pageable = PageRequest.of(page, size, sortByIdDesc);
-            Page<CompanyTruck> truckPage = service.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable, Status.DEDUCTED);
+            Page<CompanyTruck> truckPage = service.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable,
+                    Status.DEDUCTED);
 
             trucks = truckPage.getContent();
             totalPages = truckPage.getTotalPages();
         }
-        
+
         model.addAttribute("trucks", trucks);
         model.addAttribute("currentPage", page);
         model.addAttribute("totalPages", totalPages);
         model.addAttribute("pageSize", sizeParam);
         model.addAttribute("pageSizeNumber", size);
         model.addAttribute("showAll", showAll);
-        model.addAttribute("licensePlate", licensePlate);  
+        model.addAttribute("licensePlate", licensePlate);
         model.addAttribute("query", query);
         model.addAttribute("startDate", startDate);
         model.addAttribute("endDate", endDate);
         return "company-trucks/trucks_for_users_mark_report";
     }
 
-
-    private void sendImportNotification(int successCount, int errorCount, 
-                                       String fileName, String username, String title, String subTitle) {
+    private void sendImportNotification(int successCount, int errorCount,
+            String fileName, String username, String title, String subTitle) {
         try {
             String statusEmoji = errorCount > 0 ? "⚠️" : "✅";
-            String subTitle_ = statusEmoji + " *"+subTitle+"*";
-            
+            String subTitle_ = statusEmoji + " *" + subTitle + "*";
+
             String currentTime = LocalDateTime.now()
-                .format(DateTimeFormatter.ofPattern("dd-MMM-yyyy HH:mm"));
-            
+                    .format(DateTimeFormatter.ofPattern("dd-MMM-yyyy HH:mm"));
+
             String message = String.format(
-                "%s\n\n" +
-                "📄 *File:* %s\n" +
-                "👤 *User:* %s\n" +
-                "⏰ *Time:* %s\n\n" +
-                "📊 *Results:*\n\n" +
-                "✅ Success: %d rows\n" +
-                "❌ Errors: %d rows\n\n" +
-                "_Import completed via Excel upload_",
-                subTitle_,
-                fileName,
-                username,
-                currentTime,
-                successCount,
-                errorCount
-            );
-            
+                    "%s\n\n" +
+                            "📄 *File:* %s\n" +
+                            "👤 *User:* %s\n" +
+                            "⏰ *Time:* %s\n\n" +
+                            "📊 *Results:*\n\n" +
+                            "✅ Success: %d rows\n" +
+                            "❌ Errors: %d rows\n\n" +
+                            "_Import completed via Excel upload_",
+                    subTitle_,
+                    fileName,
+                    username,
+                    currentTime,
+                    successCount,
+                    errorCount);
+
             notificationService.sendMarkdownNotification(title, message);
-            
+
         } catch (Exception e) {
             // Log error but don't break the import process
             System.err.println("Failed to send Telegram notification: " + e.getMessage());
         }
     }
-    
+
     /**
      * Send error notification
      */
     private void sendErrorNotification(String fileName, String username, String errorMessage) {
         try {
             String message = String.format(
-                "🚨 *Import Failed*\n\n" +
-                "📄 *File:* %s\n" +
-                "👤 *User:* %s\n" +
-                "⏰ *Time:* %s\n\n" +
-                "❌ *Error:* %s\n\n" +
-                "_Please check the file and try again_",
-                fileName,
-                username,
-                LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd-MMM-yyyy HH:mm")),
-                errorMessage
-            );
-            
+                    "🚨 *Import Failed*\n\n" +
+                            "📄 *File:* %s\n" +
+                            "👤 *User:* %s\n" +
+                            "⏰ *Time:* %s\n\n" +
+                            "❌ *Error:* %s\n\n" +
+                            "_Please check the file and try again_",
+                    fileName,
+                    username,
+                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd-MMM-yyyy HH:mm")),
+                    errorMessage);
+
             notificationService.sendErrorNotification("Import failed", message);
-            
+
         } catch (Exception e) {
             System.err.println("Failed to send error notification: " + e.getMessage());
         }
     }
-
 
     @GetMapping("/main/reports")
     public String mainReports(Model model,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "20") String sizeParam,
             @RequestParam(value = "query", required = false) String query,
-            @RequestParam(value = "startDate", required = false)
-                @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
-            @RequestParam(value = "endDate", required = false)
-                @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
+            @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
+            @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
             @RequestParam(value = "status", required = false) Status status,
             @RequestParam(value = "export", required = false) String export,
             HttpServletResponse response,
-            RedirectAttributes redirectAttributes
-    ) throws IOException {
+            RedirectAttributes redirectAttributes) throws IOException {
 
         if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
             redirectAttributes.addFlashAttribute("error", "Start date cannot be after end date!");
@@ -1091,15 +1084,17 @@ public class CompanyTruckController {
         Pageable pageable = fetchAll ? Pageable.unpaged() : PageRequest.of(page, size, sort);
 
         // ===== QUERY =====
-        Page<CompanyTruck> truckPage = service.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable, status);
-        Page<CompanySmallTruck> smallTruckPage = smallTruckService.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable, status);
+        Page<CompanyTruck> truckPage = service.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable,
+                status);
+        Page<CompanySmallTruck> smallTruckPage = smallTruckService.findByFilterQueriesPageAndStatus(startDate, endDate,
+                query, pageable, status);
 
         List<CompanyTruck> companyTrucks = truckPage.getContent();
         List<CompanySmallTruck> companySmallTrucks = smallTruckPage.getContent();
 
         int totalPages = fetchAll ? 1 : Math.max(truckPage.getTotalPages(), smallTruckPage.getTotalPages());
-        long totalElements = fetchAll 
-                ? companyTrucks.size() + companySmallTrucks.size() 
+        long totalElements = fetchAll
+                ? companyTrucks.size() + companySmallTrucks.size()
                 : truckPage.getTotalElements() + smallTruckPage.getTotalElements();
 
         // ===== EXPORT =====
@@ -1131,11 +1126,10 @@ public class CompanyTruckController {
         return "company-trucks/main_reports";
     }
 
-
     private void exportCompanySmallAndBigTrucksReportToExcel(
-        List<CompanyTruck> trucks, 
-        List<CompanySmallTruck> smallTrucks, 
-        HttpServletResponse response) throws IOException {
+            List<CompanyTruck> trucks,
+            List<CompanySmallTruck> smallTrucks,
+            HttpServletResponse response) throws IOException {
 
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.setHeader("Content-Disposition", "attachment; filename=\"company_trucks_fuel_report.xlsx\"");
@@ -1163,7 +1157,8 @@ public class CompanyTruckController {
             Row infoRow = sheet.createRow(1);
             infoRow.setHeightInPoints(20);
             Cell infoCell = infoRow.createCell(0);
-            infoCell.setCellValue("Generated on: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMM dd, yyyy HH:mm a")));
+            infoCell.setCellValue(
+                    "Generated on: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMM dd, yyyy HH:mm a")));
             CellStyle infoStyle = workbook.createCellStyle();
             Font infoFont = workbook.createFont();
             infoFont.setItalic(true);
@@ -1176,9 +1171,9 @@ public class CompanyTruckController {
             Row headerRow = sheet.createRow(2);
             headerRow.setHeightInPoints(25);
             String[] headers = {
-                "កាលបរិច្ឆេទ", "លេខឡាន", "គោលដៅសរុប", "ចម្ងាយសរុប (គីឡូម៉ែត្រ)", 
-                "មធ្យមភាគ (Average)", "ប្រភេទវាស់វែង", "ចំនួនប្រេង", "ប្រេងផ្សេងៗ", 
-                "សរុបប្រេងចាក់អោយឡាន", "ស្ថានភាព", "បង្កើតនៅ", "កែប្រែចុងក្រោយ", "អ្នកបង្កើត"
+                    "កាលបរិច្ឆេទ", "លេខឡាន", "គោលដៅសរុប", "ចម្ងាយសរុប (គីឡូម៉ែត្រ)",
+                    "មធ្យមភាគ (Average)", "ប្រភេទវាស់វែង", "ចំនួនប្រេង", "ប្រេងផ្សេងៗ",
+                    "សរុបប្រេងចាក់អោយឡាន", "ស្ថានភាព", "បង្កើតនៅ", "កែប្រែចុងក្រោយ", "អ្នកបង្កើត"
             };
             for (int i = 0; i < headers.length; i++) {
                 createCell(headerRow, i, headers[i], headerStyle);
@@ -1230,7 +1225,8 @@ public class CompanyTruckController {
         return rowNum;
     }
 
-    private void fillTruckRow(Row row, CompanyTruck truck, CellStyle dataStyle, CellStyle numberStyle, CellStyle dateStyle, CellStyle datetimeStyle) {
+    private void fillTruckRow(Row row, CompanyTruck truck, CellStyle dataStyle, CellStyle numberStyle,
+            CellStyle dateStyle, CellStyle datetimeStyle) {
         createCell(row, 0, truck.getDate() != null ? truck.getDate() : LocalDate.now(), dateStyle);
         createCell(row, 1, truck.getTruck() != null ? truck.getTruck().getLicensePlate() : "", dataStyle);
         createCell(row, 2, truck.getTotalDestination() != null ? truck.getTotalDestination() : "0", dataStyle);
@@ -1246,9 +1242,11 @@ public class CompanyTruckController {
         createCell(row, 12, truck.getCreatedBy() != null ? truck.getCreatedBy().fullName() : "", dataStyle);
     }
 
-    private void fillSmallTruckRow(Row row, CompanySmallTruck truck, CellStyle dataStyle, CellStyle numberStyle, CellStyle dateStyle, CellStyle datetimeStyle) {
+    private void fillSmallTruckRow(Row row, CompanySmallTruck truck, CellStyle dataStyle, CellStyle numberStyle,
+            CellStyle dateStyle, CellStyle datetimeStyle) {
         createCell(row, 0, truck.getDate() != null ? truck.getDate() : LocalDate.now(), dateStyle);
-        createCell(row, 1, truck.getTruck().getLicensePlate() != null ? truck.getTruck().getLicensePlate() : "", dataStyle);
+        createCell(row, 1, truck.getTruck().getLicensePlate() != null ? truck.getTruck().getLicensePlate() : "",
+                dataStyle);
         createCell(row, 2, truck.getTotalDestination() != null ? truck.getTotalDestination() : "0", dataStyle);
         createCell(row, 3, truck.getTotalKm() != null ? truck.getTotalKmFormat() : 0.0, numberStyle);
         createCell(row, 4, truck.getAverage() != null ? truck.getAverageFormat() : 0.0, numberStyle);
@@ -1261,8 +1259,6 @@ public class CompanyTruckController {
         createCell(row, 11, truck.getUpdatedAt() != null ? truck.getUpdatedAt() : "", datetimeStyle);
         createCell(row, 12, truck.getCreatedBy() != null ? truck.getCreatedBy().fullName() : "", dataStyle);
     }
-
-
 
     private CellStyle createHeaderStyle(Workbook workbook) {
         CellStyle style = workbook.createCellStyle();
@@ -1323,7 +1319,5 @@ public class CompanyTruckController {
         style.setDataFormat(workbook.createDataFormat().getFormat("MMM dd, yyyy HH:mm a"));
         return style;
     }
-
-
 
 }

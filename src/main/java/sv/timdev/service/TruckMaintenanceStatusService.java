@@ -105,4 +105,21 @@ public class TruckMaintenanceStatusService {
             return null;
         }
     }
+
+    public void markApprovedRequestDeducted(Long requestId, Long deductionId) {
+        String url = UriComponentsBuilder.fromUriString(apiBaseUrl)
+                .pathSegment("requests", requestId.toString(), "deduction")
+                .queryParam("action", "DEDUCTED")
+                .queryParam("deduction_id", deductionId)
+                .encode()
+                .toUriString();
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("x-api-key", apiKey);
+        try {
+            restTemplate.exchange(url, HttpMethod.POST, new HttpEntity<>(headers), Map.class);
+        } catch (RestClientException exception) {
+            log.warn("Could not mark approved maintenance request {} deducted with deduction ID {}: {}",
+                    requestId, deductionId, exception.getMessage());
+        }
+    }
 }

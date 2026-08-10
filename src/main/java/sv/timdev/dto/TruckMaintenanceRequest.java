@@ -10,5 +10,14 @@ public record TruckMaintenanceRequest(
         Long latestReportId,
         LocalDateTime createdAt,
         TruckMaintenanceRequester requester,
-        String reason) {
+        String reason,
+        TruckMaintenanceRequester approvedBy,
+        DeductionStatus deductionStatus,
+        LocalDateTime deductionDate) {
+
+    public TruckMaintenanceRequest {
+        if (deductionStatus == null) {
+            deductionStatus = DeductionStatus.PENDING;
+        }
+    }
 }

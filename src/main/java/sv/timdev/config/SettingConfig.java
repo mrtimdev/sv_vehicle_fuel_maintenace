@@ -7,9 +7,20 @@ import sv.timdev.enums.ApprovalStatus;
 import sv.timdev.enums.InspectionStatus;
 import sv.timdev.enums.OilStatus;
 import sv.timdev.enums.RoleType;
+import sv.timdev.service.ApplicationSettingService;
 
 @Component("setting")
 public class SettingConfig {
+
+    private final ApplicationSettingService applicationSettingService;
+
+    public SettingConfig(ApplicationSettingService applicationSettingService) {
+        this.applicationSettingService = applicationSettingService;
+    }
+
+    public boolean showFatsAndOilMaintenance() {
+        return applicationSettingService.showFatsAndOilMaintenance();
+    }
 
     public Number expiredDeduction() {
         return 30;
