@@ -1,5 +1,7 @@
 package sv.timdev.controller;
 
+import sv.timdev.enums.ReviseStatus;
+
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -245,8 +247,12 @@ public class CompanySmallTruckController {
 
     // --- Edit Form ---
     @GetMapping("/edit/{id}")
-    public String editForm(@PathVariable Long id, Model model) {
+    public String editForm(@PathVariable Long id, Model model, RedirectAttributes redirectAttributes) {
         CompanySmallTruck companySmallTruck = service.getTruckById(id);
+        if (companySmallTruck.getReviseStatus() == ReviseStatus.REVISED) {
+            redirectAttributes.addFlashAttribute("error", "Revised records cannot be edited or deleted");
+            return "redirect:/company-small-trucks";
+        }
         CompanySmallTruckRequestDTO dto = service.convertToDto(companySmallTruck);
 
         model.addAttribute("truckDto", dto);
@@ -263,6 +269,10 @@ public class CompanySmallTruckController {
             @ModelAttribute("truckDto") CompanySmallTruckRequestDTO dto,
             RedirectAttributes redirectAttributes,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
+        if (dto.getId() != null && service.getTruckById(dto.getId()).getReviseStatus() == ReviseStatus.REVISED) {
+            redirectAttributes.addFlashAttribute("error", "Revised records cannot be edited or deleted");
+            return "redirect:/company-small-trucks";
+        }
         User user = userDetails.getUser();
 
         Truck truck = truckService.findById(dto.getTruckId()).orElse(null);
@@ -312,6 +322,10 @@ public class CompanySmallTruckController {
                 return "redirect:/company-small-trucks?licensePlate=" + companySmallTruck.getTruck().getLicensePlate();
             } else {
                 CompanySmallTruck companySmallTruck = truckOpt.get();
+                if (companySmallTruck.getReviseStatus() == ReviseStatus.REVISED) {
+                    redirectAttributes.addFlashAttribute("error", "Revised records cannot be edited or deleted");
+                    return "redirect:/company-small-trucks";
+                }
                 DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM dd, yyyy");
                 String dateString = companySmallTruck.getDate().format(formatter);
 

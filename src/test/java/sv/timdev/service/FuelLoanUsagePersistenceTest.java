@@ -1,0 +1,326 @@
+package sv.timdev.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import sv.timdev.dto.FuelLoanRequest;
+import sv.timdev.dto.CompanyTruckRequestDTO;
+import sv.timdev.dto.Measurement;
+import sv.timdev.dto.Status;
+import sv.timdev.entity.CompanyTruck;
+import sv.timdev.entity.FuelLoan;
+import sv.timdev.entity.Truck;
+import sv.timdev.entity.User;
+import sv.timdev.entity.Destination;
+import sv.timdev.entity.DestinationSetting;
+import sv.timdev.enums.FuelLoanStatus;
+import sv.timdev.listener.AuditListener;
+import sv.timdev.repository.*;
+
+@DataJpaTest(showSql = false, properties = {
+        "spring.datasource.url=jdbc:h2:mem:fuel-loan-usage-test;MODE=MySQL;DB_CLOSE_DELAY=-1;NON_KEYWORDS=VALUE",
+        "spring.datasource.driver-class-name=org.h2.Driver",
+        "spring.datasource.username=sa", "spring.datasource.password=",
+        "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
+        "spring.jpa.hibernate.ddl-auto=create-drop", "spring.docker.compose.enabled=false",
+        "logging.level.root=WARN", "logging.level.org.springframework=WARN", "debug=false"
+})
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@org.springframework.test.context.ContextConfiguration(classes = FuelLoanUsagePersistenceTest.PersistenceConfig.class)
+@org.springframework.test.context.ActiveProfiles("fuel-loan-usage-test")
+class FuelLoanUsagePersistenceTest {
+    @org.springframework.context.annotation.Configuration
+    @org.springframework.context.annotation.Profile("fuel-loan-usage-test")
+    @org.springframework.boot.autoconfigure.domain.EntityScan(basePackageClasses = FuelLoan.class)
+    @org.springframework.data.jpa.repository.config.EnableJpaRepositories(basePackageClasses = FuelLoanRepository.class)
+    @org.springframework.context.annotation.Import({CompanyTruckService.class, FuelLoanService.class})
+    static class PersistenceConfig {
+        @org.springframework.context.annotation.Bean
+        ObjectMapper objectMapper() { return new ObjectMapper(); }
+    }
+
+    @Autowired FuelLoanRepository loans;
+    @Autowired CompanyTruckRepository companyTrucks;
+    @Autowired TruckRepository trucks;
+    @Autowired FuelLoanUsageRepository usages;
+    @Autowired EntityManager entityManager;
+    @Autowired CompanyTruckService companyTruckService;
+    @Autowired UserRepository users;
+    @Autowired DestinationRepository destinations;
+    @Autowired DestinationSettingRepository destinationSettings;
+    @MockBean AuditLogService audit;
+    @Autowired FuelLoanService service;
+
+    @BeforeEach void setup() {
+        new AuditListener().init(audit);
+    }
+
+    @Test void savesLinksAndReleasesThemOnEditAndDeleteWithActualForeignKeys() {
+        Truck truck = truck("TEST-LOAN-1");
+        CompanyTruck first = record(truck, 30, Status.PENDING);
+        CompanyTruck second = record(truck, 20, Status.PENDING);
+        record(truck, 100, Status.DEDUCTED);
+        record(truck("TEST-OTHER"), 100, Status.PENDING);
+        FuelLoan loan = service.create(request(truck.getId(), "60.00"), "admin");
+        Long loanId = loan.getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        FuelLoan saved = loans.findById(loanId).orElseThrow();
+        assertEquals(FuelLoanStatus.PARTIAL, saved.getStatus());
+        assertEquals(new BigDecimal("10.00"), saved.getBalance());
+        var links = usages.findByFuelLoan_Id(loanId);
+        assertEquals(2, links.size());
+        assertEquals(new BigDecimal("50.00"), links.stream().map(u -> u.getQuantity()).reduce(BigDecimal.ZERO, BigDecimal::add));
+        assertEquals(List.of(first.getId(), second.getId()), links.stream()
+                .map(u -> u.getCompanyTruck().getId()).sorted().toList());
+        var initialBalances = service.companyTruckBalances(companyTrucks.findAllById(List.of(first.getId(), second.getId())));
+        assertEquals("60.00 L", initialBalances.get(first.getId()).getLoanQuantityFormat());
+        assertEquals("60.00 L", initialBalances.get(second.getId()).getLoanQuantityFormat());
+        assertEquals("0 L", initialBalances.get(first.getId()).getRemainingQuantityFormat());
+
+        service.calculateBalance(loanId, "admin");
+        assertEquals(2, usages.count());
+        service.update(loanId, request(truck.getId(), "20.00"), "editor");
+        entityManager.flush();
+        entityManager.clear();
+        assertEquals(FuelLoanStatus.COMPLETED, loans.findById(loanId).orElseThrow().getStatus());
+        assertEquals(1, usages.count());
+        assertEquals(new BigDecimal("20.00"), usages.findByFuelLoan_Id(loanId).get(0).getQuantity());
+        var editedBalances = service.companyTruckBalances(companyTrucks.findAllById(List.of(first.getId(), second.getId())));
+        assertEquals("20.00 L", editedBalances.get(first.getId()).getLoanQuantityFormat());
+        assertEquals("10.00 L", editedBalances.get(first.getId()).getRemainingQuantityFormat());
+        assertEquals("0 L", editedBalances.get(second.getId()).getLoanQuantityFormat());
+
+        service.delete(loanId, "admin");
+        entityManager.flush();
+        entityManager.clear();
+        assertFalse(loans.existsById(loanId));
+        assertEquals(0, usages.count());
+        var balances = service.companyTruckBalances(companyTrucks.findAllById(List.of(first.getId(), second.getId())));
+        assertEquals("30.00 L", balances.get(first.getId()).getRemainingQuantityFormat());
+    }
+
+    @Test void completedUsageIsReservedAndDeletingItAutomaticallyCalculatesPendingLoan() {
+        Truck truck = truck("TEST-LOAN-2");
+        CompanyTruck record = record(truck, 50, Status.PENDING);
+        FuelLoan first = service.create(request(truck.getId(), "30.00"), "admin");
+        FuelLoan next = service.create(request(truck.getId(), "20.00"), "admin");
+        assertEquals(FuelLoanStatus.COMPLETED, first.getStatus());
+        assertEquals(FuelLoanStatus.PENDING, next.getStatus());
+        assertEquals(1, usages.count());
+        service.delete(first.getId(), "admin");
+        entityManager.flush();
+        entityManager.clear();
+        assertEquals(FuelLoanStatus.COMPLETED, loans.findById(next.getId()).orElseThrow().getStatus());
+        var total = usages.sumByCompanyTruckIds(List.of(record.getId())).get(0);
+        assertEquals(new BigDecimal("20.00"), total.getQuantity());
+    }
+
+    @Test void companyTruckSaveAndEditAutomaticallyCompletePartialLoanUsingUnusedRecords() {
+        Truck truck = truck("TEST-AUTO-SAVE");
+        User user = user("auto-editor");
+        FuelLoan loan = service.create(request(truck.getId(), "60.00"), user.getUsername());
+        assertEquals(FuelLoanStatus.PENDING, loan.getStatus());
+        CompanyTruck used = companyTruckService.createTruck(companyRequest(truck, user, 50));
+        assertEquals(FuelLoanStatus.PARTIAL, loan.getStatus());
+        assertEquals(new BigDecimal("10.00"), loan.getBalance());
+
+        // Re-running calculation alone must not spend an already used record again.
+        service.calculateForTruck(truck.getId(), user.getUsername());
+        assertEquals(new BigDecimal("10.00"), loan.getBalance());
+        assertEquals(1, usages.findByFuelLoan_Id(loan.getId()).size());
+
+        CompanyTruck unused = companyTruckService.createTruck(companyRequest(truck, user, 0));
+        companyTruckService.updateTruck(unused.getId(), companyRequest(truck, user, 10));
+        entityManager.flush();
+        entityManager.clear();
+        FuelLoan saved = loans.findById(loan.getId()).orElseThrow();
+        assertEquals(FuelLoanStatus.COMPLETED, saved.getStatus());
+        assertEquals(new BigDecimal("0.00"), saved.getBalance());
+        var links = usages.findByFuelLoan_Id(loan.getId());
+        assertEquals(2, links.size());
+        assertTrue(links.stream().allMatch(u -> u.getCreatedBy().equals("auto-editor")));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+            "100, 0.00, COMPLETED, 60.00", "20, 40.00, PARTIAL, 20.00", "0, 60.00, PENDING, 0.00"
+    })
+    void editingUsedCompanyTruckSynchronizesUsageAndBalance(double oil, String balance,
+            FuelLoanStatus status, String usedQuantity) {
+        Truck truck = truck("TEST-EDIT-USED");
+        User user = user("edit-used");
+        FuelLoan loan = service.create(request(truck.getId(), "60.00"), user.getUsername());
+        CompanyTruck source = companyTruckService.createTruck(companyRequest(truck, user, 50));
+        assertEquals(new BigDecimal("10.00"), loan.getBalance());
+
+        companyTruckService.updateTruck(source.getId(), companyRequest(truck, user, oil));
+        entityManager.flush(); entityManager.clear();
+
+        FuelLoan saved = loans.findById(loan.getId()).orElseThrow();
+        assertEquals(new BigDecimal(balance), saved.getBalance());
+        assertEquals(status, saved.getStatus());
+        assertEquals(new BigDecimal("60.00"), saved.getQuantity());
+        var details = service.usageDetails(loan.getId());
+        assertEquals(0, new BigDecimal(usedQuantity).compareTo(details.totalUsed()));
+        assertEquals(oil > 0 ? 1 : 0, details.usages().size());
+        var sourceBalance = service.companyTruckBalances(companyTrucks.findAllById(List.of(source.getId())))
+                .get(source.getId());
+        assertEquals(oil == 100 ? "40.00 L" : "0 L", sourceBalance.getRemainingQuantityFormat());
+
+        // Repeated saves/calculations must replace usage, never double-count it.
+        companyTruckService.updateTruck(source.getId(), companyRequest(truck, user, oil));
+        service.calculateBalance(loan.getId(), user.getUsername());
+        entityManager.flush(); entityManager.clear();
+        assertEquals(new BigDecimal(balance), loans.findById(loan.getId()).orElseThrow().getBalance());
+        assertEquals(oil > 0 ? 1 : 0, usages.count());
+    }
+
+    @Test void reducingOilReopensCompletedLoanWithoutReleasingOtherRecords() {
+        Truck truck = truck("TEST-REOPEN");
+        User user = user("reopen-editor");
+        FuelLoan loan = service.create(request(truck.getId(), "60.00"), user.getUsername());
+        CompanyTruck first = companyTruckService.createTruck(companyRequest(truck, user, 50));
+        CompanyTruck second = companyTruckService.createTruck(companyRequest(truck, user, 10));
+        assertEquals(FuelLoanStatus.COMPLETED, loan.getStatus());
+        second.setStatus(Status.DEDUCTED);
+        Long retainedUsageId = usages.findByFuelLoan_Id(loan.getId()).stream()
+                .filter(usage -> usage.getCompanyTruck().getId().equals(second.getId())).findFirst().orElseThrow().getId();
+        FuelLoan next = service.create(request(truck.getId(), "20.00"), user.getUsername());
+
+        companyTruckService.updateTruck(first.getId(), companyRequest(truck, user, 20));
+        entityManager.flush(); entityManager.clear();
+
+        FuelLoan saved = loans.findById(loan.getId()).orElseThrow();
+        assertEquals(new BigDecimal("30.00"), saved.getBalance());
+        assertEquals(FuelLoanStatus.PARTIAL, saved.getStatus());
+        assertEquals(new BigDecimal("30.00"), service.usageDetails(loan.getId()).totalUsed());
+        assertEquals(new BigDecimal("10.00"), usages.findById(retainedUsageId).orElseThrow().getQuantity());
+        assertEquals(FuelLoanStatus.PENDING, loans.findById(next.getId()).orElseThrow().getStatus());
+        assertEquals(2, usages.count());
+    }
+
+    @Test void movingUsedCompanyTruckRestoresOldTruckLoanAndCalculatesNewTruckLoan() {
+        Truck oldTruck = truck("TEST-MOVE-OLD");
+        Truck newTruck = truck("TEST-MOVE-NEW");
+        User user = user("move-editor");
+        FuelLoan oldLoan = service.create(request(oldTruck.getId(), "60.00"), user.getUsername());
+        FuelLoan newLoan = service.create(request(newTruck.getId(), "30.00"), user.getUsername());
+        CompanyTruck source = companyTruckService.createTruck(companyRequest(oldTruck, user, 50));
+
+        companyTruckService.updateTruck(source.getId(), companyRequest(newTruck, user, 40));
+        entityManager.flush(); entityManager.clear();
+
+        assertEquals(new BigDecimal("60.00"), loans.findById(oldLoan.getId()).orElseThrow().getBalance());
+        assertEquals(FuelLoanStatus.PENDING, loans.findById(oldLoan.getId()).orElseThrow().getStatus());
+        assertTrue(usages.findByFuelLoan_Id(oldLoan.getId()).isEmpty());
+        assertEquals(new BigDecimal("0.00"), loans.findById(newLoan.getId()).orElseThrow().getBalance());
+        assertEquals(FuelLoanStatus.COMPLETED, loans.findById(newLoan.getId()).orElseThrow().getStatus());
+        var links = usages.findByFuelLoan_Id(newLoan.getId());
+        assertEquals(1, links.size());
+        assertEquals(source.getId(), links.get(0).getCompanyTruck().getId());
+        assertEquals(new BigDecimal("30.00"), links.get(0).getQuantity());
+    }
+
+    @Test void editingDeductedCompanyTruckKeepsItsSavedUsage() {
+        Truck truck = truck("TEST-EDIT-DEDUCTED");
+        User user = user("deducted-editor");
+        FuelLoan loan = service.create(request(truck.getId(), "60.00"), user.getUsername());
+        CompanyTruck source = companyTruckService.createTruck(companyRequest(truck, user, 50));
+        source.setStatus(Status.DEDUCTED);
+        Long usageId = usages.findByFuelLoan_Id(loan.getId()).get(0).getId();
+        var edit = companyRequest(truck, user, 50);
+        edit.setNote("Updated note");
+        companyTruckService.updateTruck(source.getId(), edit);
+        entityManager.flush(); entityManager.clear();
+
+        assertTrue(usages.existsById(usageId));
+        assertEquals(new BigDecimal("10.00"), loans.findById(loan.getId()).orElseThrow().getBalance());
+        assertTrue(service.usageDetails(loan.getId()).deleteBlocked());
+    }
+
+    @Test void companyTruckExcelImportAutomaticallyContinuesPartialLoan() {
+        Truck truck = truck("TEST-AUTO-IMPORT");
+        User user = user("auto-importer");
+        FuelLoan loan = service.create(request(truck.getId(), "60.00"), user.getUsername());
+        companyTruckService.createTruck(companyRequest(truck, user, 50));
+        assertEquals(new BigDecimal("10.00"), loan.getBalance());
+        DestinationSetting setting = new DestinationSetting(); setting.setCode("AUTO"); setting.setName("AUTO");
+        destinationSettings.saveAndFlush(setting);
+        Destination destination = new Destination();
+        destination.setCode("AUTO"); destination.setName("AUTO"); destination.setTruck(truck); destination.setSetting(setting);
+        destination.setDate(LocalDate.of(2026, 9, 10)); destinations.saveAndFlush(destination);
+
+        companyTruckService.saveTruckFromExcel(companyRequest(truck, user, 10), user);
+        entityManager.flush();
+        entityManager.clear();
+        assertEquals(FuelLoanStatus.COMPLETED, loans.findById(loan.getId()).orElseThrow().getStatus());
+        assertEquals(new BigDecimal("0.00"), loans.findById(loan.getId()).orElseThrow().getBalance());
+        assertEquals(2, usages.findByFuelLoan_Id(loan.getId()).size());
+    }
+
+    private User user(String username) {
+        User user = new User(); user.setUsername(username); return users.saveAndFlush(user);
+    }
+
+    @Test void deductedUsagePreventsDeletingOnlyTheLinkedLoan() {
+        Truck truck = truck("TEST-DEDUCTED");
+        CompanyTruck record = record(truck, 50, Status.PENDING);
+        FuelLoan linked = service.create(request(truck.getId(), "30.00"), "admin");
+        FuelLoan unrelated = service.create(request(truck.getId(), "20.00"), "admin");
+        record.setStatus(Status.DEDUCTED);
+        entityManager.flush(); entityManager.clear();
+        assertEquals(java.util.Set.of(linked.getId()), service.deletionBlockedLoanIds(List.of(linked.getId(), unrelated.getId())));
+        var details = service.usageDetails(linked.getId());
+        assertTrue(details.deleteBlocked());
+        assertEquals(new BigDecimal("30.00"), details.totalUsed());
+        assertEquals(Status.DEDUCTED, details.usages().get(0).companyTruckStatus());
+        assertEquals(record.getId(), details.usages().get(0).companyTruckId());
+
+        service.delete(unrelated.getId(), "admin");
+        assertFalse(loans.existsById(unrelated.getId()));
+        var error = assertThrows(IllegalArgumentException.class, () -> service.delete(linked.getId(), "admin"));
+        assertTrue(error.getMessage().contains("DEDUCTED"));
+        assertTrue(loans.existsById(linked.getId()));
+        assertEquals(1, usages.findByFuelLoan_Id(linked.getId()).size());
+    }
+
+    private CompanyTruckRequestDTO companyRequest(Truck truck, User user, double oil) {
+        CompanyTruckRequestDTO dto = new CompanyTruckRequestDTO();
+        dto.setTruckId(truck.getId()); dto.setLicensePlate(truck.getLicensePlate());
+        dto.setDate(LocalDate.of(2026, 9, 10)); dto.setTotalDestination("AUTO");
+        dto.setMeasurement(Measurement.MILD); dto.setTotalKm(100.0); dto.setAverage(10.0);
+        dto.setLitreQuantity(oil); dto.setTotalOilsChange(oil); dto.setCreatedBy(user.getId()); dto.setUpdatedBy(user.getId());
+        return dto;
+    }
+
+    private Truck truck(String plate) {
+        Truck truck = new Truck(); truck.setLicensePlate(plate);
+        return trucks.saveAndFlush(truck);
+    }
+
+    private CompanyTruck record(Truck truck, double oil, Status status) {
+        CompanyTruck record = new CompanyTruck();
+        record.setTruck(truck); record.setDate(LocalDate.of(2026, 9, 10));
+        record.setMeasurement(Measurement.values()[0]); record.setTotalOilsChange(oil); record.setStatus(status);
+        return companyTrucks.saveAndFlush(record);
+    }
+
+    private FuelLoanRequest request(Long truckId, String quantity) {
+        FuelLoanRequest request = new FuelLoanRequest();
+        request.setTruckId(truckId); request.setDate(LocalDate.of(2026, 9, 10)); request.setQuantity(new BigDecimal(quantity));
+        return request;
+    }
+}

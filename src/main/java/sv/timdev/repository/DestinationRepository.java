@@ -222,10 +222,11 @@ public interface DestinationRepository extends JpaRepository<Destination, Long>,
                 )
                 ORDER BY d.id DESC
                 """)
-                List<Destination> searchPending(
+                Page<Destination> searchPending(
                         @Param("status") Status status,
                         @Param("q") String q,
-                        @Param("destinationId") Long destinationId
+                        @Param("destinationId") Long destinationId,
+                        Pageable pageable
                 );
 
 

@@ -28,6 +28,9 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import sv.timdev.dto.RequestStatus;
 import sv.timdev.dto.Status;
+import sv.timdev.enums.DuplicateStatus;
+import sv.timdev.enums.HasRevise;
+import sv.timdev.enums.ReviseStatus;
 import sv.timdev.listener.AuditListener;
 
 @Entity
@@ -45,16 +48,15 @@ public class CompanySmallTruck {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "truck_id", nullable = false)
     @JsonBackReference
-    private Truck truck; 
+    private Truck truck;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "destination_id", nullable = true)
     @JsonBackReference
-    private Destination destination; 
+    private Destination destination;
 
     @Column(name = "total_destination")
     private String totalDestination;
-
 
     @Column(name = "total_km", nullable = true)
     private Double totalKm;
@@ -104,17 +106,23 @@ public class CompanySmallTruck {
     @JoinColumn(name = "created_by")
     private User createdBy;
 
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "updated_by")
-    private User updatedBy; 
-
+    private User updatedBy;
 
     // -----------------------
     // New fields for status
     // -----------------------
     @Enumerated(EnumType.STRING)
-    private Status status = Status.PENDING;  // default to PENDING
+    private Status status = Status.PENDING; // default to PENDING
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "revise_status", nullable = false)
+    private ReviseStatus reviseStatus = ReviseStatus.PENDING;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "duplicate_status", nullable = false)
+    private DuplicateStatus duplicateStatus = DuplicateStatus.NONE;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "deducted_by")
@@ -140,7 +148,8 @@ public class CompanySmallTruck {
     private LocalDateTime updatedAt;
 
     // Constructors
-    public CompanySmallTruck() {}
+    public CompanySmallTruck() {
+    }
 
     @PrePersist
     public void onCreate() {
@@ -167,6 +176,7 @@ public class CompanySmallTruck {
     public void setDate(LocalDate date) {
         this.date = date;
     }
+
     public String getTotalDestination() {
         return totalDestination;
     }
@@ -255,7 +265,6 @@ public class CompanySmallTruck {
         this.updatedBy = updatedBy;
     }
 
-
     @Transient
     public String getTotalKmFormat() {
         if (totalKm != null)
@@ -292,6 +301,22 @@ public class CompanySmallTruck {
 
     public void setStatus(Status status) {
         this.status = status;
+    }
+
+    public ReviseStatus getReviseStatus() {
+        return reviseStatus;
+    }
+
+    public void setReviseStatus(ReviseStatus reviseStatus) {
+        this.reviseStatus = reviseStatus;
+    }
+
+    public DuplicateStatus getDuplicateStatus() {
+        return duplicateStatus;
+    }
+
+    public void setDuplicateStatus(DuplicateStatus duplicateStatus) {
+        this.duplicateStatus = duplicateStatus;
     }
 
     public User getDeductedBy() {

@@ -678,8 +678,9 @@ public class DestinationController {
 
     @ResponseBody
     @GetMapping(value = "/ajax/pending", produces = "application/json")
-    public List<Map<String, Object>> pendingDestinations(
+    public Map<String, Object> pendingDestinations(
         @RequestParam(name = "q", required = false, defaultValue = "") String query,
+        @RequestParam(name = "page", defaultValue = "1") int page,
         @RequestParam(name = "limit", required = false, defaultValue = "10") int limit,
         @RequestParam(name = "destinationId", required = false) Long destinationId
     ) {
@@ -687,9 +688,9 @@ public class DestinationController {
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd-MMM-yyyy");
         DateTimeFormatter destinationDate = DateTimeFormatter.ofPattern("MMM dd, yyyy"); // for flatpickr();
 
-        return service.searchPending(query, destinationId)
-            .stream()
-            .limit(limit)
+        Page<Destination> destinations = service.searchPending(query, destinationId,
+                PageRequest.of(Math.max(0, page - 1), Math.max(1, Math.min(limit, 100))));
+        List<Map<String, Object>> results = destinations.getContent().stream()
             .map(d -> {
                 Map<String, Object> map = new HashMap<>();
                 map.put("id", d.getId());
@@ -710,6 +711,7 @@ public class DestinationController {
                 return map;
             })
             .toList();
+        return Map.of("results", results, "pagination", Map.of("more", destinations.hasNext()));
     }
 
     @ResponseBody

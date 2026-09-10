@@ -31,6 +31,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import sv.timdev.dto.CompanySmallTruckRequestDTO;
@@ -42,12 +43,14 @@ import sv.timdev.entity.DestinationSetting;
 import sv.timdev.entity.Truck;
 import sv.timdev.entity.User;
 import sv.timdev.enums.ApprovalStatus;
+import sv.timdev.enums.DuplicateStatus;
+import sv.timdev.enums.HasRevise;
+import sv.timdev.enums.ReviseStatus;
 import sv.timdev.repository.CompanySmallTruckRepository;
 import sv.timdev.repository.DestinationRepository;
 import sv.timdev.repository.DestinationSettingRepository;
 import sv.timdev.repository.TruckRepository;
 import sv.timdev.repository.UserRepository;
-
 
 @Service
 public class CompanySmallTruckService {
@@ -61,7 +64,7 @@ public class CompanySmallTruckService {
 
     @Autowired
     private DestinationRepository destinationRepository;
-    
+
     @Autowired
     private DestinationSettingRepository destinationSettingRepository;
 
@@ -92,7 +95,6 @@ public class CompanySmallTruckService {
         }).orElse(null);
     }
 
-
     public CompanySmallTruck createTruck(CompanySmallTruckRequestDTO dto) {
         CompanySmallTruck truck = convertToEntity(dto);
         truck.setCreatedAt(LocalDateTime.now());
@@ -103,6 +105,7 @@ public class CompanySmallTruckService {
 
     public CompanySmallTruck updateTruck(Long id, CompanySmallTruckRequestDTO dto) {
         CompanySmallTruck existing = getTruckById(id);
+        requireNotRevised(existing);
         User userUpdate = userRepository.findById(dto.getUpdatedBy()).orElse(null);
         existing.setDate(dto.getDate());
         existing.setTruck(truckRepository.findById(dto.getTruckId()).orElseThrow());
@@ -163,10 +166,9 @@ public class CompanySmallTruckService {
     }
 
     public void deleteTruck(Long id) {
+        requireNotRevised(getTruckById(id));
         repository.deleteById(id);
     }
-
-
 
     // Fetch all trucks
     public List<CompanySmallTruck> getAll() {
@@ -177,65 +179,63 @@ public class CompanySmallTruckService {
         return repository.findAll(sort);
     }
 
-
     public List<CompanySmallTruck> findByLicensePlateContaining(String licensePlate, Sort sort) {
         return repository.findByTruck_LicensePlateContaining(licensePlate, sort);
     }
 
-    public Page<CompanySmallTruck> findByFilterQueriesPage(LocalDate startDate, LocalDate endDate, String query, Pageable pageable) {
+    public Page<CompanySmallTruck> findByFilterQueriesPage(LocalDate startDate, LocalDate endDate, String query,
+            Pageable pageable) {
 
         return repository.findByFilterQueriesPage(startDate, endDate, query, pageable);
     }
 
-     public Page<CompanySmallTruck> findByFilterQueriesPageAndStatus(LocalDate startDate, LocalDate endDate, String query, Pageable pageable, Status status) {
+    public Page<CompanySmallTruck> findByFilterQueriesPageAndStatus(LocalDate startDate, LocalDate endDate,
+            String query, Pageable pageable, Status status) {
 
         return repository.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable, status);
     }
 
-    public List<CompanySmallTruck> findByFilterQueriesList(LocalDate startDate, LocalDate endDate, String query, Pageable pageable) {
+    public List<CompanySmallTruck> findByFilterQueriesList(LocalDate startDate, LocalDate endDate, String query,
+            Pageable pageable) {
 
         return repository.findByFilterQueriesList(startDate, endDate, query, pageable);
     }
 
-    public List<CompanySmallTruck> findByFilterQueriesListAndSort(LocalDate startDate, LocalDate endDate, String query, Sort sort) {
+    public List<CompanySmallTruck> findByFilterQueriesListAndSort(LocalDate startDate, LocalDate endDate, String query,
+            Sort sort) {
 
         return repository.findByFilterQueriesListAndSort(startDate, endDate, query, sort);
     }
 
-    public List<CompanySmallTruck> findByFilterQueriesListAndSortAndStatus(LocalDate startDate, LocalDate endDate, String query, Sort sort, Status status) {
+    public List<CompanySmallTruck> findByFilterQueriesListAndSortAndStatus(LocalDate startDate, LocalDate endDate,
+            String query, Sort sort, Status status) {
 
         return repository.findByFilterQueriesListAndSortAndStatus(startDate, endDate, query, sort, status);
     }
-
 
     // Fetch all with pagination
     public Page<CompanySmallTruck> getAllWithPageable(Pageable pageable) {
         return repository.findAll(pageable);
     }
-    
 
     // Filter by license plate (non-paginated)
     public List<CompanySmallTruck> findByLicensePlateContaining(String licensePlate) {
         return repository.findByTruck_LicensePlateContainingIgnoreCase(licensePlate);
     }
 
-    
     public List<CompanySmallTruck> findByStatus(Status status) {
         return repository.findByStatus(status);
     }
 
-    
     public List<CompanySmallTruck> findByLicensePlateAndStatus(String licensePlate, Status status) {
         return repository
                 .findByLicensePlateContainingAndStatus(licensePlate, status);
     }
 
-    
     public Page<CompanySmallTruck> findByStatusWithPageable(Status status, Pageable pageable) {
         return repository.findByStatus(status, pageable);
     }
 
-    
     public Page<CompanySmallTruck> findByLicensePlateAndStatusWithPageable(
             String licensePlate, Status status, Pageable pageable) {
 
@@ -247,21 +247,16 @@ public class CompanySmallTruckService {
             String licensePlate, List<Status> statuses, Pageable pageable) {
 
         return repository.findByLicensePlateContainingAndStatusIn(
-                licensePlate, statuses, pageable
-        );
+                licensePlate, statuses, pageable);
     }
-
-
-    
-
-
 
     // Filter by license plate (paginated)
     public Page<CompanySmallTruck> findByLicensePlateContainingWithPageable(String licensePlate, Pageable pageable) {
         return repository.findByTruck_LicensePlateContainingIgnoreCase(licensePlate, pageable);
     }
 
-    public Page<CompanySmallTruck> findByTruckLicensePlateWithTruckWithPageable(String licensePlate, Pageable pageable) {
+    public Page<CompanySmallTruck> findByTruckLicensePlateWithTruckWithPageable(String licensePlate,
+            Pageable pageable) {
         return repository.findByTruckLicensePlateWithTruck(licensePlate, pageable);
     }
 
@@ -277,31 +272,32 @@ public class CompanySmallTruckService {
         return repository.findByTruckAndDate(truck, date).orElse(null);
     }
 
-
     public Optional<CompanySmallTruck> findById(Long id) {
         return repository.findById(id);
     }
 
     public void deleteById(Long id) {
-        repository.deleteById(id); 
+        requireNotRevised(getTruckById(id));
+        repository.deleteById(id);
     }
 
     private String getCellValue(Cell cell, FormulaEvaluator evaluator) {
-        if (cell == null) return "";
+        if (cell == null)
+            return "";
 
         CellType cellType = cell.getCellType();
 
         if (cellType == CellType.FORMULA) {
             CellValue evaluatedValue = evaluator.evaluate(cell);
-            if (evaluatedValue == null) return "";
+            if (evaluatedValue == null)
+                return "";
 
             return switch (evaluatedValue.getCellType()) {
                 case STRING -> evaluatedValue.getStringValue().trim();
                 case NUMERIC -> new DataFormatter().formatRawCellContents(
                         evaluatedValue.getNumberValue(),
                         cell.getCellStyle().getDataFormat(),
-                        cell.getCellStyle().getDataFormatString()
-                );
+                        cell.getCellStyle().getDataFormatString());
                 case BOOLEAN -> String.valueOf(evaluatedValue.getBooleanValue());
                 case ERROR -> "";
                 default -> "";
@@ -313,21 +309,18 @@ public class CompanySmallTruckService {
         return formatter.formatCellValue(cell).trim();
     }
 
-
-
-
-
     public List<CompanySmallTruckRequestDTO> readExcel(MultipartFile file) {
         List<CompanySmallTruckRequestDTO> dataList = new ArrayList<>();
-        
+
         try (Workbook workbook = WorkbookFactory.create(file.getInputStream())) {
             Sheet sheet = workbook.getSheetAt(0);
             for (int rowNum = 3; rowNum <= sheet.getLastRowNum(); rowNum++) {
                 Row row = sheet.getRow(rowNum);
-                if (row == null) continue; 
-                
+                if (row == null)
+                    continue;
+
                 CompanySmallTruckRequestDTO dto = new CompanySmallTruckRequestDTO();
-                
+
                 try {
                     for (int colNum = 0; colNum <= 7; colNum++) {
                         Cell cell = row.getCell(colNum, Row.MissingCellPolicy.CREATE_NULL_AS_BLANK);
@@ -336,194 +329,193 @@ public class CompanySmallTruckService {
                     if (isValidDTO(dto)) {
                         dataList.add(dto);
                     }
-                    
+
                 } catch (Exception e) {
                     throw new RuntimeException("Error processing row " + (rowNum + 1) + ": " + e.getMessage());
                 }
             }
-            
+
         } catch (Exception e) {
             throw new RuntimeException("Error reading Excel file: " + e.getMessage());
         }
-        
+
         return dataList;
     }
 
     private String getFormulaEvaluatedValue(Cell cell, FormulaEvaluator evaluator) {
-    if (cell == null) {
-        return "";
-    }
-    
-    try {
-        // Check if cell contains a formula
-        if (cell.getCellType() == CellType.FORMULA) {
-            try {
-                // Evaluate the formula to get its value
-                CellValue cellValue = evaluator.evaluate(cell);
-                
-                if (cellValue != null) {
-                    switch (cellValue.getCellType()) {
-                        case NUMERIC -> {
-                            // Check if it's a date
-                            if (DateUtil.isCellDateFormatted(cell)) {
-                                // Format date properly
-                                Date date = cell.getDateCellValue();
-                                SimpleDateFormat sdf = new SimpleDateFormat("dd-MMM-yyyy");
-                                return sdf.format(date);
-                            } else {
-                                // Return numeric value
-                                double numValue = cellValue.getNumberValue();
-                                // Remove trailing .0 if it's an integer
-                                if (numValue == Math.floor(numValue)) {
-                                    return String.valueOf((int) numValue);
+        if (cell == null) {
+            return "";
+        }
+
+        try {
+            // Check if cell contains a formula
+            if (cell.getCellType() == CellType.FORMULA) {
+                try {
+                    // Evaluate the formula to get its value
+                    CellValue cellValue = evaluator.evaluate(cell);
+
+                    if (cellValue != null) {
+                        switch (cellValue.getCellType()) {
+                            case NUMERIC -> {
+                                // Check if it's a date
+                                if (DateUtil.isCellDateFormatted(cell)) {
+                                    // Format date properly
+                                    Date date = cell.getDateCellValue();
+                                    SimpleDateFormat sdf = new SimpleDateFormat("dd-MMM-yyyy");
+                                    return sdf.format(date);
+                                } else {
+                                    // Return numeric value
+                                    double numValue = cellValue.getNumberValue();
+                                    // Remove trailing .0 if it's an integer
+                                    if (numValue == Math.floor(numValue)) {
+                                        return String.valueOf((int) numValue);
+                                    }
+                                    return String.valueOf(numValue);
                                 }
-                                return String.valueOf(numValue);
+                            }
+                            case STRING -> {
+                                return cellValue.getStringValue().trim();
+                            }
+                            case BOOLEAN -> {
+                                return String.valueOf(cellValue.getBooleanValue());
+                            }
+                            case ERROR -> {
+                                // Formula resulted in an error (like #VALUE!, #N/A)
+                                return getCachedFormulaValue(cell);
+                            }
+                            default -> {
+                                return getCachedFormulaValue(cell);
                             }
                         }
-                        case STRING -> {
-                            return cellValue.getStringValue().trim();
-                        }
-                        case BOOLEAN -> {
-                            return String.valueOf(cellValue.getBooleanValue());
-                        }
-                        case ERROR -> {
-                            // Formula resulted in an error (like #VALUE!, #N/A)
-                            return getCachedFormulaValue(cell);
-                        }
-                        default -> {
-                            return getCachedFormulaValue(cell);
-                        }
+                    } else {
+                        // Evaluation failed, try to get cached value
+                        return getCachedFormulaValue(cell);
                     }
-                } else {
-                    // Evaluation failed, try to get cached value
+                } catch (Exception e) {
+                    // If formula evaluation fails, try cached value
                     return getCachedFormulaValue(cell);
                 }
-            } catch (Exception e) {
-                // If formula evaluation fails, try cached value
-                return getCachedFormulaValue(cell);
+            } else {
+                // Regular cell (not a formula)
+                return getRegularCellValue(cell, evaluator);
             }
-        } else {
-            // Regular cell (not a formula)
-            return getRegularCellValue(cell, evaluator);
+        } catch (Exception e) {
+            return "";
         }
-    } catch (Exception e) {
-        return "";
     }
-}
 
-private String getCachedFormulaValue(Cell cell) {
-    try {
-        DataFormatter formatter = new DataFormatter();
-        
-        switch (cell.getCachedFormulaResultType()) {
-            case NUMERIC -> {
-                if (DateUtil.isCellDateFormatted(cell)) {
-                    return formatter.formatCellValue(cell);
-                }
-                double num = cell.getNumericCellValue();
-                if (num == Math.floor(num)) {
-                    return String.valueOf((int) num);
-                }
-                return String.valueOf(num);
-            }
-            case STRING -> {
-                String str = cell.getStringCellValue();
-                return str != null ? str.trim() : "";
-            }
-            case BOOLEAN -> {
-                return String.valueOf(cell.getBooleanCellValue());
-            }
-            case ERROR -> {
-                return ""; // Return empty for formula errors
-            }
-            default -> {
-                return "";
-            }
-        }
-    } catch (Exception e) {
-        return "";
-    }
-}
+    private String getCachedFormulaValue(Cell cell) {
+        try {
+            DataFormatter formatter = new DataFormatter();
 
-/**
- * Gets value from regular (non-formula) cells
- */
-private String getRegularCellValue(Cell cell, FormulaEvaluator evaluator) {
-    try {
-        DataFormatter formatter = new DataFormatter();
-        String value = formatter.formatCellValue(cell, evaluator).trim();
-        
-        // Handle numeric formatting
-        if (cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
-            // Already handled by DataFormatter
+            switch (cell.getCachedFormulaResultType()) {
+                case NUMERIC -> {
+                    if (DateUtil.isCellDateFormatted(cell)) {
+                        return formatter.formatCellValue(cell);
+                    }
+                    double num = cell.getNumericCellValue();
+                    if (num == Math.floor(num)) {
+                        return String.valueOf((int) num);
+                    }
+                    return String.valueOf(num);
+                }
+                case STRING -> {
+                    String str = cell.getStringCellValue();
+                    return str != null ? str.trim() : "";
+                }
+                case BOOLEAN -> {
+                    return String.valueOf(cell.getBooleanCellValue());
+                }
+                case ERROR -> {
+                    return ""; // Return empty for formula errors
+                }
+                default -> {
+                    return "";
+                }
+            }
+        } catch (Exception e) {
+            return "";
         }
-        
-        return value;
-    } catch (Exception e) {
-        return "";
     }
-}
+
+    /**
+     * Gets value from regular (non-formula) cells
+     */
+    private String getRegularCellValue(Cell cell, FormulaEvaluator evaluator) {
+        try {
+            DataFormatter formatter = new DataFormatter();
+            String value = formatter.formatCellValue(cell, evaluator).trim();
+
+            // Handle numeric formatting
+            if (cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
+                // Already handled by DataFormatter
+            }
+
+            return value;
+        } catch (Exception e) {
+            return "";
+        }
+    }
 
     private String getCellValueAsString(Cell cell) {
-    if (cell == null) {
-        return "";
-    }
-    
-    try {
-        switch (cell.getCellType()) {
-            case STRING -> {
-                return cell.getStringCellValue();
-            }
-            case NUMERIC -> {
-                if (DateUtil.isCellDateFormatted(cell)) {
-                    return cell.getDateCellValue().toString();
-                } else {
-                    return String.valueOf(cell.getNumericCellValue());
+        if (cell == null) {
+            return "";
+        }
+
+        try {
+            switch (cell.getCellType()) {
+                case STRING -> {
+                    return cell.getStringCellValue();
+                }
+                case NUMERIC -> {
+                    if (DateUtil.isCellDateFormatted(cell)) {
+                        return cell.getDateCellValue().toString();
+                    } else {
+                        return String.valueOf(cell.getNumericCellValue());
+                    }
+                }
+                case BOOLEAN -> {
+                    return String.valueOf(cell.getBooleanCellValue());
+                }
+                case FORMULA -> {
+                    return cell.getCellFormula();
+                }
+                case BLANK -> {
+                    return "";
+                }
+                case ERROR -> {
+                    return "ERROR";
+                }
+                default -> {
+                    return "";
                 }
             }
-            case BOOLEAN -> {
-                return String.valueOf(cell.getBooleanCellValue());
-            }
-            case FORMULA -> {
-                return cell.getCellFormula();
-            }
-            case BLANK -> {
-                return "";
-            }
-            case ERROR -> {
-                return "ERROR";
-            }
-            default -> {
-                return "";
-            }
+        } catch (Exception e) {
+            return "";
         }
-    } catch (Exception e) {
-        return "";
     }
-}
-
 
     private void setCellValueToDTO(CompanySmallTruckRequestDTO dto, int columnIndex, Cell cell) {
         DataFormatter dataFormatter = new DataFormatter();
         String cellValue = dataFormatter.formatCellValue(cell).trim();
-        
+
         switch (columnIndex) {
-            case 0 -> 
+            case 0 ->
                 dto.setDate(parseDate(cellValue));
-            case 1 -> 
+            case 1 ->
                 dto.setLicensePlate(cellValue);
             case 2 -> {
                 dto.setSizeOfTruck(cellValue);
             }
-            case 3 -> 
+            case 3 ->
                 dto.setTotalDestination(cellValue);
-            case 4 -> 
+            case 4 ->
                 dto.setTotalKm(parseKm(cellValue));
-            case 5 -> 
+            case 5 ->
                 dto.setMeasurement(cellValue);
             case 6 ->
                 dto.setLitreQuantity(parseLitre(cellValue));
-            case 7 -> 
+            case 7 ->
                 dto.setTotalOilsChange(parseLitre(cellValue));
         }
     }
@@ -533,23 +525,23 @@ private String getRegularCellValue(Cell cell, FormulaEvaluator evaluator) {
         if (dateString == null || dateString.trim().isEmpty()) {
             return null;
         }
-        
+
         try {
-            DateTimeFormatter javaDateFormatter =
-                DateTimeFormatter.ofPattern("EEE MMM dd HH:mm:ss z yyyy", Locale.ENGLISH);
+            DateTimeFormatter javaDateFormatter = DateTimeFormatter.ofPattern("EEE MMM dd HH:mm:ss z yyyy",
+                    Locale.ENGLISH);
             // Try different date formats including your format "01-Oct-2025"
             DateTimeFormatter[] formatters = {
-                DateTimeFormatter.ofPattern("dd-MMM-yyyy", new Locale("en")),
-                DateTimeFormatter.ofPattern("dd-MMM-yy", new Locale("en")),   // 🔥 This fixes "21-Oct-25"
-                DateTimeFormatter.ofPattern("d-MMM-yy", new Locale("en")),   // 🔥 This fixes "4-Sep-25"
-                DateTimeFormatter.ofPattern("dd-MM-yyyy"),
-                DateTimeFormatter.ofPattern("yyyy-MM-dd"),
-                DateTimeFormatter.ofPattern("dd/MM/yy"),
-                DateTimeFormatter.ofPattern("dd/MM/yyyy"),
-                DateTimeFormatter.ofPattern("MM/dd/yyyy"),
-                javaDateFormatter
+                    DateTimeFormatter.ofPattern("dd-MMM-yyyy", new Locale("en")),
+                    DateTimeFormatter.ofPattern("dd-MMM-yy", new Locale("en")), // 🔥 This fixes "21-Oct-25"
+                    DateTimeFormatter.ofPattern("d-MMM-yy", new Locale("en")), // 🔥 This fixes "4-Sep-25"
+                    DateTimeFormatter.ofPattern("dd-MM-yyyy"),
+                    DateTimeFormatter.ofPattern("yyyy-MM-dd"),
+                    DateTimeFormatter.ofPattern("dd/MM/yy"),
+                    DateTimeFormatter.ofPattern("dd/MM/yyyy"),
+                    DateTimeFormatter.ofPattern("MM/dd/yyyy"),
+                    javaDateFormatter
             };
-            
+
             for (DateTimeFormatter formatter : formatters) {
                 try {
                     if (formatter == javaDateFormatter) {
@@ -561,7 +553,7 @@ private String getRegularCellValue(Cell cell, FormulaEvaluator evaluator) {
                     // Try next format
                 }
             }
-            
+
             throw new RuntimeException("Invalid date format: " + dateString);
         } catch (RuntimeException e) {
             throw new RuntimeException("Error parsing date: " + dateString);
@@ -576,7 +568,8 @@ private String getRegularCellValue(Cell cell, FormulaEvaluator evaluator) {
         try {
             String cleaned = cleanNumber(kmString);
 
-            if (cleaned.isEmpty()) return null;
+            if (cleaned.isEmpty())
+                return null;
 
             return Double.valueOf(cleaned);
         } catch (NumberFormatException e) {
@@ -592,14 +585,14 @@ private String getRegularCellValue(Cell cell, FormulaEvaluator evaluator) {
         try {
             String cleaned = cleanNumber(litreString);
 
-            if (cleaned.isEmpty()) return null;
+            if (cleaned.isEmpty())
+                return null;
             double value = Double.parseDouble(cleaned);
             return (double) Math.round(value);
         } catch (NumberFormatException e) {
             throw new RuntimeException("Invalid litre format: '" + litreString + "'");
         }
     }
-
 
     private String parseLitreString(String litreString) {
         if (litreString == null || litreString.trim().isEmpty()) {
@@ -609,12 +602,11 @@ private String getRegularCellValue(Cell cell, FormulaEvaluator evaluator) {
         return litreString.replaceAll("\\s+", " ").trim();
     }
 
-
     private Double parseDouble(String value) {
         if (value == null || value.trim().isEmpty()) {
             return null;
         }
-        
+
         try {
             return Double.valueOf(value.trim());
         } catch (NumberFormatException e) {
@@ -623,29 +615,28 @@ private String getRegularCellValue(Cell cell, FormulaEvaluator evaluator) {
     }
 
     private boolean isValidDTO(CompanySmallTruckRequestDTO dto) {
-        return dto.getDate() != null && 
-            dto.getLicensePlate() != null && 
-            dto.getTotalOilsChange()!= null && dto.getTotalDestination() != null;
+        return dto.getDate() != null &&
+                dto.getLicensePlate() != null &&
+                dto.getTotalOilsChange() != null && dto.getTotalDestination() != null;
     }
 
-    
-
-
     private String cleanNumber(String value) {
-        if (value == null) return null;
+        if (value == null)
+            return null;
 
         // Keep only digits, minus sign and dot
         return value
-                .replaceAll("[^0-9.-]", "")  // removes km, L, commas, spaces, text
+                .replaceAll("[^0-9.-]", "") // removes km, L, commas, spaces, text
                 .trim();
     }
 
+    @Transactional
     public void saveTruckFromExcel(CompanySmallTruckRequestDTO dto, User user) {
         // Validate required fields
         if (dto.getLicensePlate() == null || dto.getLicensePlate().trim().isEmpty()) {
             throw new RuntimeException("License plate is required");
         }
-        
+
         if (dto.getDate() == null) {
             throw new RuntimeException("Date is required");
         }
@@ -653,31 +644,36 @@ private String getRegularCellValue(Cell cell, FormulaEvaluator evaluator) {
         // Find truck
         Truck truck = truckRepository.findByLicensePlate(dto.getLicensePlate().trim())
                 .orElseThrow(() -> new RuntimeException("Truck not found: " + dto.getLicensePlate()));
-        String destinationCode = dto.getTotalDestination().trim();
-
-        boolean isDuplicate = isDuplicate(
-            dto.getDate(),
-            truck.getId(),
-            destinationCode,
-            null
-        );
-
-        if (isDuplicate) {
-            throw new RuntimeException(
-                "Duplicate entry for date: " + 
-                dto.getDate().format(DateTimeFormatter.ofPattern("dd-MMM-yyyy")) +
-                ", truck: " + truck.getLicensePlate() +
-                ", destination: " + destinationCode
-            );
+        if (dto.getTotalDestination() == null || dto.getTotalDestination().trim().isEmpty()) {
+            throw new RuntimeException("Total destination is required");
         }
 
-        
+        String destinationCode = dto.getTotalDestination().trim();
+        dto.setTotalDestination(destinationCode);
+
+        List<CompanySmallTruck> duplicates = repository
+                .findAllByDateAndTruck_IdAndTotalDestinationAndTotalKmAndStatus(
+                        dto.getDate(),
+                        truck.getId(),
+                        destinationCode,
+                        dto.getTotalKm(),
+                        Status.PENDING);
+
         // Set additional data and save
         dto.setTruckId(truck.getId());
         dto.setCreatedBy(user.getId());
 
         CompanySmallTruck companySmallTruck = convertToEntity(dto);
         companySmallTruck.setCreatedBy(user);
+        if (!duplicates.isEmpty()) {
+            duplicates.forEach(existing -> {
+                existing.setReviseStatus(ReviseStatus.PENDING);
+                existing.setDuplicateStatus(DuplicateStatus.DUPLICATED);
+            });
+            repository.saveAll(duplicates);
+            companySmallTruck.setReviseStatus(ReviseStatus.PENDING);
+            companySmallTruck.setDuplicateStatus(DuplicateStatus.DUPLICATED);
+        }
         repository.save(companySmallTruck);
     }
 
@@ -685,13 +681,18 @@ private String getRegularCellValue(Cell cell, FormulaEvaluator evaluator) {
             LocalDate date,
             Long truckId,
             String totalDestination,
-            Long excludeId
-    ) {
-        return repository.existsByDateAndTruck_IdAndTotalDestinationAndIdNot(date, truckId, totalDestination, excludeId);
+            Long excludeId) {
+        return repository.existsByDateAndTruck_IdAndTotalDestinationAndIdNot(date, truckId, totalDestination,
+                excludeId);
     }
 
     public List<CompanySmallTruck> searchPending(String query, Long destinationId) {
         return repository.searchPending(Status.PENDING, query, destinationId);
     }
 
+    private void requireNotRevised(CompanySmallTruck record) {
+        if (record.getReviseStatus() == ReviseStatus.REVISED) {
+            throw new IllegalStateException("Revised records cannot be edited or deleted");
+        }
+    }
 }

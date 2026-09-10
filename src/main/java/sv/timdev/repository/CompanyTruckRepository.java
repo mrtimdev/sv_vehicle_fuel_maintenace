@@ -15,6 +15,7 @@ import org.springframework.stereotype.Repository;
 import sv.timdev.dto.Status;
 import sv.timdev.entity.CompanyTruck;
 import sv.timdev.entity.Truck;
+import sv.timdev.enums.ReviseStatus;
 
 @Repository
 public interface CompanyTruckRepository extends JpaRepository<CompanyTruck, Long> {
@@ -30,152 +31,173 @@ public interface CompanyTruckRepository extends JpaRepository<CompanyTruck, Long
         @Query("SELECT c FROM CompanyTruck c JOIN FETCH c.truck")
         List<CompanyTruck> findAllWithTruck();
 
-
         @Query("SELECT c FROM CompanyTruck c JOIN FETCH c.truck WHERE LOWER(c.truck.licensePlate) LIKE LOWER(CONCAT('%', :licensePlate, '%'))")
-        Page<CompanyTruck> findByTruckLicensePlateWithTruck(@Param("licensePlate") String licensePlate, Pageable pageable);
+        Page<CompanyTruck> findByTruckLicensePlateWithTruck(@Param("licensePlate") String licensePlate,
+                        Pageable pageable);
 
         boolean existsByTruckAndDate(Truck truck, LocalDate date);
 
         Optional<CompanyTruck> findByTruckAndDate(Truck truck, LocalDate date);
 
+        List<CompanyTruck> findAllByDateAndTruck_IdAndTotalDestinationAndTotalKmAndStatus(
+                        LocalDate date,
+                        Long truckId,
+                        String totalDestination,
+                        Double totalKm,
+                        Status status);
+
+        @Query("""
+                        SELECT c FROM CompanyTruck c
+                        JOIN FETCH c.truck t
+                        WHERE c.reviseStatus = :reviseStatus
+                          AND (:status IS NULL OR c.status = :status)
+                          AND (:query IS NULL OR :query = ''
+                               OR LOWER(t.licensePlate) LIKE LOWER(CONCAT('%', :query, '%'))
+                               OR LOWER(c.totalDestination) LIKE LOWER(CONCAT('%', :query, '%')))
+                        ORDER BY c.date DESC, t.licensePlate, c.id DESC
+                        """)
+        List<CompanyTruck> findRevisions(
+                        @Param("reviseStatus") ReviseStatus reviseStatus,
+                        @Param("status") Status status,
+                        @Param("query") String query);
 
         List<CompanyTruck> findByStatus(Status status);
 
-        
+        @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+        List<CompanyTruck> findByTruck_IdAndStatusOrderByIdAsc(Long truckId, Status status);
+
+        @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+        @Query("""
+                        SELECT c FROM CompanyTruck c
+                        WHERE c.id IN (SELECT u.companyTruck.id FROM FuelLoanUsage u WHERE u.fuelLoan.id = :loanId)
+                        ORDER BY c.id
+                        """)
+        List<CompanyTruck> findUsedByFuelLoanForUpdate(@Param("loanId") Long loanId);
 
         Page<CompanyTruck> findByStatus(Status status, Pageable pageable);
 
         @Query("""
-                SELECT c 
-                FROM CompanyTruck c 
-                JOIN FETCH c.truck t 
-                WHERE LOWER(t.licensePlate) LIKE LOWER(CONCAT('%', :licensePlate, '%'))
-                AND c.status = :status
-        """)
+                                SELECT c
+                                FROM CompanyTruck c
+                                JOIN FETCH c.truck t
+                                WHERE LOWER(t.licensePlate) LIKE LOWER(CONCAT('%', :licensePlate, '%'))
+                                AND c.status = :status
+                        """)
         List<CompanyTruck> findByLicensePlateContainingAndStatus(
-                @Param("licensePlate") String licensePlate,
-                @Param("status") Status status);
+                        @Param("licensePlate") String licensePlate,
+                        @Param("status") Status status);
 
         @Query("""
-                SELECT c 
-                FROM CompanyTruck c 
-                JOIN c.truck t 
-                WHERE LOWER(t.licensePlate) LIKE LOWER(CONCAT('%', :licensePlate, '%'))
-                AND c.status = :status
-        """)
+                                SELECT c
+                                FROM CompanyTruck c
+                                JOIN c.truck t
+                                WHERE LOWER(t.licensePlate) LIKE LOWER(CONCAT('%', :licensePlate, '%'))
+                                AND c.status = :status
+                        """)
         Page<CompanyTruck> findByLicensePlateContainingAndStatus(
-                @Param("licensePlate") String licensePlate,
-                @Param("status") Status status,
-                Pageable pageable);
-
+                        @Param("licensePlate") String licensePlate,
+                        @Param("status") Status status,
+                        Pageable pageable);
 
         @Query("""
-                SELECT c 
-                FROM CompanyTruck c 
-                JOIN c.truck t 
-                WHERE LOWER(t.licensePlate) LIKE LOWER(CONCAT('%', :licensePlate, '%'))
-                AND c.status IN :statuses
-        """)
+                                SELECT c
+                                FROM CompanyTruck c
+                                JOIN c.truck t
+                                WHERE LOWER(t.licensePlate) LIKE LOWER(CONCAT('%', :licensePlate, '%'))
+                                AND c.status IN :statuses
+                        """)
         Page<CompanyTruck> findByLicensePlateContainingAndStatusIn(
-                @Param("licensePlate") String licensePlate,
-                @Param("statuses") List<Status> statuses,
-                Pageable pageable);
-
+                        @Param("licensePlate") String licensePlate,
+                        @Param("statuses") List<Status> statuses,
+                        Pageable pageable);
 
         @Query("""
-                SELECT c
-                FROM CompanyTruck c
-                WHERE (:startDate IS NULL OR c.date >= :startDate)
-                AND (:endDate IS NULL OR c.date <= :endDate)
-                AND (
-                        :query IS NULL
-                        OR LOWER(c.truck.licensePlate) LIKE LOWER(CONCAT('%', :query, '%'))
-                        OR LOWER(c.totalDestination) LIKE LOWER(CONCAT('%', :query, '%'))
-                )
-        """)
+                                SELECT c
+                                FROM CompanyTruck c
+                                WHERE (:startDate IS NULL OR c.date >= :startDate)
+                                AND (:endDate IS NULL OR c.date <= :endDate)
+                                AND (
+                                        :query IS NULL
+                                        OR LOWER(c.truck.licensePlate) LIKE LOWER(CONCAT('%', :query, '%'))
+                                        OR LOWER(c.totalDestination) LIKE LOWER(CONCAT('%', :query, '%'))
+                                )
+                        """)
         Page<CompanyTruck> findByFilterQueriesPage(
-                @Param("startDate") LocalDate startDate,
-                @Param("endDate") LocalDate endDate,
-                @Param("query") String query,
-                Pageable pageable
-        );
+                        @Param("startDate") LocalDate startDate,
+                        @Param("endDate") LocalDate endDate,
+                        @Param("query") String query,
+                        Pageable pageable);
 
         @Query("""
-                SELECT c
-                FROM CompanyTruck c
-                WHERE (:startDate IS NULL OR c.date >= :startDate)
-                AND (:endDate IS NULL OR c.date <= :endDate)
-                AND (
-                        :query IS NULL
-                        OR LOWER(c.truck.licensePlate) LIKE LOWER(CONCAT('%', :query, '%'))
-                        OR LOWER(c.totalDestination) LIKE LOWER(CONCAT('%', :query, '%'))
-                )
-                AND (:status IS NULL OR c.status = :status)
-        """)
+                                SELECT c
+                                FROM CompanyTruck c
+                                WHERE (:startDate IS NULL OR c.date >= :startDate)
+                                AND (:endDate IS NULL OR c.date <= :endDate)
+                                AND (
+                                        :query IS NULL
+                                        OR LOWER(c.truck.licensePlate) LIKE LOWER(CONCAT('%', :query, '%'))
+                                        OR LOWER(c.totalDestination) LIKE LOWER(CONCAT('%', :query, '%'))
+                                )
+                                AND (:status IS NULL OR c.status = :status)
+                        """)
         Page<CompanyTruck> findByFilterQueriesPageAndStatus(
-                @Param("startDate") LocalDate startDate,
-                @Param("endDate") LocalDate endDate,
-                @Param("query") String query,
-                Pageable pageable,
-                @Param("status") Status status
-        );
+                        @Param("startDate") LocalDate startDate,
+                        @Param("endDate") LocalDate endDate,
+                        @Param("query") String query,
+                        Pageable pageable,
+                        @Param("status") Status status);
 
         @Query("""
-                SELECT c
-                FROM CompanyTruck c
-                WHERE (:startDate IS NULL OR c.date >= :startDate)
-                AND (:endDate IS NULL OR c.date <= :endDate)
-                AND (
-                        :query IS NULL
-                        OR LOWER(c.truck.licensePlate) LIKE LOWER(CONCAT('%', :query, '%'))
-                        OR LOWER(c.totalDestination) LIKE LOWER(CONCAT('%', :query, '%'))
-                )
-        """)
+                                SELECT c
+                                FROM CompanyTruck c
+                                WHERE (:startDate IS NULL OR c.date >= :startDate)
+                                AND (:endDate IS NULL OR c.date <= :endDate)
+                                AND (
+                                        :query IS NULL
+                                        OR LOWER(c.truck.licensePlate) LIKE LOWER(CONCAT('%', :query, '%'))
+                                        OR LOWER(c.totalDestination) LIKE LOWER(CONCAT('%', :query, '%'))
+                                )
+                        """)
         List<CompanyTruck> findByFilterQueriesList(
-                @Param("startDate") LocalDate startDate,
-                @Param("endDate") LocalDate endDate,
-                @Param("query") String query,
-                Pageable pageable
-        );
+                        @Param("startDate") LocalDate startDate,
+                        @Param("endDate") LocalDate endDate,
+                        @Param("query") String query,
+                        Pageable pageable);
 
         @Query("""
-                SELECT c
-                FROM CompanyTruck c
-                WHERE (:startDate IS NULL OR c.date >= :startDate)
-                AND (:endDate IS NULL OR c.date <= :endDate)
-                AND (
-                        :query IS NULL
-                        OR LOWER(c.truck.licensePlate) LIKE LOWER(CONCAT('%', :query, '%'))
-                        OR LOWER(c.totalDestination) LIKE LOWER(CONCAT('%', :query, '%'))
-                )
-        """)
+                                SELECT c
+                                FROM CompanyTruck c
+                                WHERE (:startDate IS NULL OR c.date >= :startDate)
+                                AND (:endDate IS NULL OR c.date <= :endDate)
+                                AND (
+                                        :query IS NULL
+                                        OR LOWER(c.truck.licensePlate) LIKE LOWER(CONCAT('%', :query, '%'))
+                                        OR LOWER(c.totalDestination) LIKE LOWER(CONCAT('%', :query, '%'))
+                                )
+                        """)
         List<CompanyTruck> findByFilterQueriesListAndSort(
-                @Param("startDate") LocalDate startDate,
-                @Param("endDate") LocalDate endDate,
-                @Param("query") String query,
-                Sort sort
-        );
+                        @Param("startDate") LocalDate startDate,
+                        @Param("endDate") LocalDate endDate,
+                        @Param("query") String query,
+                        Sort sort);
 
         @Query("""
-                SELECT c
-                FROM CompanyTruck c
-                WHERE (:startDate IS NULL OR c.date >= :startDate)
-                AND (:endDate IS NULL OR c.date <= :endDate)
-                AND (
-                        :query IS NULL
-                        OR LOWER(c.truck.licensePlate) LIKE LOWER(CONCAT('%', :query, '%'))
-                        OR LOWER(c.totalDestination) LIKE LOWER(CONCAT('%', :query, '%'))
-                )
-                AND (:status IS NULL OR c.status = :status)
-        """)
+                                SELECT c
+                                FROM CompanyTruck c
+                                WHERE (:startDate IS NULL OR c.date >= :startDate)
+                                AND (:endDate IS NULL OR c.date <= :endDate)
+                                AND (
+                                        :query IS NULL
+                                        OR LOWER(c.truck.licensePlate) LIKE LOWER(CONCAT('%', :query, '%'))
+                                        OR LOWER(c.totalDestination) LIKE LOWER(CONCAT('%', :query, '%'))
+                                )
+                                AND (:status IS NULL OR c.status = :status)
+                        """)
         List<CompanyTruck> findByFilterQueriesListAndSortAndStatus(
-                @Param("startDate") LocalDate startDate,
-                @Param("endDate") LocalDate endDate,
-                @Param("query") String query,
-                Sort sort,
-                @Param("status") Status status
-        );
-
-
+                        @Param("startDate") LocalDate startDate,
+                        @Param("endDate") LocalDate endDate,
+                        @Param("query") String query,
+                        Sort sort,
+                        @Param("status") Status status);
 
 }

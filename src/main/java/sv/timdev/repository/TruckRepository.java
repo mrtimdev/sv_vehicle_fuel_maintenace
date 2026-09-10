@@ -7,6 +7,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
@@ -21,6 +23,10 @@ public interface TruckRepository extends JpaRepository<Truck, Long> {
   
     Optional<Truck> findByLicensePlate(String licensePlate);
     boolean existsByLicensePlate(String licensePlate);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Truck t WHERE t.id IN :ids ORDER BY t.id")
+    List<Truck> lockForFuelLoanCalculation(@Param("ids") List<Long> ids);
 
 
     List<Truck> findByLicensePlateContainingIgnoreCase(String licensePlate);

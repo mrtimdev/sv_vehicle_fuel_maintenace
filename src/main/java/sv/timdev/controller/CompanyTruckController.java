@@ -1,5 +1,7 @@
 package sv.timdev.controller;
 
+import sv.timdev.enums.ReviseStatus;
+
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -58,6 +60,7 @@ import sv.timdev.service.DestinationSettingService;
 import sv.timdev.service.NotificationService;
 import sv.timdev.service.TruckService;
 import sv.timdev.service.TruckMaintenanceStatusService;
+import sv.timdev.service.FuelLoanService;
 
 @Controller
 @AllArgsConstructor
@@ -74,6 +77,7 @@ public class CompanyTruckController {
 
     private CompanySmallTruckService smallTruckService;
     private TruckMaintenanceStatusService truckMaintenanceStatusService;
+    private FuelLoanService fuelLoanService;
 
     // @GetMapping
     // public Object index(Model model,
@@ -238,6 +242,7 @@ public class CompanyTruckController {
         int paginationStart = Math.max(0, Math.min(page - 2, Math.max(0, totalPages - 5)));
         model.addAttribute("paginationStart", paginationStart);
         model.addAttribute("paginationEnd", Math.min(totalPages - 1, paginationStart + 4));
+        model.addAttribute("fuelLoanBalances", fuelLoanService.companyTruckBalances(trucks));
         model.addAttribute("truckStatuses", truckMaintenanceStatusService.getStatuses(
                 trucks.stream().map(data -> data.getTruck().getLicensePlate()).toList()));
 
@@ -267,8 +272,12 @@ public class CompanyTruckController {
 
     // --- Edit Form ---
     @GetMapping("/edit/{id}")
-    public String editForm(@PathVariable Long id, Model model) {
+    public String editForm(@PathVariable Long id, Model model, RedirectAttributes redirectAttributes) {
         CompanyTruck companyTruck = service.getTruckById(id);
+        if (companyTruck.getReviseStatus() == ReviseStatus.REVISED) {
+            redirectAttributes.addFlashAttribute("error", "Revised records cannot be edited or deleted");
+            return "redirect:/company-trucks";
+        }
         CompanyTruckRequestDTO dto = service.convertToDto(companyTruck);
 
         model.addAttribute("truckDto", dto);
@@ -285,6 +294,10 @@ public class CompanyTruckController {
     public String saveTruck(@ModelAttribute("truckDto") CompanyTruckRequestDTO dto,
             RedirectAttributes redirectAttributes, @AuthenticationPrincipal CustomUserDetails userDetails,
             Model model) {
+        if (dto.getId() != null && service.getTruckById(dto.getId()).getReviseStatus() == ReviseStatus.REVISED) {
+            redirectAttributes.addFlashAttribute("error", "Revised records cannot be edited or deleted");
+            return "redirect:/company-trucks";
+        }
         User user = userDetails.getUser();
         Truck truck = truckService.findById(dto.getTruckId()).orElse(null);
         if (truck == null) {
@@ -352,7 +365,12 @@ public class CompanyTruckController {
                 return "redirect:/company-trucks?licensePlate=" + companyTruck.getTruck().getLicensePlate();
             } else {
                 CompanyTruck companyTruck = truckOpt.get();
+                if (companyTruck.getReviseStatus() == ReviseStatus.REVISED) {
+                    redirectAttributes.addFlashAttribute("error", "Revised records cannot be edited or deleted");
+                    return "redirect:/company-trucks";
+                }
                 DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM dd, yyyy");
+                service.validateDelete(id);
                 String dateString = companyTruck.getDate().format(formatter);
 
                 if (Status.DEDUCTED.equals(companyTruck.getStatus())) {

@@ -11,15 +11,14 @@ $(function () {
             delay: 300,
             data: function (params) {
                 return {
-                    q: params.term,
+                    q: params.term || '',
+                    page: params.page || 1,
                     limit: 10,
                     destinationId: $('#destinationId').val() ?? null
                 };
             },
             processResults: function (data) {
-                return {
-                    results: data
-                };
+                return data;
             }
         }
     });

@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:insert="~{layouts/main :: head}"></th:block>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css">
+    <style>
+        #fuel-loan-entry .select2-container {
+            width: 100% !important;
+        }
+
+        #fuel-loan-entry .select2-selection--single {
+            height: 42px;
+            border-color: #d1d5db;
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        #fuel-loan-entry .select2-selection__rendered {
+            line-height: 40px;
+            color: #111827;
+        }
+
+        #fuel-loan-entry .select2-selection__arrow {
+            height: 40px;
+        }
+
+        #fuel-loan-entry .select2-dropdown,
+        #fuel-loan-entry .select2-search__field {
+            background: #fff;
+            color: #111827;
+            border-color: #d1d5db;
+        }
+
+        .dark #fuel-loan-entry .select2-selection--single,
+        .dark #fuel-loan-entry .select2-dropdown,
+        .dark #fuel-loan-entry .select2-search__field {
+            background: #111827;
+            border-color: #4b5563;
+            color: #f3f4f6;
+        }
+
+        .dark #fuel-loan-entry .select2-selection__rendered {
+            color: #f3f4f6;
+        }
+
+        .dark #fuel-loan-entry .select2-results__option[aria-selected=true] {
+            background: #374151;
+        }
+
+        #fuel-loan-entry .select2-results__option--highlighted[aria-selected] {
+            background: #2563eb;
+            color: #fff;
+        }
+
+        .dark .fuel-loan-calendar,
+        .dark .fuel-loan-calendar .flatpickr-months .flatpickr-month,
+        .dark .fuel-loan-calendar .flatpickr-current-month .flatpickr-monthDropdown-months,
+        .dark .fuel-loan-calendar .flatpickr-weekdays,
+        .dark .fuel-loan-calendar span.flatpickr-weekday {
+            background: #1f2937;
+            color: #e5e7eb;
+        }
+
+        .dark .fuel-loan-calendar .flatpickr-day {
+            color: #e5e7eb;
+        }
+
+        .dark .fuel-loan-calendar .flatpickr-day.prevMonthDay,
+        .dark .fuel-loan-calendar .flatpickr-day.nextMonthDay {
+            color: #6b7280;
+        }
+
+        .dark .fuel-loan-calendar .flatpickr-day:hover {
+            background: #374151;
+            border-color: #374151;
+        }
+
+        .dark .fuel-loan-calendar .flatpickr-day.selected {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #fff;
+        }
+
+        .dark .fuel-loan-calendar .flatpickr-prev-month svg,
+        .dark .fuel-loan-calendar .flatpickr-next-month svg {
+            fill: #e5e7eb;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow b {
+            top: 35% !important;
+        }
+
+        #fuel-loan-usage-modal {
+            width: min(1100px, calc(100vw - 2rem));
+            max-height: 90vh;
+            margin: auto;
+            padding: 0;
+        }
+
+        #fuel-loan-usage-modal::backdrop { background: rgba(15, 23, 42, 0.65); }
+        #fuel-loan-usage-modal [hidden] { display: none !important; }
+        [data-loan-delete]:disabled { cursor: not-allowed; opacity: 0.45; }
+    </style>
+</head>
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Fuel Loans')}">
+    <th:block th:fragment="content">
+        <div class="mx-auto text-gray-800 dark:text-gray-100 sm:px-6 lg:px-8">
+            <div class="mb-6">
+                <h1 class="text-2xl font-bold"><i class="fas fa-gas-pump mr-2 text-blue-600 dark:text-blue-400"></i>Fuel
+                    Loans</h1>
+                <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">Record fuel loans by date and license plate.
+                    Pending and partial loans are calculated automatically when loans are added, edited, deleted,
+                    or imported, and when company truck records are saved, edited, or imported.
+                    Oil is applied from unused pending company truck records, oldest ID first. Records with saved
+                    loan usage are skipped even if oil remains. Editing a pending company truck recalculates its
+                    loan deduction. Partial loans continue from their remaining balance;
+                    completed loans are excluded.
+                </p>
+            </div>
+            <div th:if="${success}" th:text="${success}" role="status"
+                class="mb-4 rounded-xl border border-green-300 bg-green-50 p-4 text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-200">
+            </div>
+            <div th:if="${error}" th:text="${error}" role="alert"
+                class="mb-4 rounded-xl border border-red-300 bg-red-50 p-4 text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
+            </div>
+            <div class="mb-6 grid grid-cols-2 gap-5 lg:grid-cols-2">
+                <section id="fuel-loan-entry"
+                    class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                    <h2 class="mb-4 text-lg font-semibold"
+                        th:text="${editingId != null ? 'Edit fuel loan' : 'Add fuel loan'}">Add fuel loan</h2>
+                    <form
+                        th:action="${editingId != null} ? @{/fuel-loans/edit/{id}(id=${editingId})} : @{/fuel-loans/add}"
+                        th:object="${fuelLoan}" method="post" class="space-y-4">
+                        <div><label for="date" class="mb-1 block text-sm font-medium">Date</label>
+                            <input id="date" type="text" th:field="*{date}" required
+                                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                            <p th:if="${#fields.hasErrors('date')}" th:errors="*{date}"
+                                class="mt-1 text-sm text-red-600 dark:text-red-300"></p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4 sm:grid-cols-2">
+                            <div class="min-w-0"><label for="licensePlate"
+                                    class="mb-1 block text-sm font-medium">License Plate</label>
+                                <select id="licensePlate" th:field="*{truckId}" required
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                                    <option value=""></option>
+                                    <option th:if="${selectedTruck != null}" th:value="${selectedTruck.id}"
+                                        th:text="${selectedTruck.text}"></option>
+                                </select>
+                                <p th:if="${#fields.hasErrors('truckId')}" th:errors="*{truckId}"
+                                    class="mt-1 text-sm text-red-600 dark:text-red-300"></p>
+                            </div>
+                            <div><label for="quantity" class="mb-1 block text-sm font-medium">Quantity</label>
+                                <input id="quantity" type="number" th:field="*{quantity}" required min="0.01"
+                                    max="9999999999.99" step="0.01" placeholder="0.00"
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                                <p th:if="${#fields.hasErrors('quantity')}" th:errors="*{quantity}"
+                                    class="mt-1 text-sm text-red-600 dark:text-red-300"></p>
+                            </div>
+                        </div>
+                        <a th:if="${editingId != null}" th:href="@{/fuel-loans}"
+                            class="mr-3 inline-block text-gray-600 dark:text-gray-300">Cancel</a>
+                        <button type="submit"
+                            class="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700 dark:hover:bg-blue-500"><i
+                                class="fas fa-save mr-2"></i><span
+                                th:text="${editingId != null ? 'Save changes' : 'Add fuel loan'}">Add fuel
+                                loan</span></button>
+                    </form>
+                </section>
+                <section
+                    class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                    <h2 class="mb-3 text-lg font-semibold">Import Excel</h2>
+                    <p class="mb-2 text-sm text-gray-600 dark:text-gray-300">Use the first worksheet with headers
+                        <strong>Date</strong>, <strong>License Plate</strong>, and <strong>Quantity</strong>. Dates can
+                        be Excel dates or YYYY-MM-DD text. Each license plate must match an existing truck. Quantity
+                        must be positive, with up to 2 decimal places.
+                    </p>
+                    <p class="mb-4 text-sm text-gray-600 dark:text-gray-300">Up to 10,000 rows, .xlsx or .xls, maximum 5
+                        MB. If a row is invalid, no records are imported.</p>
+                    <a th:href="@{/fuel-loans/template}"
+                        class="mb-4 inline-block text-sm font-semibold text-blue-700 underline dark:text-blue-300"><i
+                            class="fas fa-download mr-1"></i>Download Excel template</a>
+                    <form th:action="@{/fuel-loans/import}" method="post" enctype="multipart/form-data"
+                        class="space-y-4">
+                        <label for="file" class="block text-sm font-medium">Excel file</label>
+                        <input id="file" name="file" type="file" accept=".xlsx,.xls" required
+                            class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200">
+                        <button type="submit"
+                            class="rounded-lg bg-green-700 px-4 py-2 font-semibold text-white hover:bg-green-800 dark:hover:bg-green-600"><i
+                                class="fas fa-file-import mr-2"></i>Import records</button>
+                    </form>
+                </section>
+            </div>
+            <section
+                class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <div class="flex flex-wrap items-center justify-between gap-3 p-4">
+                    <h2 class="text-lg font-semibold">Fuel loan records <span
+                            class="text-sm text-gray-500 dark:text-gray-400"
+                            th:text="'(' + ${items.totalElements} + ')'"></span></h2>
+                    <form method="get" th:action="@{/fuel-loans}" class="flex gap-2">
+                        <input name="q" type="search" th:value="${query}" aria-label="Search license plate"
+                            placeholder="Search license plate"
+                            class="min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                        <button class="rounded-lg bg-blue-600 px-3 py-2 text-white hover:bg-blue-700"
+                            type="submit">Search</button>
+                    </form>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse text-sm">
+                        <thead class="bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200">
+                            <tr>
+                                <th class="border border-gray-300 p-3 dark:border-gray-600 text-center">No</th>
+                                <th class="border border-gray-300 p-3 dark:border-gray-600 text-center">Date</th>
+                                <th class="border border-gray-300 p-3 dark:border-gray-600 text-center">License Plate
+                                </th>
+                                <th class="border border-gray-300 p-3 dark:border-gray-600 text-center">Quantity</th>
+                                <th class="border border-gray-300 p-3 dark:border-gray-600 text-center">Balance</th>
+                                <th class="border border-gray-300 p-3 dark:border-gray-600 text-center">Status</th>
+                                <th class="border border-gray-300 p-3 dark:border-gray-600 text-center">Source</th>
+                                <th class="border border-gray-300 p-3 dark:border-gray-600 text-center">Created By</th>
+                                <th class="border border-gray-300 p-3 dark:border-gray-600 text-center">Created At</th>
+                                <th class="border border-gray-300 p-3 dark:border-gray-600 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="item, row : ${items.content}" class="hover:bg-gray-50 dark:hover:bg-gray-700">
+                                <td class="border border-gray-300 p-3 text-center dark:border-gray-600"
+                                    th:text="${items.number * items.size + row.count}"></td>
+                                <td class="border border-gray-300 p-3 text-center dark:border-gray-600"
+                                    th:text="${#temporals.format(item.date, 'dd MMM yyyy')}"></td>
+                                <td class="border border-gray-300 p-3 font-semibold dark:border-gray-600 text-center"
+                                    th:text="${item.truck.licensePlate}"></td>
+                                <td class="border border-gray-300 p-3 text-right dark:border-gray-600"
+                                    th:text="${item.quantity != null ? #numbers.formatDecimal(item.quantity, 1, 2) : '—'}">
+                                </td>
+                                <td class="border border-gray-300 p-3 text-right dark:border-gray-600"
+                                    th:text="${item.balance != null ? #numbers.formatDecimal(item.balance, 1, 2) : '—'}">
+                                </td>
+                                <td class="border border-gray-300 p-3 text-center dark:border-gray-600">
+                                    <span class="rounded px-2 py-1 text-xs font-semibold"
+                                        th:classappend="${item.status.name() == 'COMPLETED' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : (item.status.name() == 'PARTIAL' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200')}"
+                                        th:text="${item.status}"></span>
+                                </td>
+                                <td class="border border-gray-300 p-3 text-center dark:border-gray-600"><span
+                                        class="rounded bg-blue-100 px-2 py-1 text-xs text-blue-800 dark:bg-blue-900 dark:text-blue-200"
+                                        th:text="${item.source}"></span></td>
+                                <td class="border border-gray-300 p-3 text-center dark:border-gray-600"
+                                    th:text="${item.createdBy}">
+                                </td>
+                                <td class="border border-gray-300 p-3 text-center dark:border-gray-600"
+                                    th:text="${#temporals.format(item.createdAt, 'dd MMM yyyy hh:mm a')}"></td>
+                                <td class="border border-gray-300 p-3 text-center dark:border-gray-600">
+                                    <div class="flex justify-center items-center gap-2">
+                                        <button type="button" aria-haspopup="dialog" aria-controls="fuel-loan-usage-modal"
+                                            title="View loan usage" th:attr="data-loan-usage-url=@{/fuel-loans/usage/{id}(id=${item.id})}"
+                                            class="rounded-lg bg-blue-600 px-3 py-2 text-white hover:bg-blue-700">
+                                            <i class="fas fa-eye mr-1" aria-hidden="true"></i>Usage
+                                        </button>
+                                        <form th:action="@{/fuel-loans/calculate/{id}(id=${item.id})}" method="post">
+                                            <button type="submit"
+                                                class="rounded-lg bg-green-700 px-3 py-2 text-white hover:bg-green-800">Calculate balance</button>
+                                        </form>
+                                        <a th:href="@{/fuel-loans/edit/{id}(id=${item.id})}"
+                                            class="rounded-lg bg-blue-600 px-3 py-2 text-white hover:bg-blue-700"><i
+                                                class="fas fa-edit mr-1"></i>Edit</a>
+                                        <form th:action="@{/fuel-loans/delete/{id}(id=${item.id})}" method="post"
+                                            onsubmit="return confirm('Delete this fuel loan? This action cannot be undone.');">
+                                            <button type="submit" data-loan-delete
+                                                th:disabled="${deleteBlockedLoanIds.contains(item.id)}"
+                                                th:title="${deleteBlockedLoanIds.contains(item.id) ? 'Cannot delete: a linked company truck is DEDUCTED.' : 'Delete fuel loan'}"
+                                                class="rounded-lg bg-red-700 px-3 py-2 text-white hover:bg-red-800"><i
+                                                    class="fas fa-trash mr-1"></i>Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${items.empty}">
+                                <td colspan="10" class="p-8 text-center text-gray-500 dark:text-gray-400">No fuel loans
+                                    found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="flex items-center justify-between p-4" th:if="${items.totalPages > 1}">
+                    <a th:if="${items.hasPrevious()}" th:href="@{/fuel-loans(page=${items.number - 1},q=${query})}"
+                        class="rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600">Previous</a>
+                    <span th:text="${'Page ' + (items.number + 1) + ' of ' + items.totalPages}"></span>
+                    <a th:if="${items.hasNext()}" th:href="@{/fuel-loans(page=${items.number + 1},q=${query})}"
+                        class="rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-600">Next</a>
+                </div>
+            </section>
+            <dialog id="fuel-loan-usage-modal" aria-labelledby="fuel-loan-usage-title"
+                class="rounded-xl border border-gray-200 bg-white text-gray-800 shadow-xl dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100">
+                <div class="flex items-center justify-between gap-4 border-b border-gray-200 p-5 dark:border-gray-700">
+                    <div>
+                        <h2 id="fuel-loan-usage-title" class="text-lg font-semibold">Fuel loan usage</h2>
+                        <p id="fuel-loan-usage-subtitle" class="mt-1 text-sm text-gray-500 dark:text-gray-400"></p>
+                    </div>
+                    <form method="dialog">
+                        <button autofocus type="submit" aria-label="Close loan usage"
+                            class="rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">
+                            <i class="fas fa-times" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                </div>
+                <div class="p-5">
+                    <p id="fuel-loan-usage-loading" role="status" class="py-6 text-center">Loading usage…</p>
+                    <p id="fuel-loan-usage-error" role="alert" hidden class="py-4 text-red-700 dark:text-red-300"></p>
+                    <div id="fuel-loan-usage-content" hidden>
+                        <dl class="mb-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                            <div><dt class="text-sm text-gray-500 dark:text-gray-400">Loan quantity</dt><dd id="fuel-loan-usage-quantity" class="mt-1 font-semibold"></dd></div>
+                            <div><dt class="text-sm text-gray-500 dark:text-gray-400">Total used</dt><dd id="fuel-loan-usage-total" class="mt-1 font-semibold"></dd></div>
+                            <div><dt class="text-sm text-gray-500 dark:text-gray-400">Balance</dt><dd id="fuel-loan-usage-balance" class="mt-1 font-semibold"></dd></div>
+                            <div><dt class="text-sm text-gray-500 dark:text-gray-400">Loan status</dt><dd id="fuel-loan-usage-status" class="mt-1 font-semibold"></dd></div>
+                        </dl>
+                        <p id="fuel-loan-usage-delete-blocked" hidden role="status"
+                            class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-900 dark:text-red-200">
+                            <i class="fas fa-lock mr-1" aria-hidden="true"></i> This loan cannot be deleted because a linked company truck is DEDUCTED.
+                        </p>
+                        <p id="fuel-loan-usage-empty" hidden class="py-6 text-center text-gray-500 dark:text-gray-400">No usage recorded for this loan.</p>
+                        <div id="fuel-loan-usage-table" class="overflow-x-auto">
+                            <table class="w-full border-collapse text-sm">
+                                <thead class="bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200">
+                                    <tr>
+                                        <th scope="col" class="p-3 text-left">Record</th>
+                                        <th scope="col" class="p-3 text-left">Date</th>
+                                        <th scope="col" class="p-3 text-left">License plate</th>
+                                        <th scope="col" class="p-3 text-left">Destination</th>
+                                        <th scope="col" class="p-3 text-left">Truck status</th>
+                                        <th scope="col" class="p-3 text-right">Used (L)</th>
+                                        <th scope="col" class="p-3 text-left">Recorded by</th>
+                                        <th scope="col" class="p-3 text-left">Recorded at</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="fuel-loan-usage-rows"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </dialog>
+            <script th:src="@{/js/fuel-loan-usage.js}" defer></script>
+        </div>
+    </th:block>
+</th:block>
+
+</html>
+
+<th:block th:fragment="~{layouts/main :: body-scripts}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+    <script>
+        $(function () {
+            flatpickr('#date', {
+                dateFormat: 'Y-m-d',
+                altInput: true,
+                altFormat: 'M d, Y',
+                allowInput: true,
+                disableMobile: true,
+                onReady: function (dates, value, instance) { instance.calendarContainer.classList.add('fuel-loan-calendar'); }
+            });
+            $('#licensePlate').select2({
+                placeholder: 'Search license plate',
+                allowClear: true,
+                width: '100%',
+                dropdownParent: $('#fuel-loan-entry'),
+                ajax: {
+                    url: '/fuel-loans/trucks',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function (params) { return { q: params.term || '', page: params.page || 1 }; },
+                    processResults: function (data) { return data; }
+                }
+            });
+        });
+    </script>
+</th:block>

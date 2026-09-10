@@ -30,6 +30,9 @@ import jakarta.persistence.Transient;
 import sv.timdev.dto.Measurement;
 import sv.timdev.dto.RequestStatus;
 import sv.timdev.dto.Status;
+import sv.timdev.enums.DuplicateStatus;
+import sv.timdev.enums.HasRevise;
+import sv.timdev.enums.ReviseStatus;
 import sv.timdev.listener.AuditListener;
 
 @Entity
@@ -47,12 +50,12 @@ public class CompanyTruck {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "truck_id", nullable = false)
     @JsonBackReference
-    private Truck truck; 
+    private Truck truck;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "destination_id", nullable = true)
     @JsonBackReference
-    private Destination destination; 
+    private Destination destination;
 
     @Column(name = "total_destination")
     private String totalDestination;
@@ -106,17 +109,23 @@ public class CompanyTruck {
     @JoinColumn(name = "created_by")
     private User createdBy;
 
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "updated_by")
-    private User updatedBy; 
-
+    private User updatedBy;
 
     // -----------------------
     // New fields for status
     // -----------------------
     @Enumerated(EnumType.STRING)
-    private Status status = Status.PENDING;  // default to PENDING
+    private Status status = Status.PENDING; // default to PENDING
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "revise_status", nullable = false)
+    private ReviseStatus reviseStatus = ReviseStatus.PENDING;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "duplicate_status", nullable = false)
+    private DuplicateStatus duplicateStatus = DuplicateStatus.NONE;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "deducted_by")
@@ -142,7 +151,8 @@ public class CompanyTruck {
     private LocalDateTime updatedAt;
 
     // Constructors
-    public CompanyTruck() {}
+    public CompanyTruck() {
+    }
 
     @PrePersist
     public void onCreate() {
@@ -169,6 +179,7 @@ public class CompanyTruck {
     public void setDate(LocalDate date) {
         this.date = date;
     }
+
     public String getTotalDestination() {
         return totalDestination;
     }
@@ -257,7 +268,6 @@ public class CompanyTruck {
         this.updatedBy = updatedBy;
     }
 
-
     @Transient
     public String getTotalKmFormat() {
         if (totalKm != null)
@@ -294,6 +304,22 @@ public class CompanyTruck {
 
     public void setStatus(Status status) {
         this.status = status;
+    }
+
+    public ReviseStatus getReviseStatus() {
+        return reviseStatus;
+    }
+
+    public void setReviseStatus(ReviseStatus reviseStatus) {
+        this.reviseStatus = reviseStatus;
+    }
+
+    public DuplicateStatus getDuplicateStatus() {
+        return duplicateStatus;
+    }
+
+    public void setDuplicateStatus(DuplicateStatus duplicateStatus) {
+        this.duplicateStatus = duplicateStatus;
     }
 
     public User getDeductedBy() {
@@ -400,14 +426,14 @@ public class CompanyTruck {
         this.requestedBy = requestedBy;
     }
 
-
     @Transient
     public String getLitreQuantityFormat() {
-        return String.format("%,.0f L", litreQuantity); 
+        return String.format("%,.0f L", litreQuantity);
     }
+
     @Transient
     public String getTotalOilsChangeFormat() {
-        return String.format("%,.0f L", totalOilsChange); 
+        return String.format("%,.0f L", totalOilsChange);
     }
 
     public Destination getDestination() {

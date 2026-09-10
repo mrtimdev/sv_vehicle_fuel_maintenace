@@ -1,0 +1,78 @@
+package sv.timdev.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import sv.timdev.dto.CompanyTruckRequestDTO;
+import sv.timdev.entity.CompanyTruck;
+import sv.timdev.entity.Truck;
+import sv.timdev.entity.User;
+import sv.timdev.repository.CompanyTruckRepository;
+import sv.timdev.repository.TruckRepository;
+import sv.timdev.repository.UserRepository;
+
+@ExtendWith(MockitoExtension.class)
+class CompanyTruckLoanCalculationTest {
+    @Mock CompanyTruckRepository repository;
+    @Mock TruckRepository trucks;
+    @Mock UserRepository users;
+    @Mock FuelLoanService loans;
+    @InjectMocks CompanyTruckService service;
+
+    @Test void saveCalculatesLoansAfterSavingTheCompanyTruck() {
+        prepareTruckAndUser(1L);
+        when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
+        CompanyTruck saved = service.createTruck(request(1L));
+        assertEquals(50.0, saved.getTotalOilsChange());
+        var order = inOrder(trucks, repository, loans);
+        order.verify(trucks).lockForFuelLoanCalculation(List.of(1L));
+        order.verify(repository).save(saved);
+        order.verify(loans).calculateForTruck(1L, "editor");
+    }
+
+    @Test void editSynchronizesSavedUsageWithThePreviousTruckWhenTheRecordMoves() {
+        prepareTruckAndUser(2L);
+        CompanyTruck existing = new CompanyTruck(); existing.setId(7L); existing.setTruck(truck(1L));
+        when(repository.findById(7L)).thenReturn(Optional.of(existing));
+        when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
+        service.updateTruck(7L, request(2L));
+        var order = inOrder(trucks, repository, loans);
+        order.verify(trucks).lockForFuelLoanCalculation(List.of(1L, 2L));
+        order.verify(repository).save(existing);
+        order.verify(loans).synchronizeCompanyTruckLoans(existing, 1L, "editor");
+    }
+
+    @Test void failedSaveDoesNotCalculateLoans() {
+        prepareTruckAndUser(1L);
+        when(repository.save(any())).thenThrow(new IllegalStateException("Save failed"));
+        assertThrows(IllegalStateException.class, () -> service.createTruck(request(1L)));
+        verifyNoInteractions(loans);
+    }
+
+    private void prepareTruckAndUser(Long truckId) {
+        when(trucks.findById(truckId)).thenReturn(Optional.of(truck(truckId)));
+        User user = new User(); user.setId(99L); user.setUsername("editor");
+        when(users.findById(99L)).thenReturn(Optional.of(user));
+    }
+
+    private Truck truck(Long id) {
+        Truck truck = new Truck(); truck.setId(id); truck.setLicensePlate("TEST-" + id); return truck;
+    }
+
+    private CompanyTruckRequestDTO request(Long truckId) {
+        CompanyTruckRequestDTO dto = new CompanyTruckRequestDTO();
+        dto.setTruckId(truckId); dto.setDate(LocalDate.of(2026, 9, 10)); dto.setTotalOilsChange(50.0);
+        dto.setCreatedBy(99L); dto.setUpdatedBy(99L);
+        return dto;
+    }
+}

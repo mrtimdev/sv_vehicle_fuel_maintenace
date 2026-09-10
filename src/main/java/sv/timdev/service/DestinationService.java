@@ -1116,8 +1116,8 @@ public class DestinationService {
             query, startDate, endDate, statuses, pageable);
     }
 
-    public List<Destination> searchPending(String query, Long destinationId) {
-        return repository.searchPending(Status.PENDING, query, destinationId);
+    public Page<Destination> searchPending(String query, Long destinationId, Pageable pageable) {
+        return repository.searchPending(Status.PENDING, query == null ? "" : query.trim(), destinationId, pageable);
     }
 
     public List<DestinationSetting> searchSettingsByCodeAndName(String query) {

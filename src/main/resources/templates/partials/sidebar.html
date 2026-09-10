@@ -68,6 +68,22 @@
                         </a>
                     </li>
                     <li>
+                        <a href="/fuel-loans"
+                            th:classappend="${requestURI.startsWith('/fuel-loans')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-gas-pump"></i>
+                            <span>Fuel Loans</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/truck-revisions"
+                            th:classappend="${requestURI.startsWith('/truck-revisions')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-code-branch"></i>
+                            <span>Truck Revisions</span>
+                        </a>
+                    </li>
+                    <li>
                         <a href="/sub-trucks"
                             th:classappend="${
                                     #strings.startsWith(requestURI, '/sub-trucks') 
@@ -89,6 +105,25 @@
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-random"></i>
                             <span th:text="#{fuel_requests}">Fuel Requests</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <ul sec:authorize="hasRole('MANAGER') and !hasRole('ADMIN')">
+                    <li>
+                        <a href="/fuel-loans"
+                            th:classappend="${requestURI.startsWith('/fuel-loans')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-gas-pump"></i>
+                            <span>Fuel Loans</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/truck-revisions"
+                            th:classappend="${requestURI.startsWith('/truck-revisions')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-code-branch"></i>
+                            <span>Truck Revisions</span>
                         </a>
                     </li>
                 </ul>
