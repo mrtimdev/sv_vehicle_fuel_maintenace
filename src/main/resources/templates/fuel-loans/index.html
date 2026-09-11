@@ -98,9 +98,18 @@
             padding: 0;
         }
 
-        #fuel-loan-usage-modal::backdrop { background: rgba(15, 23, 42, 0.65); }
-        #fuel-loan-usage-modal [hidden] { display: none !important; }
-        [data-loan-delete]:disabled { cursor: not-allowed; opacity: 0.45; }
+        #fuel-loan-usage-modal::backdrop {
+            background: rgba(15, 23, 42, 0.65);
+        }
+
+        #fuel-loan-usage-modal [hidden] {
+            display: none !important;
+        }
+
+        [data-loan-delete]:disabled {
+            cursor: not-allowed;
+            opacity: 0.45;
+        }
     </style>
 </head>
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Fuel Loans')}">
@@ -109,14 +118,6 @@
             <div class="mb-6">
                 <h1 class="text-2xl font-bold"><i class="fas fa-gas-pump mr-2 text-blue-600 dark:text-blue-400"></i>Fuel
                     Loans</h1>
-                <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">Record fuel loans by date and license plate.
-                    Pending and partial loans are calculated automatically when loans are added, edited, deleted,
-                    or imported, and when company truck records are saved, edited, or imported.
-                    Oil is applied from unused pending company truck records, oldest ID first. Records with saved
-                    loan usage are skipped even if oil remains. Editing a pending company truck recalculates its
-                    loan deduction. Partial loans continue from their remaining balance;
-                    completed loans are excluded.
-                </p>
             </div>
             <div th:if="${success}" th:text="${success}" role="status"
                 class="mb-4 rounded-xl border border-green-300 bg-green-50 p-4 text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-200">
@@ -251,14 +252,16 @@
                                     th:text="${#temporals.format(item.createdAt, 'dd MMM yyyy hh:mm a')}"></td>
                                 <td class="border border-gray-300 p-3 text-center dark:border-gray-600">
                                     <div class="flex justify-center items-center gap-2">
-                                        <button type="button" aria-haspopup="dialog" aria-controls="fuel-loan-usage-modal"
-                                            title="View loan usage" th:attr="data-loan-usage-url=@{/fuel-loans/usage/{id}(id=${item.id})}"
+                                        <button type="button" aria-haspopup="dialog"
+                                            aria-controls="fuel-loan-usage-modal" title="View loan usage"
+                                            th:attr="data-loan-usage-url=@{/fuel-loans/usage/{id}(id=${item.id})}"
                                             class="rounded-lg bg-blue-600 px-3 py-2 text-white hover:bg-blue-700">
                                             <i class="fas fa-eye mr-1" aria-hidden="true"></i>Usage
                                         </button>
                                         <form th:action="@{/fuel-loans/calculate/{id}(id=${item.id})}" method="post">
                                             <button type="submit"
-                                                class="rounded-lg bg-green-700 px-3 py-2 text-white hover:bg-green-800">Calculate balance</button>
+                                                class="rounded-lg bg-green-700 px-3 py-2 text-white hover:bg-green-800">Calculate
+                                                balance</button>
                                         </form>
                                         <a th:href="@{/fuel-loans/edit/{id}(id=${item.id})}"
                                             class="rounded-lg bg-blue-600 px-3 py-2 text-white hover:bg-blue-700"><i
@@ -308,16 +311,30 @@
                     <p id="fuel-loan-usage-error" role="alert" hidden class="py-4 text-red-700 dark:text-red-300"></p>
                     <div id="fuel-loan-usage-content" hidden>
                         <dl class="mb-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                            <div><dt class="text-sm text-gray-500 dark:text-gray-400">Loan quantity</dt><dd id="fuel-loan-usage-quantity" class="mt-1 font-semibold"></dd></div>
-                            <div><dt class="text-sm text-gray-500 dark:text-gray-400">Total used</dt><dd id="fuel-loan-usage-total" class="mt-1 font-semibold"></dd></div>
-                            <div><dt class="text-sm text-gray-500 dark:text-gray-400">Balance</dt><dd id="fuel-loan-usage-balance" class="mt-1 font-semibold"></dd></div>
-                            <div><dt class="text-sm text-gray-500 dark:text-gray-400">Loan status</dt><dd id="fuel-loan-usage-status" class="mt-1 font-semibold"></dd></div>
+                            <div>
+                                <dt class="text-sm text-gray-500 dark:text-gray-400">Loan quantity</dt>
+                                <dd id="fuel-loan-usage-quantity" class="mt-1 font-semibold"></dd>
+                            </div>
+                            <div>
+                                <dt class="text-sm text-gray-500 dark:text-gray-400">Total used</dt>
+                                <dd id="fuel-loan-usage-total" class="mt-1 font-semibold"></dd>
+                            </div>
+                            <div>
+                                <dt class="text-sm text-gray-500 dark:text-gray-400">Balance</dt>
+                                <dd id="fuel-loan-usage-balance" class="mt-1 font-semibold"></dd>
+                            </div>
+                            <div>
+                                <dt class="text-sm text-gray-500 dark:text-gray-400">Loan status</dt>
+                                <dd id="fuel-loan-usage-status" class="mt-1 font-semibold"></dd>
+                            </div>
                         </dl>
                         <p id="fuel-loan-usage-delete-blocked" hidden role="status"
                             class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-900 dark:text-red-200">
-                            <i class="fas fa-lock mr-1" aria-hidden="true"></i> This loan cannot be deleted because a linked company truck is DEDUCTED.
+                            <i class="fas fa-lock mr-1" aria-hidden="true"></i> This loan cannot be deleted because a
+                            linked company truck is DEDUCTED.
                         </p>
-                        <p id="fuel-loan-usage-empty" hidden class="py-6 text-center text-gray-500 dark:text-gray-400">No usage recorded for this loan.</p>
+                        <p id="fuel-loan-usage-empty" hidden class="py-6 text-center text-gray-500 dark:text-gray-400">
+                            No usage recorded for this loan.</p>
                         <div id="fuel-loan-usage-table" class="overflow-x-auto">
                             <table class="w-full border-collapse text-sm">
                                 <thead class="bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200">

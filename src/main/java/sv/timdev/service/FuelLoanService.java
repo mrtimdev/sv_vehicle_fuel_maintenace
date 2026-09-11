@@ -294,18 +294,19 @@ public class FuelLoanService {
         List<Long> truckIds = java.util.stream.Stream.of(previousTruckId, record.getTruck().getId())
                 .distinct().sorted().toList();
         truckRepository.lockForFuelLoanCalculation(truckIds);
-        // An explicit edit invalidates this pending record's deduction. Other used
-        // records, including deducted records, remain reserved by their loans.
+        // Check linked loan statuses before clearing usage. A completed linked
+        // loan protects every deduction on this record from edit recalculation.
         if (record.getStatus() == Status.PENDING) {
             List<FuelLoanUsage> usages = usageRepository.findByCompanyTruck_IdOrderByFuelLoan_IdAsc(record.getId());
-            if (!usages.isEmpty()) {
+            boolean hasCompletedLoan = usages.stream()
+                    .anyMatch(usage -> usage.getFuelLoan().getStatus() == FuelLoanStatus.COMPLETED);
+            if (!usages.isEmpty() && !hasCompletedLoan) {
                 Map<Long, FuelLoan> affectedLoans = new java.util.LinkedHashMap<>();
                 usages.forEach(usage -> affectedLoans.put(usage.getFuelLoan().getId(), usage.getFuelLoan()));
                 deleteUsage(usages);
                 for (FuelLoan loan : affectedLoans.values()) {
                     BigDecimal retainedUsage = usageRepository.findByFuelLoan_Id(loan.getId()).stream()
                             .map(FuelLoanUsage::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
-                    // Reopen completed loans before the shared non-completed-loan query.
                     updateBalance(loan, loan.getQuantity().subtract(retainedUsage).max(BigDecimal.ZERO), username,
                             "Fuel loan usage released for edited company truck record #" + record.getId());
                 }
@@ -316,27 +317,43 @@ public class FuelLoanService {
 
     private void calculateTruckBalances(Long truckId, String username) {
         List<CompanyTruck> records = companyTruckRepository.findByTruck_IdAndStatusOrderByIdAsc(truckId, Status.PENDING);
+        // Snapshot eligibility before allocating. An eligible record may cover
+        // multiple loans in this calculation, but completed usage blocks later runs.
+        Set<Long> completedRecordIds = records.isEmpty() ? Set.of()
+                : Set.copyOf(usageRepository.findCompanyTruckIdsByLoanStatus(
+                        records.stream().map(CompanyTruck::getId).toList(), FuelLoanStatus.COMPLETED));
         List<FuelLoan> loans = repository.findByTruck_IdAndStatusNotOrderByIdAsc(truckId, FuelLoanStatus.COMPLETED);
         Map<Long, BigDecimal> usedByRecord = usedQuantities(records);
         int recordIndex = 0;
-        // A company truck record can be assigned to only one loan while usage
-        // exists, even when some oil remains for the truck after that deduction.
+        // Keep using the current record for later loans until its available oil
+        // is exhausted. Include persisted usage so repeated calculations are safe.
         for (FuelLoan loan : loans) {
             if (loan.getStatus() == FuelLoanStatus.COMPLETED) continue;
             BigDecimal quantity = loan.getQuantity();
             if (quantity == null || quantity.signum() <= 0) continue;
             BigDecimal remaining = loan.getBalance();
             while (remaining.signum() > 0 && recordIndex < records.size()) {
-                CompanyTruck record = records.get(recordIndex++);
-                if (usedByRecord.containsKey(record.getId())) continue;
+                CompanyTruck record = records.get(recordIndex);
+                if (completedRecordIds.contains(record.getId())) {
+                    recordIndex++;
+                    continue;
+                }
                 Double oils = record.getTotalOilsChange();
-                if (oils == null || !Double.isFinite(oils) || oils <= 0) continue;
-                BigDecimal availableOil = BigDecimal.valueOf(oils).setScale(2, RoundingMode.HALF_UP);
-                if (availableOil.signum() == 0) continue;
+                if (oils == null || !Double.isFinite(oils) || oils <= 0) {
+                    recordIndex++;
+                    continue;
+                }
+                BigDecimal availableOil = BigDecimal.valueOf(oils).setScale(2, RoundingMode.HALF_UP)
+                        .subtract(usedByRecord.getOrDefault(record.getId(), BigDecimal.ZERO));
+                if (availableOil.signum() <= 0) {
+                    recordIndex++;
+                    continue;
+                }
                 BigDecimal used = availableOil.min(remaining);
                 usageRepository.save(new FuelLoanUsage(loan, record, used, username));
-                usedByRecord.put(record.getId(), used);
+                usedByRecord.merge(record.getId(), used, BigDecimal::add);
                 remaining = remaining.subtract(used);
+                if (used.compareTo(availableOil) == 0) recordIndex++;
             }
             updateBalance(loan, remaining, username, "Fuel loan balance calculated from pending company truck records");
         }
