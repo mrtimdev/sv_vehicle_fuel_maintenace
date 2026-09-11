@@ -59,6 +59,7 @@ import sv.timdev.service.DestinationSettingService;
 import sv.timdev.service.NotificationService;
 import sv.timdev.service.TruckService;
 import sv.timdev.service.TruckMaintenanceStatusService;
+import sv.timdev.util.CompanyTruckImportTemplate;
 
 @Controller
 @AllArgsConstructor
@@ -344,6 +345,13 @@ public class CompanySmallTruckController {
     @GetMapping("/import")
     public String showImportForm() {
         return "company-small-trucks/import";
+    }
+
+    @GetMapping("/import/template")
+    public void downloadImportTemplate(HttpServletResponse response) throws IOException {
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setHeader("Content-Disposition", "attachment; filename=company_small_trucks_import_template.xlsx");
+        CompanyTruckImportTemplate.writeSmallTrucks(response.getOutputStream());
     }
 
     @PostMapping("/import")
