@@ -1,11 +1,11 @@
 package sv.timdev.controller;
 
-import java.security.Permission;
-import java.util.HashSet;
 import java.util.List;
+import java.util.Arrays;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -23,12 +23,13 @@ import sv.timdev.dto.CustomUserDetails;
 import sv.timdev.entity.User;
 import sv.timdev.enums.ApprovalLevel;
 import sv.timdev.enums.RoleType;
+import sv.timdev.enums.MenuPermission;
 import sv.timdev.service.PermissionService;
 import sv.timdev.service.UserService;
 
 @Controller
 @RequestMapping("/admin/users")
-// @PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasRole('ADMIN')")
 public class UserController {
     
     @Autowired
@@ -38,6 +39,12 @@ public class UserController {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @ModelAttribute("menuPermissionNames")
+    @PreAuthorize("isAuthenticated()")
+    public List<String> menuPermissionNames() {
+        return Arrays.stream(MenuPermission.values()).map(Enum::name).toList();
+    }
     
     @GetMapping
     public String listUsers(Model model) {
@@ -57,9 +64,10 @@ public class UserController {
     }
     
     @PostMapping("/create")
-    public String createUser(@Valid @ModelAttribute("user") User user, 
-        @RequestParam(required = false) List<Long> permissionIds,
-                           BindingResult result, Model model) {
+    public String createUser(@Valid @ModelAttribute("user") User user, BindingResult result,
+                           @RequestParam(required = false) List<Long> permissionIds, Model model) {
+        user.setId(null);
+        user.setPermissions(permissionService.findByIds(permissionIds));
         if (result.hasErrors()) {
             model.addAttribute("roleTypes", RoleType.values());
             model.addAttribute("permissions", permissionService.findAll());
@@ -80,17 +88,12 @@ public class UserController {
             return "admin/users/form";
         }
 
-        if (permissionIds != null) {
-            user.setPermissions(permissionService.findByIds(permissionIds));
-        } else {
-            user.setPermissions(new HashSet<>());
-        }
-        
         userService.saveUser(user);
         return "redirect:/admin/users?success=created";
     }
 
     @GetMapping("/profile")
+    @PreAuthorize("isAuthenticated()")
     public String showProfileForm(@AuthenticationPrincipal CustomUserDetails userDetails, Model model) {
         User user = userDetails.getUser();
         
@@ -110,6 +113,7 @@ public class UserController {
     }
 
     @PostMapping("/profile/{id}")
+    @PreAuthorize("isAuthenticated()")
     public String updateUserProfile(@PathVariable Long id, 
                            @Valid @ModelAttribute("user") User userDetails,
                            BindingResult result, @AuthenticationPrincipal CustomUserDetails currentUser, Model model) {
@@ -152,9 +156,10 @@ public class UserController {
     
     @PostMapping("/edit/{id}")
     public String updateUser(@PathVariable Long id, 
-                           @Valid @ModelAttribute("user") User userDetails,
-                        @RequestParam(required = false) List<Long> permissionIds,
-                           BindingResult result, Model model) {
+                           @Valid @ModelAttribute("user") User userDetails, BindingResult result,
+                           @RequestParam(required = false) List<Long> permissionIds, Model model) {
+        userDetails.setId(id);
+        userDetails.setPermissions(permissionService.findByIds(permissionIds));
         if (result.hasErrors()) {
             model.addAttribute("roleTypes", RoleType.values());
             model.addAttribute("permissions", permissionService.findAll());
@@ -198,13 +203,7 @@ public class UserController {
             existingUser.setPassword(passwordEncoder.encode(userDetails.getPassword()));
         }
 
-        // ⭐ NEW: Update permissions
-        if (permissionIds != null && !permissionIds.isEmpty()) {
-            existingUser.setPermissions(permissionService.findByIds(permissionIds));
-        } else {
-            // If user unselects everything
-            existingUser.setPermissions(new HashSet<>());
-        }
+        existingUser.setPermissions(userDetails.getPermissions());
         
         userService.updateUser(existingUser);
         return "redirect:/admin/users?success=updated";

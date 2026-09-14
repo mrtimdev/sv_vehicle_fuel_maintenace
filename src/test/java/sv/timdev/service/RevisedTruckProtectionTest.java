@@ -21,6 +21,8 @@ class RevisedTruckProtectionTest {
     @Mock CompanyTruckRepository bigRepository;
     @Mock CompanySmallTruckRepository smallRepository;
     @Mock sv.timdev.repository.FuelLoanUsageRepository fuelLoanUsageRepository;
+    @Mock TemporaryCompanyTruckMatchingService temporaryMatchingService;
+    @Mock TemporaryCompanySmallTruckMatchingService temporarySmallMatchingService;
     @InjectMocks CompanyTruckService bigService;
     @InjectMocks CompanySmallTruckService smallService;
 

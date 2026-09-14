@@ -37,3 +37,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Uploaded report attachments
+/uploads/

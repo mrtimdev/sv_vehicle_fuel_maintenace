@@ -1,0 +1,80 @@
+package sv.timdev.controller;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import java.lang.reflect.InvocationTargetException;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.context.annotation.*;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.RequestMapping;
+import sv.timdev.repository.DestinationSettingRepository;
+import sv.timdev.service.*;
+
+class TruckMenuPermissionSecurityTest {
+    @Configuration @EnableMethodSecurity
+    static class Config {
+        @Bean TruckRevisionController revisions() { return new TruckRevisionController(mock(TruckRevisionService.class)); }
+        @Bean TemporaryCompanyTruckController big() {
+            return new TemporaryCompanyTruckController(mock(TemporaryCompanyTruckService.class), mock(TruckService.class), mock(DestinationSettingRepository.class));
+        }
+        @Bean TemporaryCompanySmallTruckController small() {
+            return new TemporaryCompanySmallTruckController(mock(TemporaryCompanySmallTruckService.class), mock(TruckService.class));
+        }
+    }
+    private AnnotationConfigApplicationContext context;
+    @BeforeEach void setup() { context = new AnnotationConfigApplicationContext(Config.class); }
+    @AfterEach void cleanup() { SecurityContextHolder.clearContext(); context.close(); }
+
+    @ParameterizedTest @ValueSource(strings = {"ROLE_USER", "ROLE_MANAGER"})
+    void blocksEveryModuleEndpointWhenPermissionIsAbsent(String role) {
+        authenticate(role, "COMPANY_TRUCK_VIEW");
+        for (Class<?> type : List.of(TruckRevisionController.class, TemporaryCompanyTruckController.class, TemporaryCompanySmallTruckController.class)) {
+            Object controller = context.getBean(type);
+            for (var method : type.getDeclaredMethods()) {
+                if (!AnnotatedElementUtils.hasAnnotation(method, RequestMapping.class)) continue;
+                Object[] args = Arrays.stream(method.getParameterTypes()).map(param -> param == int.class ? 0 : null).toArray();
+                var exception = assertThrows(InvocationTargetException.class, () -> method.invoke(controller, args), method.getName());
+                assertInstanceOf(AccessDeniedException.class, exception.getCause(), method.getName());
+            }
+        }
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"ROLE_USER", "ROLE_MANAGER"})
+    void eachPermissionOpensOnlyItsOwnModule(String role) {
+        var revisions = context.getBean(TruckRevisionController.class);
+        var big = context.getBean(TemporaryCompanyTruckController.class);
+        var small = context.getBean(TemporaryCompanySmallTruckController.class);
+        authenticate(role, "TRUCK_REVISION_ACCESS");
+        assertEquals("truck-revisions/index", revisions.index());
+        assertThrows(AccessDeniedException.class, big::importForm); assertThrows(AccessDeniedException.class, small::importForm);
+        authenticate(role, "TEMPORARY_COMPANY_TRUCK_ACCESS");
+        assertEquals("temporary/company-trucks/import", big.importForm());
+        assertThrows(AccessDeniedException.class, revisions::index); assertThrows(AccessDeniedException.class, small::importForm);
+        authenticate(role, "TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS");
+        assertEquals("temporary/company-small-trucks/import", small.importForm());
+        assertThrows(AccessDeniedException.class, revisions::index); assertThrows(AccessDeniedException.class, big::importForm);
+    }
+
+    @org.junit.jupiter.api.Test
+    void administratorsRetainAccessWithoutExplicitPermissions() {
+        authenticate("ROLE_ADMIN");
+        assertEquals("truck-revisions/index", context.getBean(TruckRevisionController.class).index());
+        assertEquals("temporary/company-trucks/import", context.getBean(TemporaryCompanyTruckController.class).importForm());
+        assertEquals("temporary/company-small-trucks/import", context.getBean(TemporaryCompanySmallTruckController.class).importForm());
+    }
+
+    private void authenticate(String... authorities) {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("tester", null,
+                Arrays.stream(authorities).map(SimpleGrantedAuthority::new).toList()));
+    }
+}

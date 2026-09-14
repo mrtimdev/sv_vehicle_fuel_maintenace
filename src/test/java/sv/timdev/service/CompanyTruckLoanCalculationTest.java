@@ -27,6 +27,7 @@ class CompanyTruckLoanCalculationTest {
     @Mock TruckRepository trucks;
     @Mock UserRepository users;
     @Mock FuelLoanService loans;
+    @Mock TemporaryCompanyTruckMatchingService temporaryMatching;
     @InjectMocks CompanyTruckService service;
 
     @Test void saveCalculatesLoansAfterSavingTheCompanyTruck() {
@@ -34,6 +35,7 @@ class CompanyTruckLoanCalculationTest {
         when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
         CompanyTruck saved = service.createTruck(request(1L));
         assertEquals(50.0, saved.getTotalOilsChange());
+        verify(temporaryMatching).synchronize(saved);
         var order = inOrder(trucks, repository, loans);
         order.verify(trucks).lockForFuelLoanCalculation(List.of(1L));
         order.verify(repository).save(saved);
@@ -46,6 +48,7 @@ class CompanyTruckLoanCalculationTest {
         when(repository.findById(7L)).thenReturn(Optional.of(existing));
         when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
         service.updateTruck(7L, request(2L));
+        verify(temporaryMatching).synchronize(existing);
         var order = inOrder(trucks, repository, loans);
         order.verify(trucks).lockForFuelLoanCalculation(List.of(1L, 2L));
         order.verify(repository).save(existing);
@@ -57,6 +60,7 @@ class CompanyTruckLoanCalculationTest {
         when(repository.save(any())).thenThrow(new IllegalStateException("Save failed"));
         assertThrows(IllegalStateException.class, () -> service.createTruck(request(1L)));
         verifyNoInteractions(loans);
+        verifyNoInteractions(temporaryMatching);
     }
 
     private void prepareTruckAndUser(Long truckId) {

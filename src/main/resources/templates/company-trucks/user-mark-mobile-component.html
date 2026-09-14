@@ -2,7 +2,8 @@
     <div class="space-y-4 px-2">
 
         <div th:each="data, iterStat : ${trucks}"
-            th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}"
+            th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}"
+            th:classappend="${fuelBalance.depleted ? 'fuel-loan-danger' : ''}"
             class="mobile-view-row bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-md p-4 transform transition duration-200 hover:scale-105">
 
             <!-- Card Header -->
@@ -198,21 +199,33 @@
 
             </div>
 
-            <!-- Total Oils -->
-            <div class="mb-4 p-3 bg-blue-50 dark:bg-blue-900 rounded-lg text-center">
-                <p class="text-gray-500 dark:text-gray-300 text-sm mb-1" th:text="#{total_fuel_fill_for_truck}">Total
-                    Fuel for Truck</p>
-                <p class="text-lg font-bold text-blue-600 dark:text-blue-400"
-                    th:text="${data.getTotalOilsChangeFormat()}"></p>
+            <!-- Loan and remaining fuel stay visible when the details are collapsed. -->
+            <div class="grid grid-cols-2 gap-3 mb-4 text-center">
+                <div class="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                    <p class="text-gray-500 dark:text-gray-300 text-sm mb-1">ប្រេងខ្ចី (Loan)</p>
+                    <p class="text-lg font-bold text-gray-800 dark:text-gray-100"
+                        th:text="${fuelBalance.loanQuantityFormat}"></p>
+                </div>
+                <div class="p-3 bg-blue-50 dark:bg-blue-900 rounded-lg">
+                    <p class="text-gray-500 dark:text-gray-300 text-sm mb-1" th:text="#{total_fuel_fill_for_truck}">Total
+                        Fuel for Truck</p>
+                    <p class="text-lg font-bold text-blue-600 dark:text-blue-400"
+                        th:text="${fuelBalance.remainingQuantityFormat}"></p>
+                </div>
             </div>
 
             <!-- Action Buttons -->
             <div class="flex gap-2">
-                <a th:if="${data.status.name == 'PENDING'}"
+                <a th:if="${data.status.name == 'PENDING' and !fuelBalance.depleted}"
                     th:href="@{/company-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, backUrl=${requestPathWithParams})}"
                     class="flex-1 px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-lg hover:from-blue-600 hover:to-blue-700 text-center transition">
                     <i class="fa fa-check-double mr-2"></i> Mark Deducted
                 </a>
+                <button th:if="${data.status.name == 'PENDING' and fuelBalance.depleted}"
+                    type="button" disabled aria-disabled="true" title="No fuel balance remaining"
+                    class="flex-1 px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg text-center cursor-not-allowed opacity-50">
+                    <i class="fa fa-check-double mr-2" aria-hidden="true"></i> Mark Deducted
+                </button>
             </div>
         </div>
 

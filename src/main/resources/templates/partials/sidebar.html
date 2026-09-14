@@ -76,14 +76,6 @@
                         </a>
                     </li>
                     <li>
-                        <a href="/truck-revisions"
-                            th:classappend="${requestURI.startsWith('/truck-revisions')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
-                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
-                            <i class="menu-icon fas fa-code-branch"></i>
-                            <span>Truck Revisions</span>
-                        </a>
-                    </li>
-                    <li>
                         <a href="/sub-trucks"
                             th:classappend="${
                                     #strings.startsWith(requestURI, '/sub-trucks') 
@@ -118,6 +110,9 @@
                             <span>Fuel Loans</span>
                         </a>
                     </li>
+                </ul>
+
+                <ul sec:authorize="hasRole('ADMIN') or hasAuthority('TRUCK_REVISION_ACCESS')">
                     <li>
                         <a href="/truck-revisions"
                             th:classappend="${requestURI.startsWith('/truck-revisions')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
@@ -214,6 +209,29 @@
                 </ul>
 
 
+            </div>
+
+            <!-- Group: Temporary -->
+            <div class="mb-4" sec:authorize="hasRole('ADMIN') or hasAnyAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS', 'TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS')">
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Temporary</h3>
+                <ul>
+                    <li sec:authorize="hasRole('ADMIN') or hasAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS')">
+                        <a href="/temporary/company-trucks"
+                            th:classappend="${requestURI.startsWith('/temporary/company-trucks')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-truck"></i>
+                            <span th:text="#{company_trucks}">Company Trucks</span>
+                        </a>
+                    </li>
+                    <li sec:authorize="hasRole('ADMIN') or hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS')">
+                        <a href="/temporary/company-small-trucks"
+                            th:classappend="${requestURI.startsWith('/temporary/company-small-trucks')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-sign-out"></i>
+                            <span th:text="#{company_small_trucks}">Company Small Trucks</span>
+                        </a>
+                    </li>
+                </ul>
             </div>
 
             <!-- Fuel Group -->
@@ -398,10 +416,10 @@
 
 
             <!-- Group: Users & Drivers -->
-            <div class="mb-4" sec:authorize="!hasRole('USER')">
+            <div class="mb-4" sec:authorize="hasRole('ADMIN')">
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1" th:text="#{users}">Users</h3>
                 <ul>
-                    <li sec:authorize="!hasRole('USER')">
+                    <li sec:authorize="hasRole('ADMIN')">
                         <a href="/admin/users"
                             th:classappend="${requestURI.startsWith('/admin/users')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">

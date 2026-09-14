@@ -1,31 +1,11 @@
 package sv.timdev.service;
 
-import java.io.IOException;
-import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.Date;
-import java.util.Iterator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
-import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.CellType;
-import org.apache.poi.ss.usermodel.CellValue;
-import org.apache.poi.ss.usermodel.DataFormatter;
-import org.apache.poi.ss.usermodel.DateUtil;
-import org.apache.poi.ss.usermodel.FormulaEvaluator;
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.ss.usermodel.WorkbookFactory;
-import org.hibernate.annotations.Array;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -35,22 +15,18 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import sv.timdev.dto.CompanySmallTruckRequestDTO;
-import sv.timdev.dto.Measurement;
 import sv.timdev.dto.Status;
 import sv.timdev.entity.CompanySmallTruck;
-import sv.timdev.entity.Destination;
-import sv.timdev.entity.DestinationSetting;
 import sv.timdev.entity.Truck;
 import sv.timdev.entity.User;
-import sv.timdev.enums.ApprovalStatus;
 import sv.timdev.enums.DuplicateStatus;
-import sv.timdev.enums.HasRevise;
 import sv.timdev.enums.ReviseStatus;
 import sv.timdev.repository.CompanySmallTruckRepository;
 import sv.timdev.repository.DestinationRepository;
 import sv.timdev.repository.DestinationSettingRepository;
 import sv.timdev.repository.TruckRepository;
 import sv.timdev.repository.UserRepository;
+import sv.timdev.util.CompanySmallTruckExcelReader;
 
 @Service
 public class CompanySmallTruckService {
@@ -67,6 +43,9 @@ public class CompanySmallTruckService {
 
     @Autowired
     private DestinationSettingRepository destinationSettingRepository;
+
+    @Autowired
+    private TemporaryCompanySmallTruckMatchingService temporaryMatchingService;
 
     public List<CompanySmallTruck> getAllTrucks() {
         return repository.findAll();
@@ -95,14 +74,18 @@ public class CompanySmallTruckService {
         }).orElse(null);
     }
 
+    @Transactional
     public CompanySmallTruck createTruck(CompanySmallTruckRequestDTO dto) {
         CompanySmallTruck truck = convertToEntity(dto);
         truck.setCreatedAt(LocalDateTime.now());
         truck.setOtherOils(dto.getOtherOils());
         truck.setTotalOilsChange(dto.getTotalOilsChange());
-        return repository.save(truck);
+        CompanySmallTruck saved = repository.save(truck);
+        temporaryMatchingService.synchronize(saved);
+        return saved;
     }
 
+    @Transactional
     public CompanySmallTruck updateTruck(Long id, CompanySmallTruckRequestDTO dto) {
         CompanySmallTruck existing = getTruckById(id);
         requireNotRevised(existing);
@@ -119,7 +102,9 @@ public class CompanySmallTruckService {
         existing.setTotalOilsChange(dto.getTotalOilsChange());
         existing.setUpdatedAt(LocalDateTime.now());
         existing.setUpdatedBy(userUpdate != null ? userUpdate : null);
-        return repository.save(existing);
+        CompanySmallTruck saved = repository.save(existing);
+        temporaryMatchingService.synchronize(saved);
+        return saved;
     }
 
     public CompanySmallTruck convertToEntity(CompanySmallTruckRequestDTO dto) {
@@ -165,8 +150,10 @@ public class CompanySmallTruckService {
         return dto;
     }
 
+    @Transactional
     public void deleteTruck(Long id) {
         requireNotRevised(getTruckById(id));
+        temporaryMatchingService.release(id);
         repository.deleteById(id);
     }
 
@@ -276,358 +263,31 @@ public class CompanySmallTruckService {
         return repository.findById(id);
     }
 
+    @Transactional
     public void deleteById(Long id) {
         requireNotRevised(getTruckById(id));
+        temporaryMatchingService.release(id);
         repository.deleteById(id);
     }
 
-    private String getCellValue(Cell cell, FormulaEvaluator evaluator) {
-        if (cell == null)
-            return "";
-
-        CellType cellType = cell.getCellType();
-
-        if (cellType == CellType.FORMULA) {
-            CellValue evaluatedValue = evaluator.evaluate(cell);
-            if (evaluatedValue == null)
-                return "";
-
-            return switch (evaluatedValue.getCellType()) {
-                case STRING -> evaluatedValue.getStringValue().trim();
-                case NUMERIC -> new DataFormatter().formatRawCellContents(
-                        evaluatedValue.getNumberValue(),
-                        cell.getCellStyle().getDataFormat(),
-                        cell.getCellStyle().getDataFormatString());
-                case BOOLEAN -> String.valueOf(evaluatedValue.getBooleanValue());
-                case ERROR -> "";
-                default -> "";
-            }; // or return "#ERROR"
-        }
-
-        // Non-formula cells
-        DataFormatter formatter = new DataFormatter();
-        return formatter.formatCellValue(cell).trim();
-    }
-
     public List<CompanySmallTruckRequestDTO> readExcel(MultipartFile file) {
-        List<CompanySmallTruckRequestDTO> dataList = new ArrayList<>();
-
-        try (Workbook workbook = WorkbookFactory.create(file.getInputStream())) {
-            Sheet sheet = workbook.getSheetAt(0);
-            for (int rowNum = 3; rowNum <= sheet.getLastRowNum(); rowNum++) {
-                Row row = sheet.getRow(rowNum);
-                if (row == null)
-                    continue;
-
-                CompanySmallTruckRequestDTO dto = new CompanySmallTruckRequestDTO();
-
-                try {
-                    for (int colNum = 0; colNum <= 7; colNum++) {
-                        Cell cell = row.getCell(colNum, Row.MissingCellPolicy.CREATE_NULL_AS_BLANK);
-                        setCellValueToDTO(dto, colNum, cell);
-                    }
-                    if (isValidDTO(dto)) {
-                        dataList.add(dto);
-                    }
-
-                } catch (Exception e) {
-                    throw new RuntimeException("Error processing row " + (rowNum + 1) + ": " + e.getMessage());
+        List<CompanySmallTruckRequestDTO> data = new ArrayList<>();
+        try {
+            for (var row : CompanySmallTruckExcelReader.read(file)) {
+                if (row.error() != null) {
+                    throw new RuntimeException("Error processing row " + row.number() + ": " + row.error());
+                }
+                var dto = row.dto();
+                // Preserve the original import's required-column handling.
+                if (dto.getDate() != null && dto.getLicensePlate() != null
+                        && dto.getTotalOilsChange() != null && dto.getTotalDestination() != null) {
+                    data.add(dto);
                 }
             }
-
-        } catch (Exception e) {
-            throw new RuntimeException("Error reading Excel file: " + e.getMessage());
+        } catch (Exception ex) {
+            throw new RuntimeException("Error reading Excel file: " + ex.getMessage(), ex);
         }
-
-        return dataList;
-    }
-
-    private String getFormulaEvaluatedValue(Cell cell, FormulaEvaluator evaluator) {
-        if (cell == null) {
-            return "";
-        }
-
-        try {
-            // Check if cell contains a formula
-            if (cell.getCellType() == CellType.FORMULA) {
-                try {
-                    // Evaluate the formula to get its value
-                    CellValue cellValue = evaluator.evaluate(cell);
-
-                    if (cellValue != null) {
-                        switch (cellValue.getCellType()) {
-                            case NUMERIC -> {
-                                // Check if it's a date
-                                if (DateUtil.isCellDateFormatted(cell)) {
-                                    // Format date properly
-                                    Date date = cell.getDateCellValue();
-                                    SimpleDateFormat sdf = new SimpleDateFormat("dd-MMM-yyyy");
-                                    return sdf.format(date);
-                                } else {
-                                    // Return numeric value
-                                    double numValue = cellValue.getNumberValue();
-                                    // Remove trailing .0 if it's an integer
-                                    if (numValue == Math.floor(numValue)) {
-                                        return String.valueOf((int) numValue);
-                                    }
-                                    return String.valueOf(numValue);
-                                }
-                            }
-                            case STRING -> {
-                                return cellValue.getStringValue().trim();
-                            }
-                            case BOOLEAN -> {
-                                return String.valueOf(cellValue.getBooleanValue());
-                            }
-                            case ERROR -> {
-                                // Formula resulted in an error (like #VALUE!, #N/A)
-                                return getCachedFormulaValue(cell);
-                            }
-                            default -> {
-                                return getCachedFormulaValue(cell);
-                            }
-                        }
-                    } else {
-                        // Evaluation failed, try to get cached value
-                        return getCachedFormulaValue(cell);
-                    }
-                } catch (Exception e) {
-                    // If formula evaluation fails, try cached value
-                    return getCachedFormulaValue(cell);
-                }
-            } else {
-                // Regular cell (not a formula)
-                return getRegularCellValue(cell, evaluator);
-            }
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
-    private String getCachedFormulaValue(Cell cell) {
-        try {
-            DataFormatter formatter = new DataFormatter();
-
-            switch (cell.getCachedFormulaResultType()) {
-                case NUMERIC -> {
-                    if (DateUtil.isCellDateFormatted(cell)) {
-                        return formatter.formatCellValue(cell);
-                    }
-                    double num = cell.getNumericCellValue();
-                    if (num == Math.floor(num)) {
-                        return String.valueOf((int) num);
-                    }
-                    return String.valueOf(num);
-                }
-                case STRING -> {
-                    String str = cell.getStringCellValue();
-                    return str != null ? str.trim() : "";
-                }
-                case BOOLEAN -> {
-                    return String.valueOf(cell.getBooleanCellValue());
-                }
-                case ERROR -> {
-                    return ""; // Return empty for formula errors
-                }
-                default -> {
-                    return "";
-                }
-            }
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
-    /**
-     * Gets value from regular (non-formula) cells
-     */
-    private String getRegularCellValue(Cell cell, FormulaEvaluator evaluator) {
-        try {
-            DataFormatter formatter = new DataFormatter();
-            String value = formatter.formatCellValue(cell, evaluator).trim();
-
-            // Handle numeric formatting
-            if (cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
-                // Already handled by DataFormatter
-            }
-
-            return value;
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
-    private String getCellValueAsString(Cell cell) {
-        if (cell == null) {
-            return "";
-        }
-
-        try {
-            switch (cell.getCellType()) {
-                case STRING -> {
-                    return cell.getStringCellValue();
-                }
-                case NUMERIC -> {
-                    if (DateUtil.isCellDateFormatted(cell)) {
-                        return cell.getDateCellValue().toString();
-                    } else {
-                        return String.valueOf(cell.getNumericCellValue());
-                    }
-                }
-                case BOOLEAN -> {
-                    return String.valueOf(cell.getBooleanCellValue());
-                }
-                case FORMULA -> {
-                    return cell.getCellFormula();
-                }
-                case BLANK -> {
-                    return "";
-                }
-                case ERROR -> {
-                    return "ERROR";
-                }
-                default -> {
-                    return "";
-                }
-            }
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
-    private void setCellValueToDTO(CompanySmallTruckRequestDTO dto, int columnIndex, Cell cell) {
-        DataFormatter dataFormatter = new DataFormatter();
-        String cellValue = dataFormatter.formatCellValue(cell).trim();
-
-        switch (columnIndex) {
-            case 0 ->
-                dto.setDate(parseDate(cellValue));
-            case 1 ->
-                dto.setLicensePlate(cellValue);
-            case 2 -> {
-                dto.setSizeOfTruck(cellValue);
-            }
-            case 3 ->
-                dto.setTotalDestination(cellValue);
-            case 4 ->
-                dto.setTotalKm(parseKm(cellValue));
-            case 5 ->
-                dto.setMeasurement(cellValue);
-            case 6 ->
-                dto.setLitreQuantity(parseLitre(cellValue));
-            case 7 ->
-                dto.setTotalOilsChange(parseLitre(cellValue));
-        }
-    }
-
-    // Helper methods for parsing
-    private LocalDate parseDate(String dateString) {
-        if (dateString == null || dateString.trim().isEmpty()) {
-            return null;
-        }
-
-        try {
-            DateTimeFormatter javaDateFormatter = DateTimeFormatter.ofPattern("EEE MMM dd HH:mm:ss z yyyy",
-                    Locale.ENGLISH);
-            // Try different date formats including your format "01-Oct-2025"
-            DateTimeFormatter[] formatters = {
-                    DateTimeFormatter.ofPattern("dd-MMM-yyyy", new Locale("en")),
-                    DateTimeFormatter.ofPattern("dd-MMM-yy", new Locale("en")), // 🔥 This fixes "21-Oct-25"
-                    DateTimeFormatter.ofPattern("d-MMM-yy", new Locale("en")), // 🔥 This fixes "4-Sep-25"
-                    DateTimeFormatter.ofPattern("dd-MM-yyyy"),
-                    DateTimeFormatter.ofPattern("yyyy-MM-dd"),
-                    DateTimeFormatter.ofPattern("dd/MM/yy"),
-                    DateTimeFormatter.ofPattern("dd/MM/yyyy"),
-                    DateTimeFormatter.ofPattern("MM/dd/yyyy"),
-                    javaDateFormatter
-            };
-
-            for (DateTimeFormatter formatter : formatters) {
-                try {
-                    if (formatter == javaDateFormatter) {
-                        ZonedDateTime zdt = ZonedDateTime.parse(dateString, formatter);
-                        return zdt.toLocalDate();
-                    }
-                    return LocalDate.parse(dateString, formatter);
-                } catch (DateTimeParseException e) {
-                    // Try next format
-                }
-            }
-
-            throw new RuntimeException("Invalid date format: " + dateString);
-        } catch (RuntimeException e) {
-            throw new RuntimeException("Error parsing date: " + dateString);
-        }
-    }
-
-    private Double parseKm(String kmString) {
-        if (kmString == null || kmString.trim().isEmpty()) {
-            return null;
-        }
-
-        try {
-            String cleaned = cleanNumber(kmString);
-
-            if (cleaned.isEmpty())
-                return null;
-
-            return Double.valueOf(cleaned);
-        } catch (NumberFormatException e) {
-            throw new RuntimeException("Invalid KM format: '" + kmString + "'");
-        }
-    }
-
-    private Double parseLitre(String litreString) {
-        if (litreString == null || litreString.trim().isEmpty()) {
-            return null;
-        }
-
-        try {
-            String cleaned = cleanNumber(litreString);
-
-            if (cleaned.isEmpty())
-                return null;
-            double value = Double.parseDouble(cleaned);
-            return (double) Math.round(value);
-        } catch (NumberFormatException e) {
-            throw new RuntimeException("Invalid litre format: '" + litreString + "'");
-        }
-    }
-
-    private String parseLitreString(String litreString) {
-        if (litreString == null || litreString.trim().isEmpty()) {
-            return null;
-        }
-
-        return litreString.replaceAll("\\s+", " ").trim();
-    }
-
-    private Double parseDouble(String value) {
-        if (value == null || value.trim().isEmpty()) {
-            return null;
-        }
-
-        try {
-            return Double.valueOf(value.trim());
-        } catch (NumberFormatException e) {
-            throw new RuntimeException("Invalid number format: '" + value + "'");
-        }
-    }
-
-    private boolean isValidDTO(CompanySmallTruckRequestDTO dto) {
-        return dto.getDate() != null &&
-                dto.getLicensePlate() != null &&
-                dto.getTotalOilsChange() != null && dto.getTotalDestination() != null;
-    }
-
-    private String cleanNumber(String value) {
-        if (value == null)
-            return null;
-
-        // Keep only digits, minus sign and dot
-        return value
-                .replaceAll("[^0-9.-]", "") // removes km, L, commas, spaces, text
-                .trim();
+        return data;
     }
 
     @Transactional
@@ -675,6 +335,7 @@ public class CompanySmallTruckService {
             companySmallTruck.setDuplicateStatus(DuplicateStatus.DUPLICATED);
         }
         repository.save(companySmallTruck);
+        temporaryMatchingService.synchronize(companySmallTruck);
     }
 
     public boolean isDuplicate(

@@ -42,6 +42,27 @@ public final class CompanyTruckImportTemplate {
         }, new int[] {4, 6, 7});
     }
 
+    public static void writeTemporaryBigTrucks(OutputStream output) throws IOException {
+        write(output, "Temporary Company Trucks", new String[] {
+                "Enter records from row 6. Keep rows 1-5 and all columns in place. Leave column C blank.",
+                "Dates: yyyy-MM-dd. Use existing license plates and a name or code from Destination Settings.",
+                "Measurement: SEVERE, MODERATE, MILD or TRANSFER. Enter numbers without units; fuel quantities are in litres."
+        }, new String[] {
+                "Date", "License Plate", "Unused (leave blank)", "Destination Code / Name", "Total KM", "Average",
+                "Measurement", "Litre Quantity", "Other Oils", "Total Fuel (L)", "Note"
+        }, new int[] {4, 5, 7, 9});
+    }
+
+    public static void writeTemporarySmallTrucks(OutputStream output) throws IOException {
+        write(output, "Temporary Company Small Trucks", new String[] {
+                "Enter records from row 4; keep rows 1-3 and all columns in place. Dates: yyyy-MM-dd. "
+                        + "Use existing license plates. Destinations and measurements accept text. Status starts as PENDING."
+        }, new String[] {
+                "Date", "License Plate", "Truck Size", "Total Destination", "Total KM", "Measurement",
+                "Fuel Quantity", "Total Fuel (L)"
+        }, new int[] {4, 6, 7});
+    }
+
     private static void write(OutputStream output, String title, String[] instructions, String[] headers,
             int[] numericColumns) throws IOException {
         try (Workbook workbook = new XSSFWorkbook()) {

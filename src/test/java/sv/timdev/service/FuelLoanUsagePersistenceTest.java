@@ -44,7 +44,8 @@ class FuelLoanUsagePersistenceTest {
     @org.springframework.context.annotation.Profile("fuel-loan-usage-test")
     @org.springframework.boot.autoconfigure.domain.EntityScan(basePackageClasses = FuelLoan.class)
     @org.springframework.data.jpa.repository.config.EnableJpaRepositories(basePackageClasses = FuelLoanRepository.class)
-    @org.springframework.context.annotation.Import({CompanyTruckService.class, FuelLoanService.class})
+    @org.springframework.context.annotation.Import({CompanyTruckService.class, FuelLoanService.class,
+            TemporaryCompanyTruckMatchingService.class})
     static class PersistenceConfig {
         @org.springframework.context.annotation.Bean
         ObjectMapper objectMapper() { return new ObjectMapper(); }

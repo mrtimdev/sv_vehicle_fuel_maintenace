@@ -5,7 +5,7 @@
 </head>
 <body>
     <th:block th:fragment="desktop-view">
-        <div>
+        <div class="overflow-x-auto">
             <table class="w-full border-collapse border border-gray-300 dark:border-gray-700">
                 <thead>
                     <tr class="bg-gray-200 dark:bg-gray-700 text-left transition-colors duration-300">
@@ -20,12 +20,14 @@
                         
                         <th style="width: 120px;"  class="p-3 text-center text-gray-700 border border-gray-300 dark:border-gray-700 bg-yellow-500" th:text="#{status}">ស្ថានភាពចាក់ប្រេង</th>
                         
+                        <th scope="col" class="do-table-heading">DO Number</th>
+                        <th scope="col" class="do-table-heading">Image</th>
                         <th  style="width: 200px;"  class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">សកម្មភាព</th>
                     </tr>
                 </thead>
 
                 <tbody>
-                    <tr th:each="data, iterStat : ${trucks}" class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300">
+                    <tr th:each="data, iterStat : ${trucks}" class="do-record border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300">
                         <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" 
                                     th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}">1
                                 </td>
@@ -46,6 +48,8 @@
                                 th:text="#{${#strings.capitalize(data.status.name.toLowerCase())}}">
                             </span>
                         </td>
+                        <td class="do-table-cell"><th:block th:replace="~{partials/delivery-order :: number(${data})}"></th:block></td>
+                        <td class="do-table-cell"><th:block th:replace="~{partials/delivery-order :: image(${data}, '/company-small-trucks/user-record/report')}"></th:block></td>
                         <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700">
                             
                             <div class="flex gap-2 items-center justify-center">
@@ -66,6 +70,7 @@
                                     <i class="fa fa-check-double"></i> <span th:text="#{Deducted}"></span>
                                 </a>
                             </div>
+                            <div th:replace="~{partials/delivery-order :: control(${data}, '/company-small-trucks/user-record/report')}"></div>
 
                         </td>
 

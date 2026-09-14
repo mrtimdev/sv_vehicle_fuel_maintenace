@@ -12,8 +12,10 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.FetchType;
@@ -22,6 +24,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -42,6 +45,25 @@ public class CompanySmallTruck {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Embedded
+    private DeliveryOrderDetails deliveryOrder;
+
+    public DeliveryOrderDetails getDeliveryOrder() { return deliveryOrder; }
+    public void setDeliveryOrder(DeliveryOrderDetails deliveryOrder) { this.deliveryOrder = deliveryOrder; }
+
+    @OneToOne(mappedBy = "companySmallTruck", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private TemporaryCompanySmallTruck temporaryCompanySmallTruck;
+
+    public TemporaryCompanySmallTruck getTemporaryCompanySmallTruck() {
+        return temporaryCompanySmallTruck;
+    }
+
+    public void setTemporaryCompanySmallTruck(TemporaryCompanySmallTruck temporaryCompanySmallTruck) {
+        this.temporaryCompanySmallTruck = temporaryCompanySmallTruck;
+    }
+
     @DateTimeFormat(pattern = "MMM dd, yyyy")
     private LocalDate date;
 

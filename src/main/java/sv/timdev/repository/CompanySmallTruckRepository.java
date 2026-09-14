@@ -1,6 +1,8 @@
 package sv.timdev.repository;
 
 import java.time.LocalDate;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,6 +22,10 @@ import sv.timdev.enums.ReviseStatus;
 
 @Repository
 public interface CompanySmallTruckRepository extends JpaRepository<CompanySmallTruck, Long> {
+
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("SELECT c FROM CompanySmallTruck c WHERE c.id = :id")
+        Optional<CompanySmallTruck> findForDeliveryOrderUpdate(@Param("id") Long id);
 
         List<CompanySmallTruck> findByTruck_LicensePlateContaining(String licensePlate, Sort sort);
 

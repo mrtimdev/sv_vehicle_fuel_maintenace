@@ -966,6 +966,7 @@ public class CompanyTruckController {
         model.addAttribute("query", query);
         model.addAttribute("startDate", startDate);
         model.addAttribute("endDate", endDate);
+        model.addAttribute("fuelLoanBalances", fuelLoanService.companyTruckBalances(trucks));
         model.addAttribute("truckStatuses", truckMaintenanceStatusService.getStatuses(
                 trucks.stream().map(data -> data.getTruck().getLicensePlate()).toList()));
         return "company-trucks/trucks_for_users_mark";

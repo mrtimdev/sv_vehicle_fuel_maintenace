@@ -12,6 +12,20 @@
         .api-toggle-section {
             display: none;
         }
+
+        .fuel-loan-danger,
+        .fuel-loan-danger:hover {
+            background-color: #fee2e2 !important;
+        }
+
+        .dark .fuel-loan-danger,
+        .dark .fuel-loan-danger:hover {
+            background-color: #7f1d1d !important;
+        }
+
+        .dark .fuel-loan-danger > td {
+            color: #fee2e2;
+        }
     </style>
 </head>
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Company Big Trucks')}">

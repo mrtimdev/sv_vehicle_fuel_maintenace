@@ -47,6 +47,9 @@ class CompanyTruckImportDuplicateTest {
     @Mock
     private FuelLoanService fuelLoanService;
 
+    @Mock
+    private TemporaryCompanyTruckMatchingService temporaryMatchingService;
+
     @InjectMocks
     private CompanyTruckService service;
 
@@ -78,6 +81,7 @@ class CompanyTruckImportDuplicateTest {
         verify(repository).saveAll(List.of(oldRecord));
         ArgumentCaptor<CompanyTruck> newRecord = ArgumentCaptor.forClass(CompanyTruck.class);
         verify(repository).save(newRecord.capture());
+        verify(temporaryMatchingService).synchronize(newRecord.getValue());
         assertEquals(ReviseStatus.PENDING, newRecord.getValue().getReviseStatus());
         assertEquals(DuplicateStatus.DUPLICATED, newRecord.getValue().getDuplicateStatus());
         assertEquals("DEST-01", newRecord.getValue().getTotalDestination());

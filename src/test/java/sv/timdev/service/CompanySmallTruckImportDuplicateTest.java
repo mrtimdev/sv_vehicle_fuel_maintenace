@@ -37,6 +37,9 @@ class CompanySmallTruckImportDuplicateTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private TemporaryCompanySmallTruckMatchingService temporaryMatchingService;
+
     @InjectMocks
     private CompanySmallTruckService service;
 
