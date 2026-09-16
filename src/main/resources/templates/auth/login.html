@@ -1,244 +1,515 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SV Vehicles Controller | Login</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>SV Vehicles Fuel Maintenance | Login</title>
+
     <!-- Tailwind CSS via CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome for icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
-        
-        body {
-            font-family: 'Poppins', sans-serif;
-            background: linear-gradient(-45deg, #f8fafc, #f1f5f9, #e0f2fe, #dbeafe);
-            background-size: 400% 400%;
-            animation: gradient 15s ease infinite;
-            min-height: 100vh;
-            position: relative;
-        }
-        
-        @keyframes gradient {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
-        
-        .maintenance-icon {
-            transition: all 0.3s ease;
-        }
-        
-        .maintenance-icon:hover {
-            transform: translateY(-5px);
-        }
-        
-        .login-container {
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
-        }
-        
-        .input-focus:focus {
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
-        }
-        
-        .btn-hover {
-            transition: all 0.3s ease;
-        }
-        
-        .btn-hover:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px -5px rgba(59, 130, 246, 0.4);
-        }
-        
-        .illustration-container {
-            background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
-        }
-        
-        .shake {
-            animation: shake 0.5s ease-in-out;
-        }
-        
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
-            20%, 40%, 60%, 80% { transform: translateX(5px); }
-        }
-        
-        .fade-in {
-            animation: fadeIn 0.3s ease-in;
-        }
-        
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(-10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        
-        @media (max-width: 768px) {
-            .split-layout {
-                flex-direction: column;
-            }
-            
-            .illustration-container {
-                display: none;
-            }
-        }
-    </style>
-    <!-- Custom colors -->
+    <!-- Fonts: Space Grotesk for headlines, Inter for body, Battambang for Khmer -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Battambang:wght@400;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Tailwind theme customization -->
     <script>
         tailwind.config = {
             theme: {
                 extend: {
+                    fontFamily: {
+                        display: ['"Space Grotesk"', '"Battambang"', 'sans-serif'],
+                        sans: ['"Inter"', '"Battambang"', 'sans-serif'],
+                        khmer: ['"Battambang"', 'sans-serif']
+                    },
                     colors: {
-                        primary: "#3B82F6",  // Blue-500
-                        danger: "#EF4444",    // Red-500
-                        success: "#10B981",   // Green-500
-                        warning: "#F59E0B"    // Yellow-500
+                        navy: {
+                            950: '#05090F', 900: '#090F19', 800: '#101A2A',
+                            700: '#17233A', 600: '#22314D'
+                        },
+                        brand: {
+                            blue: '#0D3B8A',
+                            blueDark: '#092C6B',
+                            white: '#FFFFFF',
+                            steel: '#E3EAF4'
+                        },
+                        fuel: { DEFAULT: '#0D3B8A', light: '#2A5BC7', dark: '#092C6B' },
+                        led: { DEFAULT: '#0D3B8A', dim: '#092C6B' },
+                        danger: { DEFAULT: '#F0554A', dark: '#D8382D' }
+                    },
+                    boxShadow: {
+                        'fuel-glow': '0 0 24px rgba(13,59,138,0.28), 0 0 70px rgba(13,59,138,0.14)',
+                        'led-glow': '0 0 16px rgba(13,59,138,0.35)',
+                        'panel': '0 30px 70px -20px rgba(0,0,0,0.75)'
                     }
                 }
             }
         }
     </script>
+
+    <style>
+        @keyframes fadeDown {
+            from {
+                opacity: 0;
+                transform: translateY(-14px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(14px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes shake {
+
+            10%,
+            90% {
+                transform: translateX(-1px);
+            }
+
+            20%,
+            80% {
+                transform: translateX(2px);
+            }
+
+            30%,
+            50%,
+            70% {
+                transform: translateX(-4px);
+            }
+
+            40%,
+            60% {
+                transform: translateX(4px);
+            }
+        }
+
+        @keyframes driftA {
+
+            0%,
+            100% {
+                transform: translate(0, 0);
+            }
+
+            50% {
+                transform: translate(24px, -18px);
+            }
+        }
+
+        @keyframes driftB {
+
+            0%,
+            100% {
+                transform: translate(0, 0);
+            }
+
+            50% {
+                transform: translate(-20px, 16px);
+            }
+        }
+
+        @keyframes pulseDot {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: .35;
+            }
+        }
+
+        .fade-down {
+            animation: fadeDown .7s cubic-bezier(.16, 1, .3, 1) both;
+        }
+
+        .fade-up {
+            animation: fadeUp .7s cubic-bezier(.16, 1, .3, 1) both;
+        }
+
+        .fade-in {
+            animation: fadeIn .5s ease both;
+        }
+
+        .shake {
+            animation: shake .5s cubic-bezier(.36, .07, .19, .97) both;
+        }
+
+        .drift-a {
+            animation: driftA 15s ease-in-out infinite;
+        }
+
+        .drift-b {
+            animation: driftB 19s ease-in-out infinite;
+        }
+
+        .status-dot {
+            animation: pulseDot 2.2s ease-in-out infinite;
+        }
+
+        .aurora {
+            position: absolute;
+            border-radius: 9999px;
+            filter: blur(70px);
+            pointer-events: none;
+        }
+
+        #particleCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            opacity: 0.8;
+            z-index: 0;
+        }
+
+        .login-shell {
+            position: relative;
+            z-index: 1;
+        }
+
+        .logo-ring {
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 20px 45px -18px rgba(13, 59, 138, .25);
+        }
+
+        .field-input:focus {
+            box-shadow: 0 0 0 3px rgba(13, 59, 138, .18);
+        }
+
+        .btn-primary {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .22) 45%, transparent 60%);
+            transform: translateX(-120%);
+        }
+
+        .btn-primary:hover::after {
+            transform: translateX(120%);
+            transition: transform .9s ease;
+        }
+
+        @media (max-width: 640px) {
+
+            html,
+            body {
+                overflow-x: hidden !important;
+                overflow-y: hidden !important;
+            }
+
+            .logo-ring {
+                height: 96px !important;
+                width: 96px !important;
+                margin-bottom: 1rem !important;
+            }
+
+            #loginCard {
+                max-height: calc(100vh - 1.5rem);
+                overflow: auto;
+                scrollbar-width: none;
+                padding: 1.25rem !important;
+            }
+
+            #loginCard::-webkit-scrollbar {
+                display: none;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .fade-down,
+            .fade-up,
+            .fade-in,
+            .drift-a,
+            .drift-b,
+            .status-dot {
+                animation: none !important;
+            }
+        }
+    </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4">
-    <div class="flex split-layout w-full md:w-1/4 rounded-2xl overflow-hidden login-container">
-        
-        <!-- Right side - Login Form -->
-        <div class="w-full md:w-1/3 bg-white p-8 md:p-10 flex flex-col flex-1 justify-center">
-            
-            <h2 class="text-3xl font-bold text-primary text-center mb-6">Admin Login</h2>
-            
-            <!-- Success Message (Logout) -->
-            <div th:if="${param.logout}" 
-                class="bg-green-50 border-l-4 border-success text-success p-4 mb-4 rounded fade-in">
-                <div class="flex items-center">
-                    <i class="fas fa-check-circle mr-3"></i>
-                    <span class="text-[11px]">You have been logged out successfully.</span>
-                </div>
-            </div>
 
-            <!-- Session Expiration Message -->
-            <div th:if="${param.expired}" 
-                th:classappend="${errorType == 'warning' ? 'border-warning bg-yellow-50 text-yellow-800' : 'border-danger bg-red-50 text-danger'}"
-                class="border-l-4 p-4 mb-4 rounded fade-in">
-                <div class="flex items-start">
-                    <i class="fas fa-exclamation-triangle text-warning mr-3 mt-0.5"></i>
-                    <div>
-                        <span class="font-medium" th:text="${error}">Your session has expired</span>
-                        <div class="text-sm mt-1">Please login again to continue.</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Error Messages (from Spring Security with session attributes) -->
-            <div th:if="${param.error}" 
-                th:classappend="${session.errorType == 'warning' ? 'border-warning bg-yellow-50 text-yellow-800' : 'border-danger bg-red-50 text-danger'}"
-                class="border-l-4 p-4 mb-4 rounded fade-in shake">
-                <div class="flex items-start">
-                    <i th:class="${session.errorType == 'warning' ? 'fas fa-exclamation-triangle text-warning' : 'fas fa-exclamation-circle text-danger'}" 
-                    class="mr-3 mt-0.5"></i>
-                    <div>
-                        <span class="font-medium" th:text="${session.error}">Invalid username or password</span>
-                        <div th:if="${session.errorDetail}" class="text-[11px] ml-2" th:text="${session.errorDetail}"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Login Form -->
-            <form th:action="@{/auth/login}" method="post" class="space-y-5" id="loginForm">
-                <div>
-                    <label class="block text-gray-700 mb-2 font-medium">
-                        <i class="fas fa-user-circle mr-2"></i>Username or Email
-                    </label>
-                    <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <i class="fas fa-user text-gray-400"></i>
-                        </div>
-                        <input 
-                            type="text" 
-                            name="username" 
-                            id="username"
-                            required
-                            th:value="${session.lastUsername ?: param.username}"
-                            class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg input-focus focus:outline-none focus:ring-2 focus:ring-primary"
-                            placeholder="Enter your username or email"
-                            autocomplete="username">
-                    </div>
-                </div>
-                
-                <div>
-                    <label class="block text-gray-700 mb-2 font-medium">
-                        <i class="fas fa-key mr-2"></i>Password
-                    </label>
-                    <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <i class="fas fa-lock text-gray-400"></i>
-                        </div>
-                        <input 
-                            type="password" 
-                            name="password" 
-                            id="password"
-                            required
-                            class="w-full pl-10 pr-10 py-3 border border-gray-300 rounded-lg input-focus focus:outline-none focus:ring-2 focus:ring-primary"
-                            placeholder="Enter your password"
-                            autocomplete="current-password">
-                        <button 
-                            type="button"
-                            onclick="togglePassword()"
-                            class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600">
-                            <i class="fas fa-eye" id="toggleIcon"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center">
-                        <input 
-                            id="remember-me" 
-                            name="remember-me" 
-                            type="checkbox" 
-                            checked
-                            class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-                        />
-                        <label for="remember-me" class="ml-2 text-sm text-gray-700">
-                            Remember me on this device
-                        </label>
-                    </div>
-                </div>
-                
-                <button 
-                    type="submit"
-                    id="submitBtn"
-                    class="w-full bg-primary hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg btn-hover transition duration-200 flex items-center justify-center group">
-                    <i class="fas fa-sign-in-alt mr-2 group-hover:animate-pulse"></i>
-                    <span id="btnText">Sign In</span>
-                    <span id="btnSpinner" class="hidden ml-2">
-                        <i class="fas fa-spinner fa-spin"></i>
-                    </span>
-                </button>
-                
-            </form>
-            
+<body class="h-screen w-screen overflow-hidden bg-navy-950 text-white antialiased font-sans">
+    <div class="relative flex h-full w-full items-center justify-center overflow-hidden">
+        <canvas id="particleCanvas" aria-hidden="true"></canvas>
+        <div
+            class="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(217,42,42,0.18),_transparent_28%),radial-gradient(circle_at_bottom_right,_rgba(13,59,138,0.20),_transparent_32%),linear-gradient(180deg,#05090F_0%,#0B1220_100%)]">
         </div>
+
+        <div class="login-shell relative flex h-full w-full items-center justify-center px-4 py-6 sm:px-0">
+            <div id="loginCard"
+                class="fade-up w-full rounded-3xl border border-white/10 bg-white/[0.05] p-7 shadow-panel backdrop-blur-2xl sm:p-9"
+                style="animation-delay:.15s; max-width: 540px; width: 100%; min-height: auto;">
+                <!-- Ambient glow -->
+                <div class="aurora drift-a left-[-90px] top-[6%] h-72 w-72 bg-[#0D3B8A]/20"></div>
+                <div class="aurora drift-b bottom-[-70px] right-[-90px] h-96 w-96 bg-[#0D3B8A]/10"></div>
+                <div class="pointer-events-none absolute inset-0 opacity-[0.04]"
+                    style="background-image:linear-gradient(#0D3B8A 1px, transparent 1px),linear-gradient(90deg,#0D3B8A 1px,transparent 1px);background-size:46px 46px;">
+                </div>
+
+                <div class="relative w-full">
+                    <!-- Login card -->
+                    <div class="mb-8 text-center">
+                        <div
+                            class="logo-ring mx-auto mb-5 flex h-[150px] w-[150px] items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-white/[0.06] p-2 sm:h-[150px] sm:w-[150px]">
+                            <img src="/images/logo.png" alt="SV Vehicles Fuel Maintenance Logo"
+                                class="h-full w-full object-contain">
+                        </div>
+                        <h1 class="font-display text-2xl font-semibold leading-tight tracking-tight text-white">
+                            Fuel Maintenance
+                        </h1>
+                        <p class="mt-2 font-khmer text-sm text-slate-400">
+                            ចូលប្រើប្រាស់ដើម្បីតាមដានការចាក់ប្រេងឥន្ធនៈរថយន្តដឹកទំនិញ
+                        </p>
+                    </div>
+
+                    <!-- Success Message (Logout) -->
+                    <!-- <div th:if="${param.logout}"
+                        class="mb-5 flex items-center gap-3 rounded-xl border border-led-dim/40 bg-led/10 px-4 py-3 text-led fade-in">
+                        <i class="fa-solid fa-circle-check shrink-0"></i>
+                        <span class="text-sm font-medium">You've been signed out.</span>
+                    </div> -->
+
+                    <!-- Session Expiration Message -->
+                    <div th:if="${param.expired}"
+                        th:classappend="${errorType == 'warning' ? '!border-amber-400/40 text-amber-300' : '!border-rose-400/40 text-rose-300'}"
+                        class="mb-5 flex items-start gap-3 rounded-xl border border-rose-400/40 bg-rose-500/10 px-4 py-3 fade-in">
+                        <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0"></i>
+                        <div>
+                            <span class="block text-sm font-semibold" th:text="${error}">Your session has
+                                expired</span>
+                            <span class="mt-1 block text-xs text-slate-300/80">Sign in again to continue.</span>
+                        </div>
+                    </div>
+
+                    <!-- Error Messages (from Spring Security with session attributes) -->
+                    <div th:if="${param.error}"
+                        th:classappend="${session.errorType == 'warning' ? '!border-amber-400/40 !text-amber-300' : '!border-rose-400/40 !text-rose-300'}"
+                        class="mb-5 flex items-start gap-3 rounded-xl border border-rose-400/40 bg-rose-500/10 px-4 py-3 fade-in shake">
+                        <i th:class="${session.errorType == 'warning' ? 'fa-triangle-exclamation !text-amber-300' : 'fa-circle-exclamation !text-rose-300'}"
+                            class="fa-solid mt-0.5 shrink-0"></i>
+                        <div>
+                            <span class="block text-sm font-semibold" th:text="${session.error}">Invalid username or
+                                password</span>
+                            <div th:if="${session.errorDetail}" class="mt-1 text-xs text-slate-300/80"
+                                th:text="${session.errorDetail}"></div>
+                        </div>
+                    </div>
+
+                    <!-- Login Form -->
+                    <form th:action="@{/auth/login}" method="post" id="loginForm" class="space-y-5">
+
+                        <!-- Username -->
+                        <div>
+                            <label for="username"
+                                class="mb-2 flex items-center gap-2 text-sm font-medium text-slate-300">
+                                <i class="fa-solid fa-user text-[#0D3B8A]"></i> Username or email
+                            </label>
+                            <div class="group relative">
+                                <div
+                                    class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-500 transition-colors group-focus-within:text-[#0D3B8A]">
+                                    <i class="fa-solid fa-user"></i>
+                                </div>
+                                <input type="text" name="username" id="username" required
+                                    th:value="${session.lastUsername ?: param.username}"
+                                    class="field-input w-full rounded-xl border border-white/10 bg-white/[0.06] py-3.5 pl-11 pr-4 text-white placeholder-slate-500 outline-none transition-all duration-200 focus:border-[#0D3B8A]"
+                                    placeholder="Enter your username or email" autocomplete="username">
+                            </div>
+                        </div>
+
+                        <!-- Password -->
+                        <div>
+                            <label for="password"
+                                class="mb-2 flex items-center gap-2 text-sm font-medium text-slate-300">
+                                <i class="fa-solid fa-lock text-[#0D3B8A]"></i> Password
+                            </label>
+                            <div class="group relative">
+                                <div
+                                    class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-500 transition-colors group-focus-within:text-[#0D3B8A]">
+                                    <i class="fa-solid fa-lock"></i>
+                                </div>
+                                <input type="password" name="password" id="password" required
+                                    class="field-input w-full rounded-xl border border-white/10 bg-white/[0.06] py-3.5 pl-11 pr-12 text-white placeholder-slate-500 outline-none transition-all duration-200 focus:border-[#0D3B8A]"
+                                    placeholder="Enter your password" autocomplete="current-password">
+                                <button type="button" onclick="togglePassword()"
+                                    class="absolute inset-y-0 right-0 flex items-center pr-4 text-slate-500 transition-colors hover:text-[#0D3B8A]"
+                                    aria-label="Toggle password visibility">
+                                    <i class="fa-solid fa-eye" id="toggleIcon"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Remember me -->
+                        <div class="flex items-center justify-between">
+                            <label for="remember-me"
+                                class="flex cursor-pointer items-center gap-2 text-sm text-slate-300">
+                                <input id="remember-me" name="remember-me" type="checkbox" checked
+                                    class="h-4 w-4 cursor-pointer rounded-md border-white/20 bg-white/10 text-[#0D3B8A] accent-[#0D3B8A]">
+                                Remember me on this device
+                            </label>
+                        </div>
+
+                        <!-- Submit -->
+                        <button type="submit" id="submitBtn"
+                            class="btn-primary group flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#092C6B] via-[#0D3B8A] to-[#2A5BC7] py-3.5 font-display font-semibold text-white transition-all duration-300 hover:shadow-fuel-glow hover:brightness-105 active:scale-[.98]">
+                            <span id="btnText">Sign in</span>
+                            <span id="btnSpinner" class="hidden"><i class="fa-solid fa-spinner fa-spin"></i></span>
+                            <i
+                                class="fa-solid fa-arrow-right-long text-sm transition-transform duration-300 group-hover:translate-x-1"></i>
+                        </button>
+                    </form>
+
+                    <!-- Divider -->
+                    <div class="mt-6 flex items-center gap-3">
+                        <span class="h-px flex-1 bg-white/10"></span>
+                        <span class="text-[11px] text-slate-500">Encrypted connection</span>
+                        <span class="h-px flex-1 bg-white/10"></span>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <p class="fade-up mt-6 text-center text-xs text-slate-500" style="animation-delay:.35s">
+                    © <span th:text="${#dates.format(#dates.createNow(), 'yyyy')}">2025</span> SV Vehicles Fuel
+                    Maintenance. All rights reserved.
+                </p>
+            </div>
+        </div>
+
     </div>
 
     <script>
-        // Toggle password visibility
-        function togglePassword() {
-            const passwordInput = document.getElementById('password');
-            const toggleIcon = document.getElementById('toggleIcon');
-            
-            if (passwordInput.type === 'password') {
-                passwordInput.type = 'text';
-                toggleIcon.classList.remove('fa-eye');
-                toggleIcon.classList.add('fa-eye-slash');
-            } else {
-                passwordInput.type = 'password';
-                toggleIcon.classList.remove('fa-eye-slash');
-                toggleIcon.classList.add('fa-eye');
+        // ============================================================
+        // Particle background
+        // ============================================================
+        function initParticles() {
+            const canvas = document.getElementById('particleCanvas');
+            if (!canvas) return;
+
+            const ctx = canvas.getContext('2d');
+            const particles = [];
+            const colors = ['rgba(13, 59, 138, 0.85)', 'rgba(255, 255, 255, 0.8)', 'rgba(42, 91, 199, 0.75)'];
+
+            function resizeCanvas() {
+                const ratio = window.devicePixelRatio || 1;
+                canvas.width = window.innerWidth * ratio;
+                canvas.height = window.innerHeight * ratio;
+                canvas.style.width = window.innerWidth + 'px';
+                canvas.style.height = window.innerHeight + 'px';
+                ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
             }
+
+            function createParticle() {
+                return {
+                    x: Math.random() * window.innerWidth,
+                    y: Math.random() * window.innerHeight,
+                    r: Math.random() * 2.4 + 1,
+                    speedX: (Math.random() - 0.5) * 0.45,
+                    speedY: (Math.random() - 0.5) * 0.45,
+                    color: colors[Math.floor(Math.random() * colors.length)]
+                };
+            }
+
+            function buildParticles() {
+                particles.length = 0;
+                const count = Math.min(85, Math.max(35, Math.floor(window.innerWidth / 16)));
+                for (let i = 0; i < count; i++) {
+                    particles.push(createParticle());
+                }
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+                for (const particle of particles) {
+                    particle.x += particle.speedX;
+                    particle.y += particle.speedY;
+
+                    if (particle.x < 0 || particle.x > window.innerWidth) particle.speedX *= -1;
+                    if (particle.y < 0 || particle.y > window.innerHeight) particle.speedY *= -1;
+
+                    ctx.beginPath();
+                    ctx.arc(particle.x, particle.y, particle.r, 0, Math.PI * 2);
+                    ctx.fillStyle = particle.color;
+                    ctx.fill();
+                }
+
+                requestAnimationFrame(animate);
+            }
+
+            resizeCanvas();
+            buildParticles();
+            animate();
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                buildParticles();
+            });
         }
-        
+
+        // ============================================================
+        // Password toggle + submit spinner
+        // ============================================================
+        function togglePassword() {
+            const input = document.getElementById('password');
+            const icon = document.getElementById('toggleIcon');
+            if (!input || !icon) return;
+            const showing = input.type === 'text';
+            input.type = showing ? 'password' : 'text';
+            icon.classList.toggle('fa-eye');
+            icon.classList.toggle('fa-eye-slash');
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            initParticles();
+
+            const form = document.getElementById('loginForm');
+            const btn = document.getElementById('submitBtn');
+            const text = document.getElementById('btnText');
+            const spin = document.getElementById('btnSpinner');
+            if (!form || !btn) return;
+            form.addEventListener('submit', function () {
+                if (!form.checkValidity()) return;
+                if (text) text.textContent = 'Signing in...';
+                if (spin) spin.classList.remove('hidden');
+                btn.disabled = true;
+                btn.classList.add('opacity-80', 'cursor-not-allowed', 'pointer-events-none');
+            });
+        });
+
     </script>
 </body>
+
 </html>

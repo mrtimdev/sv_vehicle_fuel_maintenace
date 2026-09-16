@@ -62,6 +62,9 @@ public class CompanyTruckService {
     @Autowired
     private TemporaryCompanyTruckMatchingService temporaryMatchingService;
 
+    @Autowired
+    private DeliveryOrderAttachmentStorage deliveryOrderStorage;
+
     public List<CompanyTruck> getAllTrucks() {
         return repository.findAll();
     }
@@ -338,8 +341,18 @@ public class CompanyTruckService {
     @Transactional
     public void deleteById(Long id) {
         validateDelete(id);
+        var record = repository.findById(id).orElseThrow();
+        String attachmentKey = record.getDeliveryOrder() != null ? record.getDeliveryOrder().getAttachmentKey() : null;
         temporaryMatchingService.release(id);
         repository.deleteById(id);
+        if (attachmentKey != null) {
+            String key = attachmentKey;
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override public void afterCommit() { deliveryOrderStorage.delete(key); }
+                }
+            );
+        }
     }
 
     public List<CompanyTruckRequestDTO> readExcel(MultipartFile file) {

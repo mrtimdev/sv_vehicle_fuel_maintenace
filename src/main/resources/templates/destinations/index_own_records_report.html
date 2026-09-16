@@ -379,28 +379,89 @@
                         </div>
 
 
-                        <div class="flex justify-start mt-4 items-center" th:if="${not data.empty}">
+                        <div class="flex justify-start mt-4 items-center flex-wrap gap-y-2" th:if="${not data.empty}">
 
-                            <ul class="inline-flex -space-x-px mr-4" 
-                                th:if="${totalPages > 1}">
-                                <li th:each="i : ${#numbers.sequence(0, totalPages-1)}">
-                                    <a th:href="@{/destinations/u/report(page=${i}, size=${pageSize}, sortBy='name', order=${order == 'asc' ? 'desc' : 'asc'},
-                                        all=${showAll},
-                                        query=${query != null ? query : ''},
-                                        startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
-                                        endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
-                                    )}"
-                                    th:text="${i + 1}"
-                                    class="px-3 py-1 border rounded-md mr-1 text-blue-500 hover:bg-blue-100 dark:hover:bg-gray-700"
-                                    th:classappend="${i == currentPage} ? ' bg-blue-500 text-white'">
+                            <div class="flex items-center space-x-1 mr-4" th:if="${totalPages > 1}">
+                                <!-- First -->
+                                <a th:if="${currentPage > 0}"
+                                   th:href="@{/destinations/u/report(page=0, size=${pageSize},
+                                       query=${query != null ? query : ''},
+                                       startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                                       endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''})}"
+                                   class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" title="First">
+                                    <i class="fa fa-angle-double-left"></i>
+                                </a>
+                                <!-- Prev -->
+                                <a th:if="${currentPage > 0}"
+                                   th:href="@{/destinations/u/report(page=${currentPage - 1}, size=${pageSize},
+                                       query=${query != null ? query : ''},
+                                       startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                                       endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''})}"
+                                   class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" title="Previous">
+                                    <i class="fa fa-angle-left"></i>
+                                </a>
+
+                                <!-- Page 1 when out of window -->
+                                <th:block th:if="${currentPage > 2}">
+                                    <a th:href="@{/destinations/u/report(page=0, size=${pageSize},
+                                           query=${query != null ? query : ''},
+                                           startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                                           endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''})}"
+                                       class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">1</a>
+                                    <span th:if="${currentPage > 3}" class="px-2 py-2 text-gray-400 dark:text-gray-500 select-none">…</span>
+                                </th:block>
+
+                                <!-- Window: currentPage ± 2 -->
+                                <th:block th:each="i : ${#numbers.sequence(
+                                    currentPage > 2 ? currentPage - 2 : 0,
+                                    currentPage < totalPages - 3 ? currentPage + 2 : totalPages - 1
+                                )}">
+                                    <a th:href="@{/destinations/u/report(page=${i}, size=${pageSize},
+                                           query=${query != null ? query : ''},
+                                           startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                                           endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''})}"
+                                       th:text="${i + 1}"
+                                       th:class="${i == currentPage}
+                                           ? 'px-3 py-2 border rounded-md text-sm bg-blue-600 text-white border-blue-600'
+                                           : 'px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'">
                                     </a>
-                                </li>
-                            </ul>
+                                </th:block>
+
+                                <!-- Last page when out of window -->
+                                <th:block th:if="${currentPage < totalPages - 3}">
+                                    <span th:if="${currentPage < totalPages - 4}" class="px-2 py-2 text-gray-400 dark:text-gray-500 select-none">…</span>
+                                    <a th:href="@{/destinations/u/report(page=${totalPages - 1}, size=${pageSize},
+                                           query=${query != null ? query : ''},
+                                           startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                                           endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''})}"
+                                       th:text="${totalPages}"
+                                       class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+                                    </a>
+                                </th:block>
+
+                                <!-- Next -->
+                                <a th:if="${currentPage < totalPages - 1}"
+                                   th:href="@{/destinations/u/report(page=${currentPage + 1}, size=${pageSize},
+                                       query=${query != null ? query : ''},
+                                       startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                                       endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''})}"
+                                   class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" title="Next">
+                                    <i class="fa fa-angle-right"></i>
+                                </a>
+                                <!-- Last -->
+                                <a th:if="${currentPage < totalPages - 1}"
+                                   th:href="@{/destinations/u/report(page=${totalPages - 1}, size=${pageSize},
+                                       query=${query != null ? query : ''},
+                                       startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                                       endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''})}"
+                                   class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" title="Last">
+                                    <i class="fa fa-angle-double-right"></i>
+                                </a>
+                            </div>
 
                             <a th:href="@{/destinations/u/report(all=true)}"
                                 class="px-3 py-1 border rounded-md bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600"
-                                th:text="#{show_all}"
-                                >
+                                th:text="#{show_all}">
                             </a>
                         </div>
                     </div>

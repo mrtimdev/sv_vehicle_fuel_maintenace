@@ -327,8 +327,18 @@ public class CompanySmallTruckController {
                     redirectAttributes.addFlashAttribute("error", "Revised records cannot be edited or deleted");
                     return "redirect:/company-small-trucks";
                 }
+
                 DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM dd, yyyy");
                 String dateString = companySmallTruck.getDate().format(formatter);
+
+                if (Status.DEDUCTED.equals(companySmallTruck.getStatus())) {
+                    redirectAttributes.addFlashAttribute(
+                            "error",
+                            "Oops, This truck transaction " + companySmallTruck.getTruck().getLicensePlate() + " on "
+                                    + dateString + " fuel has been filled, can not deletable!");
+
+                    return "redirect:/company-trucks?licensePlate=" + companySmallTruck.getTruck().getLicensePlate();
+                }
 
                 service.deleteById(id);
                 redirectAttributes.addFlashAttribute("success", "Record on " + dateString + ", "
@@ -523,7 +533,7 @@ public class CompanySmallTruckController {
             Cell titleCell = titleRow.createCell(0);
             titleCell.setCellValue("របាយការណ៏តួរលេខចាក់ប្រេងឡាន");
             titleCell.setCellStyle(titleStyle);
-            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 11));
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 12));
 
             // Create info row (date generated)
             Row infoRow = sheet.createRow(1);
@@ -537,7 +547,7 @@ public class CompanySmallTruckController {
             infoFont.setColor(IndexedColors.GREY_50_PERCENT.getIndex());
             infoStyle.setFont(infoFont);
             infoCell.setCellStyle(infoStyle);
-            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 11));
+            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 12));
 
             // Create header row
             Row headerRow = sheet.createRow(2);
@@ -555,7 +565,8 @@ public class CompanySmallTruckController {
                     "កំណត់សម្គាល់",
                     "បង្កើតនៅ",
                     "កែប្រែចុងក្រោយ",
-                    "អ្នកបង្កើត"
+                    "អ្នកបង្កើត",
+                    "លេខ DO"
             };
 
             for (int i = 0; i < headers.length; i++) {
@@ -610,6 +621,13 @@ public class CompanySmallTruckController {
                 createCell(row, 11,
                         truck.getCreatedBy() != null && truck.getCreatedBy().fullName() != null
                                 ? truck.getCreatedBy().fullName()
+                                : "",
+                        dataStyle);
+
+                // DO Number
+                createCell(row, 12,
+                        truck.getDeliveryOrder() != null && truck.getDeliveryOrder().getNumber() != null
+                                ? truck.getDeliveryOrder().getNumber()
                                 : "",
                         dataStyle);
             }

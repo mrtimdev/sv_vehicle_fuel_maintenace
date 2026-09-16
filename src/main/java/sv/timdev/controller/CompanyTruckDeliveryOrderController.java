@@ -25,7 +25,9 @@ import sv.timdev.service.CompanyTruckDeliveryOrderService.ReportType;
 import sv.timdev.util.DeliveryOrderImage;
 
 @RestController
-@RequestMapping({"/company-trucks/user-record/report", "/company-small-trucks/user-record/report"})
+@RequestMapping({"/company-trucks/user-record/report", "/company-small-trucks/user-record/report",
+        "/company-trucks/user-record", "/company-small-trucks/user-record",
+        "/company-trucks", "/company-small-trucks"})
 @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER') or hasAuthority('COMPANY_TRUCK_VIEW')")
 public class CompanyTruckDeliveryOrderController {
     private static final Logger log = LoggerFactory.getLogger(CompanyTruckDeliveryOrderController.class);

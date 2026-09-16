@@ -1,5 +1,7 @@
 package sv.timdev.service;
 
+import java.time.LocalDateTime;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +44,8 @@ public class TemporaryCompanyTruckMatchingService {
     private void deduct(TemporaryCompanyTruck temporary, CompanyTruck company) {
         temporary.setCompanyTruck(company);
         company.setStatus(Status.DEDUCTED);
+        company.setDeductedAt(LocalDateTime.now());
+        company.setDeductedBy(company.getUpdatedBy() != null ? company.getUpdatedBy() : company.getCreatedBy());
         temporary.setStatus(Status.DEDUCTED);
         temporary.setUpdatedBy(company.getUpdatedBy() != null ? company.getUpdatedBy() : company.getCreatedBy());
         repository.save(temporary);
@@ -50,7 +54,8 @@ public class TemporaryCompanyTruckMatchingService {
     private void unlink(TemporaryCompanyTruck temporary) {
         temporary.setCompanyTruck(null);
         temporary.setStatus(Status.PENDING);
-        // Release the unique company-truck key before another row is linked or its company record is deleted.
+        // Release the unique company-truck key before another row is linked or its
+        // company record is deleted.
         repository.saveAndFlush(temporary);
     }
 }

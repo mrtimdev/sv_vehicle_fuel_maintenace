@@ -56,16 +56,15 @@
                 <div class="flex gap-2 items-center">
                     
 
-                    <a th:href="@{/company-trucks/main/reports(
+                    <a id="export-excel-btn" th:href="@{/company-trucks/main/reports(
                         page=${currentPage},
                         size=${pageSize},
-                        all=${showAll},
                         query=${query != null ? query : ''},
                         startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
                         endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
                         status=${status != null ? status.name() : ''},
                         export='excel'
-                    )}" 
+                    )}"
                         class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md flex items-center space-x-2">
                         <i class="fas fa-file-export"></i>
                         <span>Export to Excel</span>
@@ -202,14 +201,15 @@
                             <th  style="width: 160px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{filled_at}">ចាក់នៅម៉ោង</th>
                             <th  style="width: 160px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{last_update}"></th>
                             <th  style="width: 160px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{created_by}"></th>
+                            <th style="width: 130px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">DO Number</th>
                         </tr>
                     </thead>
 
                     <tbody>
                         <tr class="data-type">
-                            <td colspan="17" class="p-1 text-left text-gray-300 border border-gray-300 dark:border-gray-700 bg-gray-500" th:text="#{company_trucks}"></td>
+                            <td colspan="18" class="p-1 text-left text-gray-300 border border-gray-300 dark:border-gray-700 bg-gray-500" th:text="#{company_trucks}"></td>
                         </tr>
-                        <tr colspan="17" th:if="${companyTrucks.empty}" class="text-center">
+                        <tr colspan="18" th:if="${companyTrucks.empty}" class="text-center">
                             <th:block th:insert="components/empty-data :: empty-state(
                                 icon=${'fa fa-plus-circle'},
                                 title='No Company Big Trucks found',
@@ -252,16 +252,13 @@
                             <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${#temporals.format(data.deductedAt, 'MMM dd, yyyy HH:mm a')}"></td>
                             <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${#temporals.format(data.updatedAt, 'MMM dd, yyyy HH:mm a')}"></td>
                             <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.createdBy?.fullName}"></td>
-
-                            
-
-                            
+                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.deliveryOrder?.number}"></td>
                         </tr>
-                        
+
                         <tr class="data-type">
-                            <td colspan="17" class="p-1 text-left text-gray-300 border border-gray-300 dark:border-gray-700 bg-gray-500" th:text="#{company_small_trucks}"></td>
+                            <td colspan="18" class="p-1 text-left text-gray-300 border border-gray-300 dark:border-gray-700 bg-gray-500" th:text="#{company_small_trucks}"></td>
                         </tr>
-                        <tr colspan="17" th:if="${companySmallTrucks.empty}" class="text-center">
+                        <tr colspan="18" th:if="${companySmallTrucks.empty}" class="text-center">
                             <th:block th:insert="components/empty-data :: empty-state(
                                 icon=${'fa fa-plus-circle'},
                                 title='No Company Small Trucks found',
@@ -302,11 +299,9 @@
 
                             <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.deductedBy?.fullName}"></td>
                             <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${#temporals.format(data.deductedAt, 'MMM dd, yyyy HH:mm a')}"></td>
-
-                            
                             <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${#temporals.format(data.updatedAt, 'MMM dd, yyyy HH:mm a')}"></td>
                             <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.createdBy?.fullName}"></td>
-                            
+                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.deliveryOrder?.number}"></td>
                         </tr>
                     </tbody>
                 </table>
@@ -319,70 +314,89 @@
                     <!-- Info -->
                     <div class="text-sm text-gray-600 dark:text-gray-400">
                         <span th:if="${totalElements > 0}">
-                            Showing 
-                            <span th:text="${startIndex}">1</span> to 
-                            <span th:text="${endIndex}">10</span> of 
+                            Showing
+                            <span th:text="${startIndex}">1</span> to
+                            <span th:text="${endIndex}">10</span> of
                             <span th:text="${totalElements}">100</span> entries
                         </span>
-                        <span th:if="${totalElements == 0}">
-                            No entries found
-                        </span>
+                        <span th:if="${totalElements == 0}">No entries found</span>
                     </div>
-                    
-                    <!-- Pagination -->
-                    <div class="flex items-center space-x-2" th:if="${totalPages > 1}">
-                        <!-- First Page -->
-                        <a th:href="@{/company-trucks/main/reports(page=0, size=${pageSize}, sortBy=${sortBy}, order=${order}, query=${query != null ? query : ''},
-                            startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
-                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
-                        th:if="${currentPage > 0}"
-                        class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-                        title="First Page">
+
+                    <!-- Windowed Pagination -->
+                    <div class="flex items-center space-x-1 flex-wrap gap-y-1" th:if="${totalPages > 1}">
+                        <!-- First -->
+                        <a th:if="${currentPage > 0}"
+                           th:href="@{/company-trucks/main/reports(page=0, size=${pageSize}, query=${query != null ? query : ''},
+                               startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                               endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
+                               status=${status != null ? status.name() : ''})}"
+                           class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" title="First">
                             <i class="fa fa-angle-double-left"></i>
                         </a>
-                        
-                        <!-- Previous Page -->
-                        <a th:href="@{/company-trucks/main/reports(page=${currentPage - 1}, size=${pageSize}, sortBy=${sortBy}, order=${order}, query=${query != null ? query : ''},
-                            startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
-                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
-                        th:if="${currentPage > 0}"
-                        class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-                        title="Previous Page">
+                        <!-- Prev -->
+                        <a th:if="${currentPage > 0}"
+                           th:href="@{/company-trucks/main/reports(page=${currentPage - 1}, size=${pageSize}, query=${query != null ? query : ''},
+                               startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                               endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
+                               status=${status != null ? status.name() : ''})}"
+                           class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" title="Previous">
                             <i class="fa fa-angle-left"></i>
                         </a>
-                        
-                        <!-- Page Numbers -->
-                        <div class="flex items-center space-x-1">
-                            <span th:each="i : ${#numbers.sequence(0, totalPages-1)}">
-                                <a th:href="@{/company-trucks/main/reports(page=${i}, size=${pageSize}, sortBy=${sortBy}, order=${order}, query=${query != null ? query : ''},
-                                    startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
-                                    endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
-                                th:text="${i + 1}"
-                                th:classappend="${i == currentPage} ? 
-                                    'bg-blue-500 text-white border-blue-500' : 
-                                    'text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'"
-                                class="px-3 py-2 border rounded-md text-sm">
-                                </a>
-                            </span>
-                        </div>
-                        
-                        <!-- Next Page -->
-                        <a th:href="@{/company-trucks/main/reports(page=${currentPage + 1}, size=${pageSize}, sortBy=${sortBy}, order=${order}, query=${query != null ? query : ''},
-                            startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
-                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''},)}"
-                        th:if="${currentPage < totalPages - 1}"
-                        class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-                        title="Next Page">
+
+                        <!-- Page 1 when window starts after page 0 -->
+                        <th:block th:if="${currentPage > 2}">
+                            <a th:href="@{/company-trucks/main/reports(page=0, size=${pageSize}, query=${query != null ? query : ''},
+                                   startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                                   endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
+                                   status=${status != null ? status.name() : ''})}"
+                               class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm">1</a>
+                            <span th:if="${currentPage > 3}" class="px-2 py-2 text-gray-400 dark:text-gray-500 select-none">…</span>
+                        </th:block>
+
+                        <!-- Window: currentPage-2 to currentPage+2 -->
+                        <th:block th:each="i : ${#numbers.sequence(
+                            currentPage > 2 ? currentPage - 2 : 0,
+                            currentPage < totalPages - 3 ? currentPage + 2 : totalPages - 1
+                        )}">
+                            <a th:href="@{/company-trucks/main/reports(page=${i}, size=${pageSize}, query=${query != null ? query : ''},
+                                   startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                                   endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
+                                   status=${status != null ? status.name() : ''})}"
+                               th:text="${i + 1}"
+                               th:class="${i == currentPage}
+                                   ? 'px-3 py-2 border rounded-md text-sm bg-blue-600 text-white border-blue-600'
+                                   : 'px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'">
+                            </a>
+                        </th:block>
+
+                        <!-- Last page when window ends before totalPages-1 -->
+                        <th:block th:if="${currentPage < totalPages - 3}">
+                            <span th:if="${currentPage < totalPages - 4}" class="px-2 py-2 text-gray-400 dark:text-gray-500 select-none">…</span>
+                            <a th:href="@{/company-trucks/main/reports(page=${totalPages - 1}, size=${pageSize}, query=${query != null ? query : ''},
+                                   startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                                   endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
+                                   status=${status != null ? status.name() : ''})}"
+                               th:text="${totalPages}"
+                               class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm">
+                            </a>
+                        </th:block>
+
+                        <!-- Next -->
+                        <a th:if="${currentPage < totalPages - 1}"
+                           th:href="@{/company-trucks/main/reports(page=${currentPage + 1}, size=${pageSize}, query=${query != null ? query : ''},
+                               startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                               endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
+                               status=${status != null ? status.name() : ''})}"
+                           class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" title="Next">
                             <i class="fa fa-angle-right"></i>
                         </a>
-                        
-                        <!-- Last Page -->
-                        <a th:href="@{/company-trucks/main/reports(page=${totalPages - 1}, size=${pageSize}, sortBy=${sortBy}, order=${order}, query=${query != null ? query : ''},
-                            startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
-                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
-                        th:if="${currentPage < totalPages - 1}"
-                        class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-                        title="Last Page">
+                        <!-- Last -->
+                        <a th:if="${currentPage < totalPages - 1}"
+                           th:href="@{/company-trucks/main/reports(page=${totalPages - 1}, size=${pageSize}, query=${query != null ? query : ''},
+                               startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
+                               endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
+                               status=${status != null ? status.name() : ''})}"
+                           class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" title="Last">
                             <i class="fa fa-angle-double-right"></i>
                         </a>
                     </div>
@@ -390,6 +404,37 @@
 
 
                 
+            </div>
+        </div>
+
+        <!-- Export Progress Modal -->
+        <div id="export-progress-modal" class="fixed inset-0 z-[9999] hidden">
+            <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+            <div class="relative flex items-center justify-center min-h-screen p-4">
+                <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl p-8 w-full max-w-sm border border-gray-200 dark:border-gray-700">
+                    <div class="text-center">
+                        <div class="relative inline-flex items-center justify-center w-20 h-20 mb-5">
+                            <svg class="absolute w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+                                <circle cx="40" cy="40" r="34" fill="none" stroke="#e5e7eb" stroke-width="6"/>
+                                <circle id="export-circle" cx="40" cy="40" r="34" fill="none" stroke="url(#export-grad)" stroke-width="6"
+                                        stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="213.6" style="transition: stroke-dashoffset 0.7s ease"/>
+                                <defs>
+                                    <linearGradient id="export-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                        <stop offset="0%" stop-color="#22c55e"/>
+                                        <stop offset="100%" stop-color="#15803d"/>
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                            <i class="fas fa-file-excel text-green-600 text-2xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-800 dark:text-gray-100 mb-1">Exporting Excel</h3>
+                        <p id="export-modal-status" class="text-sm text-gray-500 dark:text-gray-400 mb-4">Preparing data...</p>
+                        <div class="bg-gray-100 dark:bg-gray-800 rounded-full h-2.5 overflow-hidden">
+                            <div id="export-progress-bar" class="h-full bg-gradient-to-r from-green-400 to-green-600 rounded-full" style="width:0%;transition:width 0.7s ease"></div>
+                        </div>
+                        <p id="export-progress-pct" class="text-3xl font-bold text-green-600 dark:text-green-400 mt-3">0%</p>
+                    </div>
+                </div>
             </div>
         </div>
     </th:block>
@@ -425,16 +470,86 @@
 
             $(window).on("scroll", function () {
                 let offset = $("#main-reports").offset().top;
-
                 if ($(window).scrollTop() > offset - 72) {
                     $("#main-reports thead, #main-reports .data-type").addClass("sticky");
-                    
                 } else {
                     $("#main-reports thead, #main-reports .data-type").removeClass("sticky");
                 }
             });
-
         })
     </script>
-        
+    <script>
+        (function () {
+            var btn = document.getElementById('export-excel-btn');
+            if (!btn) return;
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                startExport(btn.getAttribute('href'));
+            });
+
+            function setProgress(pct, status) {
+                document.getElementById('export-progress-bar').style.width = pct + '%';
+                document.getElementById('export-progress-pct').textContent = pct + '%';
+                var circle = document.getElementById('export-circle');
+                circle.style.strokeDashoffset = 213.6 - (213.6 * pct / 100);
+                if (status) document.getElementById('export-modal-status').textContent = status;
+            }
+
+            function startExport(url) {
+                var modal = document.getElementById('export-progress-modal');
+                modal.classList.remove('hidden');
+                setProgress(0, 'Preparing data...');
+
+                var timer;
+                var stages = [
+                    {pct: 20, status: 'Fetching records...', delay: 300},
+                    {pct: 50, status: 'Building spreadsheet...', delay: 700},
+                    {pct: 75, status: 'Formatting cells...', delay: 900}
+                ];
+                var i = 0;
+                function nextStage() {
+                    if (i < stages.length) {
+                        var s = stages[i++];
+                        setProgress(s.pct, s.status);
+                        timer = setTimeout(nextStage, s.delay);
+                    }
+                }
+                timer = setTimeout(nextStage, 250);
+
+                fetch(url)
+                    .then(function (res) {
+                        if (!res.ok) throw new Error('Server returned ' + res.status);
+                        var cd = res.headers.get('Content-Disposition');
+                        var filename = 'company_trucks_fuel_report.xlsx';
+                        if (cd) {
+                            var m = cd.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                            if (m) filename = m[1].replace(/['"]/g, '');
+                        }
+                        return res.blob().then(function (blob) { return {blob: blob, filename: filename}; });
+                    })
+                    .then(function (r) {
+                        clearTimeout(timer);
+                        setProgress(100, 'Download ready!');
+                        var a = document.createElement('a');
+                        a.href = URL.createObjectURL(r.blob);
+                        a.download = r.filename;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(a.href);
+                        setTimeout(function () {
+                            modal.classList.add('hidden');
+                            setProgress(0, 'Preparing data...');
+                        }, 1200);
+                    })
+                    .catch(function (err) {
+                        clearTimeout(timer);
+                        modal.classList.add('hidden');
+                        setProgress(0, 'Preparing data...');
+                        alert('Export failed: ' + err.message);
+                    });
+            }
+        })();
+    </script>
+
 </th:block>

@@ -573,7 +573,7 @@ public class CompanyTruckController {
             Cell titleCell = titleRow.createCell(0);
             titleCell.setCellValue("របាយការណ៏តួរលេខចាក់ប្រេងឡាន");
             titleCell.setCellStyle(titleStyle);
-            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 11));
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 13));
 
             // Create info row (date generated)
             Row infoRow = sheet.createRow(1);
@@ -587,7 +587,7 @@ public class CompanyTruckController {
             infoFont.setColor(IndexedColors.GREY_50_PERCENT.getIndex());
             infoStyle.setFont(infoFont);
             infoCell.setCellStyle(infoStyle);
-            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 11));
+            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 13));
 
             // Create header row
             Row headerRow = sheet.createRow(2);
@@ -606,7 +606,8 @@ public class CompanyTruckController {
                     "ស្ថានភាព",
                     "បង្កើតនៅ",
                     "កែប្រែចុងក្រោយ",
-                    "អ្នកបង្កើត"
+                    "អ្នកបង្កើត",
+                    "លេខ DO"
             };
 
             for (int i = 0; i < headers.length; i++) {
@@ -664,6 +665,13 @@ public class CompanyTruckController {
                 createCell(row, 12,
                         truck.getCreatedBy() != null && truck.getCreatedBy().fullName() != null
                                 ? truck.getCreatedBy().fullName()
+                                : "",
+                        dataStyle);
+
+                // DO Number
+                createCell(row, 13,
+                        truck.getDeliveryOrder() != null && truck.getDeliveryOrder().getNumber() != null
+                                ? truck.getDeliveryOrder().getNumber()
                                 : "",
                         dataStyle);
             }
@@ -1178,7 +1186,7 @@ public class CompanyTruckController {
             Cell titleCell = titleRow.createCell(0);
             titleCell.setCellValue("របាយការណ៏តួរលេខចាក់ប្រេងឡាន");
             titleCell.setCellStyle(titleStyle);
-            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 12));
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 13));
 
             // --- Info row (generated at) ---
             Row infoRow = sheet.createRow(1);
@@ -1192,7 +1200,7 @@ public class CompanyTruckController {
             infoFont.setColor(IndexedColors.GREY_50_PERCENT.getIndex());
             infoStyle.setFont(infoFont);
             infoCell.setCellStyle(infoStyle);
-            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 12));
+            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 13));
 
             // --- Header row ---
             Row headerRow = sheet.createRow(2);
@@ -1200,7 +1208,7 @@ public class CompanyTruckController {
             String[] headers = {
                     "កាលបរិច្ឆេទ", "លេខឡាន", "គោលដៅសរុប", "ចម្ងាយសរុប (គីឡូម៉ែត្រ)",
                     "មធ្យមភាគ (Average)", "ប្រភេទវាស់វែង", "ចំនួនប្រេង", "ប្រេងផ្សេងៗ",
-                    "សរុបប្រេងចាក់អោយឡាន", "ស្ថានភាព", "បង្កើតនៅ", "កែប្រែចុងក្រោយ", "អ្នកបង្កើត"
+                    "សរុបប្រេងចាក់អោយឡាន", "ស្ថានភាព", "បង្កើតនៅ", "កែប្រែចុងក្រោយ", "អ្នកបង្កើត", "លេខ DO"
             };
             for (int i = 0; i < headers.length; i++) {
                 createCell(headerRow, i, headers[i], headerStyle);
@@ -1248,7 +1256,7 @@ public class CompanyTruckController {
         style.setAlignment(HorizontalAlignment.LEFT);
         style.setVerticalAlignment(VerticalAlignment.CENTER);
         cell.setCellStyle(style);
-        sheet.addMergedRegion(new CellRangeAddress(row.getRowNum(), row.getRowNum(), 0, 12));
+        sheet.addMergedRegion(new CellRangeAddress(row.getRowNum(), row.getRowNum(), 0, 13));
         return rowNum;
     }
 
@@ -1267,6 +1275,8 @@ public class CompanyTruckController {
         createCell(row, 10, truck.getCreatedAt() != null ? truck.getCreatedAt() : LocalDateTime.now(), datetimeStyle);
         createCell(row, 11, truck.getUpdatedAt() != null ? truck.getUpdatedAt() : "", datetimeStyle);
         createCell(row, 12, truck.getCreatedBy() != null ? truck.getCreatedBy().fullName() : "", dataStyle);
+        createCell(row, 13, truck.getDeliveryOrder() != null && truck.getDeliveryOrder().getNumber() != null
+                ? truck.getDeliveryOrder().getNumber() : "", dataStyle);
     }
 
     private void fillSmallTruckRow(Row row, CompanySmallTruck truck, CellStyle dataStyle, CellStyle numberStyle,
@@ -1285,6 +1295,8 @@ public class CompanyTruckController {
         createCell(row, 10, truck.getCreatedAt() != null ? truck.getCreatedAt() : LocalDateTime.now(), datetimeStyle);
         createCell(row, 11, truck.getUpdatedAt() != null ? truck.getUpdatedAt() : "", datetimeStyle);
         createCell(row, 12, truck.getCreatedBy() != null ? truck.getCreatedBy().fullName() : "", dataStyle);
+        createCell(row, 13, truck.getDeliveryOrder() != null && truck.getDeliveryOrder().getNumber() != null
+                ? truck.getDeliveryOrder().getNumber() : "", dataStyle);
     }
 
     private CellStyle createHeaderStyle(Workbook workbook) {

@@ -4,7 +4,7 @@
         <div th:each="data, iterStat : ${trucks}"
             th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}"
             th:classappend="${fuelBalance.depleted ? 'fuel-loan-danger' : ''}"
-            class="mobile-view-row bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-md p-4 transform transition duration-200 hover:scale-105">
+            class="do-record mobile-view-row bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-md p-4 transform transition duration-200 hover:scale-105">
 
             <!-- Card Header -->
             <div class="flex justify-between items-center mb-3">
@@ -213,6 +213,8 @@
                         th:text="${fuelBalance.remainingQuantityFormat}"></p>
                 </div>
             </div>
+
+            <div th:replace="~{partials/delivery-order :: mobile-details(${data}, '/company-trucks/user-record')}"></div>
 
             <!-- Action Buttons -->
             <div class="flex gap-2">

@@ -137,8 +137,8 @@ public interface CompanyTruckRepository extends JpaRepository<CompanyTruck, Long
         @Query("""
                                 SELECT c
                                 FROM CompanyTruck c
-                                WHERE (:startDate IS NULL OR c.date >= :startDate)
-                                AND (:endDate IS NULL OR c.date <= :endDate)
+                                WHERE (:startDate IS NULL OR DATE(c.deductedAt) >= :startDate)
+                                AND (:endDate IS NULL OR DATE(c.deductedAt) <= :endDate)
                                 AND (
                                         :query IS NULL
                                         OR LOWER(c.truck.licensePlate) LIKE LOWER(CONCAT('%', :query, '%'))

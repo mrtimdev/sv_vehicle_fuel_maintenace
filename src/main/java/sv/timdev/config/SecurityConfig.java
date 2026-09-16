@@ -21,6 +21,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -39,18 +40,17 @@ public class SecurityConfig {
     private final CustomAuthenticationFailureHandler customAuthenticationFailureHandler;
     private final CustomSessionInformationExpiredStrategy customSessionInformationExpiredStrategy;
     private final SessionTracker sessionTracker;
-    
+
     @Lazy
     @Autowired
     private SessionValidationFilter sessionValidationFilter;
 
     public SecurityConfig(
-        JwtAuthenticationFilter jwtAuthenticationFilter, 
-        CustomUserDetailsService customUserDetailsService,
-        CustomAuthenticationFailureHandler customAuthFailureHandler,
-        CustomSessionInformationExpiredStrategy customSessionInformationExpiredStrategy,
-        SessionTracker sessionTracker
-    ) {
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            CustomUserDetailsService customUserDetailsService,
+            CustomAuthenticationFailureHandler customAuthFailureHandler,
+            CustomSessionInformationExpiredStrategy customSessionInformationExpiredStrategy,
+            SessionTracker sessionTracker) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.customUserDetailsService = customUserDetailsService;
         this.customAuthenticationFailureHandler = customAuthFailureHandler;
@@ -61,109 +61,102 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers(
-                    "/",
-                    "/auth/login",
-                    "/auth/logout",
-                    "/auth/register",
-                    "/css/**",
-                    "/js/**",
-                    "/images/**",
-                    "/webjars/**",
-                    "/error"
-                ).permitAll()
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                "/",
+                                "/auth/login",
+                                "/auth/logout",
+                                "/auth/register",
+                                "/css/**",
+                                "/js/**",
+                                "/images/**",
+                                "/webjars/**",
+                                "/error")
+                        .permitAll()
 
-                
-                // API endpoints
-                .requestMatchers("/api/v1/auth/**").permitAll()
-                .requestMatchers("/api/v1/**").authenticated()
-                .requestMatchers("/api/v1/**")
-                .hasAnyRole(
-                    RoleType.ADMIN.toString(),
-                    RoleType.MANAGER.toString(),
-                    RoleType.USER.toString()
-                    
-                )
+                        // API endpoints
+                        .requestMatchers("/api/v1/auth/**").permitAll()
+                        .requestMatchers("/api/v1/**").authenticated()
+                        .requestMatchers("/api/v1/**")
+                        .hasAnyRole(
+                                RoleType.ADMIN.toString(),
+                                RoleType.MANAGER.toString(),
+                                RoleType.USER.toString()
 
-                // Web endpoints
-                .requestMatchers("/**")
-                .hasAnyRole(
-                    RoleType.ADMIN.toString(),
-                    RoleType.MANAGER.toString(),
-                    RoleType.USER.toString()
-                    
-                )
-                .requestMatchers("/api/v1/auth/**").permitAll()
-                .requestMatchers("/api/v1/**").authenticated()
-                
-                .requestMatchers("/ws/**").permitAll()
-                
-                // Admin endpoints
-                .requestMatchers("/admin/**").hasRole("ADMIN")
-                
-                .anyRequest().authenticated()
-            )
-            
-            .csrf(csrf -> csrf
-                .ignoringRequestMatchers("/auth/logout","/api/v1/**", "/ws/**")
-            )
-            
-            // Form login
-            .formLogin(form -> form
-                .loginPage("/auth/login")
-                .loginProcessingUrl("/auth/login")
-                .defaultSuccessUrl("/admin/dashboard", true)
-                .failureHandler(customAuthenticationFailureHandler)
-                .successHandler((request, response, authentication) -> {
-                    HttpSession session = request.getSession();
-                    String sessionId = session.getId();
-                    String username = authentication.getName();
-                    sessionTracker.trackLogin(username, sessionId);
-                    response.sendRedirect("/admin/dashboard");
-                })
-                .permitAll()
-            )
-            
-            // Logout
-            .logout(logout -> logout
-                .logoutRequestMatcher(new AntPathRequestMatcher("/auth/logout", "POST"))
-                .logoutSuccessUrl("/auth/login?logout=true")
-                .invalidateHttpSession(true)
-                .clearAuthentication(true)
-                .deleteCookies("JSESSIONID", "remember-me")
-                .permitAll()
-            )
-            
-            // Session management
-            .sessionManagement(session -> session
-                .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
-                .maximumSessions(1)
-                .maxSessionsPreventsLogin(false)
-                .expiredSessionStrategy(customSessionInformationExpiredStrategy)
-                .sessionRegistry(sessionRegistry())
-            )
-            
-            // Remember me
-            .rememberMe(rememberMe -> rememberMe
-                .key("uniqueAndSecretKey")
-                .tokenValiditySeconds(Integer.MAX_VALUE) 
-                .rememberMeParameter("remember-me")
-                .userDetailsService(customUserDetailsService)
-            )
-            
-            // Add filters
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-            
-            .addFilterAfter((request, response, chain) -> {
-                HttpSession session = ((HttpServletRequest) request).getSession(false);
-                if (session != null && sessionTracker != null) {
-                    sessionTracker.updateActivity(session.getId());
-                }
-                chain.doFilter(request, response);
-            }, UsernamePasswordAuthenticationFilter.class);
+                        )
 
+                        // Web endpoints
+                        .requestMatchers("/**")
+                        .hasAnyRole(
+                                RoleType.ADMIN.toString(),
+                                RoleType.MANAGER.toString(),
+                                RoleType.USER.toString()
 
+                        )
+                        .requestMatchers("/api/v1/auth/**").permitAll()
+                        .requestMatchers("/api/v1/**").authenticated()
+
+                        .requestMatchers("/ws/**").permitAll()
+
+                        // Admin endpoints
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
+
+                        .anyRequest().authenticated())
+
+                .csrf(csrf -> csrf
+                        .ignoringRequestMatchers("/auth/logout", "/api/v1/**", "/ws/**"))
+
+                // Form login
+                .formLogin(form -> form
+                        .loginPage("/auth/login")
+                        .loginProcessingUrl("/auth/login")
+                        .defaultSuccessUrl("/admin/dashboard", true)
+                        .failureHandler(customAuthenticationFailureHandler)
+                        .successHandler((request, response, authentication) -> {
+                            HttpSession session = request.getSession();
+                            String sessionId = session.getId();
+                            String username = authentication.getName();
+                            sessionTracker.trackLogin(username, sessionId);
+                            response.sendRedirect("/admin/dashboard");
+                        })
+                        .permitAll())
+
+                // Logout
+                .logout(logout -> logout
+                        .logoutRequestMatcher(new OrRequestMatcher(
+                                new AntPathRequestMatcher("/auth/logout", "GET"),
+                                new AntPathRequestMatcher("/auth/logout", "POST")))
+                        .logoutSuccessUrl("/auth/login?logout=true")
+                        .invalidateHttpSession(true)
+                        .clearAuthentication(true)
+                        .deleteCookies("JSESSIONID", "remember-me")
+                        .permitAll())
+
+                // Session management
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                        .maximumSessions(1)
+                        .maxSessionsPreventsLogin(false)
+                        .expiredSessionStrategy(customSessionInformationExpiredStrategy)
+                        .sessionRegistry(sessionRegistry()))
+
+                // Remember me
+                .rememberMe(rememberMe -> rememberMe
+                        .key("uniqueAndSecretKey")
+                        .tokenValiditySeconds(Integer.MAX_VALUE)
+                        .rememberMeParameter("remember-me")
+                        .userDetailsService(customUserDetailsService))
+
+                // Add filters
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+
+                .addFilterAfter((request, response, chain) -> {
+                    HttpSession session = ((HttpServletRequest) request).getSession(false);
+                    if (session != null && sessionTracker != null) {
+                        sessionTracker.updateActivity(session.getId());
+                    }
+                    chain.doFilter(request, response);
+                }, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

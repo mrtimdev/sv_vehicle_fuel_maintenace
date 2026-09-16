@@ -1,5 +1,7 @@
 package sv.timdev.service;
 
+import java.time.LocalDateTime;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,7 +30,9 @@ public class TemporaryCompanySmallTruckMatchingService {
             }
             unlink(linked);
         }
-        repository.findByTruck_IdAndDateAndCompanySmallTruckIsNullOrderByIdAsc(company.getTruck().getId(), company.getDate())
+        repository
+                .findByTruck_IdAndDateAndCompanySmallTruckIsNullOrderByIdAsc(company.getTruck().getId(),
+                        company.getDate())
                 .stream()
                 .filter(temporary -> CompanySmallTruckRecordMatch.matches(temporary, company))
                 .findFirst()
@@ -42,6 +46,8 @@ public class TemporaryCompanySmallTruckMatchingService {
     private void deduct(TemporaryCompanySmallTruck temporary, CompanySmallTruck company) {
         temporary.setCompanySmallTruck(company);
         company.setStatus(Status.DEDUCTED);
+        company.setDeductedAt(LocalDateTime.now());
+        company.setDeductedBy(company.getUpdatedBy() != null ? company.getUpdatedBy() : company.getCreatedBy());
         temporary.setStatus(Status.DEDUCTED);
         temporary.setUpdatedBy(company.getUpdatedBy() != null ? company.getUpdatedBy() : company.getCreatedBy());
         repository.save(temporary);
@@ -50,7 +56,8 @@ public class TemporaryCompanySmallTruckMatchingService {
     private void unlink(TemporaryCompanySmallTruck temporary) {
         temporary.setCompanySmallTruck(null);
         temporary.setStatus(Status.PENDING);
-        // Release the unique company-small-truck key before another row is linked or its company record is deleted.
+        // Release the unique company-small-truck key before another row is linked or
+        // its company record is deleted.
         repository.saveAndFlush(temporary);
     }
 }

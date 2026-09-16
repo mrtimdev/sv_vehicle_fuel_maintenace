@@ -12,11 +12,10 @@ import lombok.AllArgsConstructor;
 import sv.timdev.entity.Truck;
 import sv.timdev.repository.TruckRepository;
 
-
 @AllArgsConstructor
 @Service
 public class TruckService {
-    
+
     private TruckRepository truckRepo;
 
     public List<Truck> getAll() {
@@ -35,7 +34,6 @@ public class TruckService {
         return truckRepo.findByLicensePlateContainingIgnoreCase(licensePlate, pageable);
     }
 
-
     public Optional<Truck> findById(Long id) {
         return truckRepo.findById(id);
     }
@@ -43,8 +41,6 @@ public class TruckService {
     public Optional<Truck> findByLicensePlate(String lp) {
         return truckRepo.findByLicensePlate(lp);
     }
-
-    
 
     public Truck save(Truck truck) {
         return truckRepo.save(truck);
@@ -54,13 +50,12 @@ public class TruckService {
         return truckRepo.saveAll(trucks);
     }
 
-
     public Optional<Truck> getByLicensePlate(String lp) {
         return truckRepo.findByLicensePlate(lp);
     }
 
     public void deleteById(Long id) {
-        truckRepo.deleteById(id); 
+        truckRepo.deleteById(id);
     }
 
     public List<Truck> findTrucksWithoutAverages(Long truckId) {

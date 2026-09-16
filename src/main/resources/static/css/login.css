@@ -1,0 +1,53 @@
+/* ============================================================
+   SV Vehicles Fuel Maintenance — Login page styles
+   ============================================================ */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { font-family: 'Plus Jakarta Sans', 'Battambang', sans-serif; background: #060B17; }
+
+.aurora {
+    position: absolute; border-radius: 9999px;
+    filter: blur(90px); opacity: .45; will-change: transform;
+}
+@keyframes auroraA {
+    0%,100% { transform: translate(0,0) scale(1); }
+    33%     { transform: translate(45px,-35px) scale(1.12); }
+    66%     { transform: translate(-35px,25px) scale(.94); }
+}
+@keyframes auroraB {
+    0%,100% { transform: translate(0,0) scale(1); }
+    33%     { transform: translate(-40px,30px) scale(1.06); }
+    66%     { transform: translate(30px,-25px) scale(1.14); }
+}
+
+.fade-in   { animation: fadeIn   .35s ease both; }
+.fade-down { animation: fadeDown .8s cubic-bezier(.22,1,.36,1) both; }
+.fade-up   { animation: fadeUp   .8s cubic-bezier(.22,1,.36,1) both; }
+@keyframes fadeIn   { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeUp   { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+.shake { animation: shake .5s ease-in-out; }
+@keyframes shake {
+    0%,100% { transform: translateX(0); }
+    10%,30%,50%,70%,90% { transform: translateX(-5px); }
+    20%,40%,60%,80% { transform: translateX(5px); }
+}
+
+.btn-shine { position: relative; overflow: hidden; isolation: isolate; }
+.btn-shine::after {
+    content: ''; position: absolute; top: 0; left: -85%;
+    width: 50%; height: 100%;
+    background: linear-gradient(105deg, transparent, rgba(255,255,255,.35), transparent);
+    transform: skewX(-20deg); transition: left .6s ease;
+    z-index: 1; pointer-events: none;
+}
+.btn-shine:hover::after { left: 130%; }
+
+.logo-glow { animation: logoGlow 3.2s ease-in-out infinite; }
+@keyframes logoGlow {
+    0%,100% { box-shadow: 0 0 18px rgba(59,130,246,.35), 0 0 45px rgba(37,99,235,.15); }
+    50%     { box-shadow: 0 0 30px rgba(59,130,246,.6), 0 0 80px rgba(37,99,235,.3); }
+}
+
+.tagline-badge { animation: pulseBadge 2.4s ease-in-out infinite; }
+@keyframes pulseBadge { 0%,100% { opacity: .75; } 50% { opacity: 1; } }
