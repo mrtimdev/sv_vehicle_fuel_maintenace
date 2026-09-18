@@ -1,6 +1,7 @@
 package sv.timdev.service;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -46,7 +47,7 @@ public class TemporaryCompanySmallTruckMatchingService {
     private void deduct(TemporaryCompanySmallTruck temporary, CompanySmallTruck company) {
         temporary.setCompanySmallTruck(company);
         company.setStatus(Status.DEDUCTED);
-        company.setDeductedAt(LocalDateTime.now());
+        company.setDeductedAt(company.getDate().atTime(LocalTime.now()));
         company.setDeductedBy(company.getUpdatedBy() != null ? company.getUpdatedBy() : company.getCreatedBy());
         temporary.setStatus(Status.DEDUCTED);
         temporary.setUpdatedBy(company.getUpdatedBy() != null ? company.getUpdatedBy() : company.getCreatedBy());

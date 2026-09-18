@@ -31,6 +31,124 @@
         .maintenance-details {
             display: none;
         }
+
+        /* Sticky desktop table */
+        .sticky-table-wrap {
+            overflow: auto;
+            max-height: 82vh;
+            position: relative;
+        }
+
+        .sticky-table {
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .sticky-table th,
+        .sticky-table td {
+            border: 1px solid #d1d5db;
+            white-space: nowrap;
+        }
+
+        .dark .sticky-table th,
+        .dark .sticky-table td {
+            border-color: #374151;
+        }
+
+        .sticky-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #e5e7eb;
+        }
+
+        .dark .sticky-table thead th {
+            background: #374151;
+        }
+
+        .sticky-table .scl,
+        .sticky-table .scr {
+            position: sticky;
+            z-index: 11;
+            backdrop-filter: blur(5px);
+        }
+
+        .sticky-table thead .scl,
+        .sticky-table thead .scr {
+            z-index: 13;
+        }
+
+        .dark .sticky-table tbody .scl {
+            background: #1f293766;
+        }
+
+        .sticky-table tbody .scr {
+            background: #ffffff99;
+        }
+
+        .dark .sticky-table tbody .scr {
+            background: #1f2937;
+        }
+
+        .sticky-table tbody tr:hover .scl,
+        .sticky-table tbody tr:hover .scr {
+            background: #f9fafb;
+        }
+
+        .dark .sticky-table tbody tr:hover .scl,
+        .dark .sticky-table tbody tr:hover .scr {
+            background: #374151;
+        }
+
+        .scl-0 {
+            left: 0;
+            min-width: 110px;
+        }
+
+        .scl-1 {
+            left: 115px;
+            min-width: 80px;
+            box-shadow: 4px 0 6px -2px rgba(0, 0, 0, 0.08);
+        }
+
+        .license-plate {
+            left: 110px !important;
+        }
+
+        .scr-0 {
+            right: 0;
+            min-width: 100px;
+        }
+
+        .scr-1 {
+            right: 115px;
+            min-width: 110px;
+        }
+
+        .scr-2 {
+            right: 233px;
+            min-width: 230px;
+            box-shadow: -4px 0 6px -2px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Keeps the action menu visible outside the scroll container. */
+        #action-dropdown-panel {
+            position: fixed;
+            z-index: 9999;
+            width: 200px;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            padding: 4px 0;
+            display: none;
+        }
+
+        .dark #action-dropdown-panel {
+            background: #1f2937;
+            border-color: #374151;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+        }
     </style>
 </head>
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Dashboard')}">
@@ -191,21 +309,24 @@
                     </div>
 
 
-                    <div th:if="${isDesktop}" class="overflow-x-auto">
-                        <table class="w-full border-collapse border border-gray-300 dark:border-gray-700">
+                    <div th:if="${isDesktop}" class="sticky-table-wrap">
+                        <table class="w-full sticky-table">
                             <thead>
                                 <tr class="bg-gray-200 dark:bg-gray-700 text-left transition-colors duration-300">
                                     <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                         th:text="#{no}" style="width: 10px;">No</th>
                                     <th style="width: 120px;"
-                                        class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300 scl scl-0"
                                         th:text="#{date}">កាលបរិច្ឆេទ</th>
                                     <th style="width: 80px;"
-                                        class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300 scl scl-1 license-plate"
                                         th:text="#{license_plate}">លេខឡាន</th>
-                                    <th th:if="${setting.showFatsAndOilMaintenance}" class="p-3 text-center border">ស្ថានភាពបាញ់ខ្លាញ់</th>
-                                    <th th:if="${setting.showFatsAndOilMaintenance}" class="p-3 text-center border">ស្ថានភាពប្តូរប្រេង</th>
-                                    <th th:if="${setting.showFatsAndOilMaintenance}" class="p-3 text-center border">ព័ត៌មានគីឡូ</th>
+                                    <th th:if="${setting.showFatsAndOilMaintenance}" class="p-3 text-center border">
+                                        ស្ថានភាពបាញ់ខ្លាញ់</th>
+                                    <th th:if="${setting.showFatsAndOilMaintenance}" class="p-3 text-center border">
+                                        ស្ថានភាពប្តូរប្រេង</th>
+                                    <th th:if="${setting.showFatsAndOilMaintenance}" class="p-3 text-center border">
+                                        ព័ត៌មានគីឡូ</th>
                                     <th style="width: 80px;"
                                         class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                         th:text="#{truck_size}"></th>
@@ -229,7 +350,6 @@
                                         Revise Status</th>
 
                                     <th scope="col" class="do-table-heading">DO Number</th>
-                                    <th scope="col" class="do-table-heading">Image</th>
 
                                     <th style="width: 160px;"
                                         class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
@@ -242,10 +362,12 @@
                                         th:text="#{created_at}">បង្កើតនៅ</th>
 
                                     <th style="width: 250px;"
-                                        class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300 scr scr-2"
                                         th:text="#{fuel_actions}"></th>
+                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300 scr scr-1">DO Action
+                                    </th>
                                     <th style="width: 80px;"
-                                        class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300 scr scr-0"
                                         th:text="#{actions}">សកម្មភាព</th>
                                 </tr>
                             </thead>
@@ -257,19 +379,25 @@
                                     <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
                                         th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}">1
                                     </td>
-                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 scl scl-0"
                                         th:text="${#temporals.format(data.date, 'MMM dd, yyyy')}"></td>
-                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 scl scl-1 license-plate"
                                         th:text="${data.truck.licensePlate}"></td>
-                                    <td th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}" class="p-3 text-center border"
+                                    <td th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}"
+                                        class="p-3 text-center border"
                                         th:classappend="${maintenance?.fats?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.fats?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' bg-white dark:bg-gray-800')}"
-                                        th:text="${maintenance != null and maintenance.hasApprovedFatsRequest() ? maintenance.fats.status : ''}"></td>
-                                    <td th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}" class="p-3 text-center border"
+                                        th:text="${maintenance != null and maintenance.hasApprovedFatsRequest() ? maintenance.fats.status : ''}">
+                                    </td>
+                                    <td th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}"
+                                        class="p-3 text-center border"
                                         th:classappend="${maintenance?.oils?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.oils?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' bg-white dark:bg-gray-800')}"
-                                        th:text="${maintenance != null and maintenance.hasApprovedOilsRequest() ? maintenance.oils.status : ''}"></td>
-                                    <td th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}" class="p-3 text-center border">
+                                        th:text="${maintenance != null and maintenance.hasApprovedOilsRequest() ? maintenance.oils.status : ''}">
+                                    </td>
+                                    <td th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}"
+                                        class="p-3 text-center border">
                                         <div x-data="{ open: false }" class="relative">
-                                            <button type="button" @click="open = !open" th:if="${maintenance != null and maintenance.hasAnyApprovedRequest()}"
+                                            <button type="button" @click="open = !open"
+                                                th:if="${maintenance != null and maintenance.hasAnyApprovedRequest()}"
                                                 class="rounded-lg bg-blue-600 px-3 py-2 text-white"><i
                                                     class="fa fa-eye"></i></button>
                                             <div x-show="open" x-cloak @click.away="open = false"
@@ -303,9 +431,15 @@
                                                         <p>Requester: <b
                                                                 th:text="${maintenance.fats.request.requester != null ? maintenance.fats.request.requester.name + ' (#' + maintenance.fats.request.requester.id + ')' : '—'}"></b>
                                                         </p>
-                                                        <p>Reason: <b th:text="${maintenance.fats.request.reason ?: '—'}"></b></p>
-                                                        <p>Approved by: <b th:text="${maintenance.fats.request.approvedBy?.name ?: '—'}"></b></p>
-                                                        <p>Deduction: <b th:text="${maintenance.fats.request.deductionStatus ?: 'PENDING'}"></b></p>
+                                                        <p>Reason: <b
+                                                                th:text="${maintenance.fats.request.reason ?: '—'}"></b>
+                                                        </p>
+                                                        <p>Approved by: <b
+                                                                th:text="${maintenance.fats.request.approvedBy?.name ?: '—'}"></b>
+                                                        </p>
+                                                        <p>Deduction: <b
+                                                                th:text="${maintenance.fats.request.deductionStatus ?: 'PENDING'}"></b>
+                                                        </p>
                                                     </div>
                                                     <div th:if="${maintenance != null and maintenance.hasApprovedOilsRequest()}"
                                                         class="rounded bg-blue-50 p-2 dark:bg-blue-900/20">
@@ -317,9 +451,15 @@
                                                         <p>Requester: <b
                                                                 th:text="${maintenance.oils.request.requester != null ? maintenance.oils.request.requester.name + ' (#' + maintenance.oils.request.requester.id + ')' : '—'}"></b>
                                                         </p>
-                                                        <p>Reason: <b th:text="${maintenance.oils.request.reason ?: '—'}"></b></p>
-                                                        <p>Approved by: <b th:text="${maintenance.oils.request.approvedBy?.name ?: '—'}"></b></p>
-                                                        <p>Deduction: <b th:text="${maintenance.oils.request.deductionStatus ?: 'PENDING'}"></b></p>
+                                                        <p>Reason: <b
+                                                                th:text="${maintenance.oils.request.reason ?: '—'}"></b>
+                                                        </p>
+                                                        <p>Approved by: <b
+                                                                th:text="${maintenance.oils.request.approvedBy?.name ?: '—'}"></b>
+                                                        </p>
+                                                        <p>Deduction: <b
+                                                                th:text="${maintenance.oils.request.deductionStatus ?: 'PENDING'}"></b>
+                                                        </p>
                                                     </div>
                                                 </div>
                                             </div>
@@ -352,8 +492,11 @@
                                             th:text="${data.reviseStatus ?: 'NONE'}">NONE</span>
                                     </td>
 
-                                    <td class="do-table-cell"><th:block th:replace="~{partials/delivery-order :: number(${data})}"></th:block></td>
-                                    <td class="do-table-cell"><th:block th:replace="~{partials/delivery-order :: image(${data}, '/company-small-trucks')}"></th:block></td>
+                                    <td class="do-table-cell">
+                                        <th:block
+                                            th:replace="~{partials/delivery-order :: number-with-image(${data}, '/company-small-trucks')}">
+                                        </th:block>
+                                    </td>
 
                                     <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
                                         th:text="${data.deductedBy?.fullName}"></td>
@@ -362,66 +505,68 @@
                                     <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
                                         th:text="${#temporals.format(data.createdAt, 'MMM dd, yyyy HH:mm a')}"></td>
 
-                                    <td
-                                        class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700">
+                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 scr scr-2">
 
                                         <div class="flex gap-2 items-center justify-center">
 
-                                            <a th:if="${data.status.name == 'PENDING'}"
-                                                th:href="@{/company-small-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, isByAdmin=true, backUrl=${requestPathWithParams})}"
-                                                class="cursor-pointer bg-green-600 text-white px-3 py-1 rounded-lg shadow">
+                                            <button th:if="${data.status.name == 'PENDING'}" type="button"
+                                                class="deduction-date-btn cursor-pointer bg-green-600 text-white px-3 py-1 rounded-lg shadow"
+                                                th:attr="data-deduct-url=@{/company-small-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, isByAdmin=true, backUrl=${requestPathWithParams})}">
                                                 <i class="fa fa-arrow-alt-circle-right"></i> Mark as Deducted
-                                            </a>
+                                            </button>
 
-                                            <a th:if="${
-                                            data.status.name == 'DEDUCTED'
-                                        }" th:href="@{/company-small-trucks/status/update(id=${data.id}, action='PENDING', isByAdmin=true, backUrl=${requestPathWithParams})}"
+                                            <a th:if="${data.status.name == 'DEDUCTED'}"
+                                                th:href="@{/company-small-trucks/status/update(id=${data.id}, action='PENDING', isByAdmin=true, backUrl=${requestPathWithParams})}"
                                                 class="!cursor-pointer bg-red-600 text-white px-3 py-1 rounded-lg shadow">
                                                 <i class="fa fa-arrow-alt-circle-left"></i> Change to Pending
                                             </a>
 
                                         </div>
-                                        <div th:replace="~{partials/delivery-order :: control(${data}, '/company-small-trucks')}"></div>
-
                                     </td>
 
-                                    <td
-                                        class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700">
-                                        <div x-data="{ open: false }" class="relative">
-                                            <!-- Dropdown toggle button -->
-                                            <button @click="open = !open"
-                                                class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-md text-sm flex items-center space-x-2">
-                                                <i class="fas fa-bars"></i>
-                                                <span>សកម្មភាព</span>
+                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 scr scr-1">
+                                        <div
+                                            th:replace="~{partials/delivery-order :: control(${data}, '/company-small-trucks')}">
+                                        </div>
+                                    </td>
+
+                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 scr scr-0">
+                                        <button type="button"
+                                            class="action-dd-btn bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-md text-sm inline-flex items-center space-x-2">
+                                            <i class="fas fa-bars"></i>
+                                            <span>សកម្មភាព</span>
+                                        </button>
+
+                                        <div class="action-dd-items" style="display:none">
+
+                                            <a th:if="${data.reviseStatus == null or data.reviseStatus.name != 'REVISED'}"
+                                                th:href="@{/company-small-trucks/edit/{id}(id=${data.id})}"
+                                                class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 space-x-2">
+                                                <i class="fas fa-edit text-green-500"></i>
+                                                <span th:text="#{edit}"></span>
+                                            </a>
+                                            <button type="button" disabled aria-disabled="true"
+                                                title="Revised records cannot be edited or deleted"
+                                                th:if="${data.reviseStatus != null and data.reviseStatus.name == 'REVISED'}"
+                                                class="cursor-not-allowed opacity-50 flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 space-x-2">
+                                                <i class="fas fa-edit text-green-500"></i>
+                                                <span th:text="#{edit}"></span>
                                             </button>
 
-                                            <!-- Dropdown menu -->
-                                            <div x-show="open" x-cloak @click.away="open = false" x-transition
-                                                class="absolute right-0 mt-2 w-52 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-
-                                                <a th:if="${data.reviseStatus == null or data.reviseStatus.name != 'REVISED'}" th:href="@{/company-small-trucks/edit/{id}(id=${data.id})}"
-                                                    class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 space-x-2">
-                                                    <i class="fas fa-edit text-green-500"></i>
-                                                    <span th:text="#{edit}"></span>
-                                                </a>
-<button type="button" disabled aria-disabled="true" title="Revised records cannot be edited or deleted" th:if="${data.reviseStatus != null and data.reviseStatus.name == 'REVISED'}"
-                                                    class="cursor-not-allowed opacity-50 flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 space-x-2">
-                                                    <i class="fas fa-edit text-green-500"></i>
-                                                    <span th:text="#{edit}"></span>
-                                                </button>
-
-                                                <a th:if="${data.reviseStatus == null or data.reviseStatus.name != 'REVISED'}" th:href="@{/company-small-trucks/delete/{id}(id=${data.id})}"
-                                                    class="flex items-center px-4 py-2 text-sm text-red-600 hover:bg-red-100 space-x-2"
-                                                    onclick="return confirm('Are you sure, delete this record?')">
-                                                    <i class="fas fa-trash-alt text-red-500"></i>
-                                                    <span th:text="#{delete}">លុប</span>
-                                                </a>
-<button type="button" disabled aria-disabled="true" title="Revised records cannot be edited or deleted" th:if="${data.reviseStatus != null and data.reviseStatus.name == 'REVISED'}"
-                                                    class="cursor-not-allowed opacity-50 flex items-center px-4 py-2 text-sm text-red-600 hover:bg-red-100 space-x-2">
-                                                    <i class="fas fa-trash-alt text-red-500"></i>
-                                                    <span th:text="#{delete}">លុប</span>
-                                                </button>
-                                            </div>
+                                            <a th:if="${data.reviseStatus == null or data.reviseStatus.name != 'REVISED'}"
+                                                th:href="@{/company-small-trucks/delete/{id}(id=${data.id})}"
+                                                class="flex items-center px-4 py-2 text-sm text-red-600 hover:bg-red-100 space-x-2"
+                                                onclick="return confirm('Are you sure, delete this record?')">
+                                                <i class="fas fa-trash-alt text-red-500"></i>
+                                                <span th:text="#{delete}">លុប</span>
+                                            </a>
+                                            <button type="button" disabled aria-disabled="true"
+                                                title="Revised records cannot be edited or deleted"
+                                                th:if="${data.reviseStatus != null and data.reviseStatus.name == 'REVISED'}"
+                                                class="cursor-not-allowed opacity-50 flex items-center px-4 py-2 text-sm text-red-600 hover:bg-red-100 space-x-2">
+                                                <i class="fas fa-trash-alt text-red-500"></i>
+                                                <span th:text="#{delete}">លុប</span>
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -442,7 +587,8 @@
                                     th:classappend="${data.status.name == 'PENDING' ? ' bg-yellow-100 text-yellow-800' : ' bg-green-100 text-green-800'}"
                                     th:text="${data.status}"></span>
                             </div>
-                            <div class="mb-3 grid grid-cols-2 gap-2 text-sm" th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}">
+                            <div class="mb-3 grid grid-cols-2 gap-2 text-sm"
+                                th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}">
                                 <div class="rounded-lg p-2" th:if="${maintenance.hasApprovedFatsRequest()}"
                                     th:classappend="${maintenance?.fats?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.fats?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' border bg-white dark:bg-gray-700')}">
                                     <p class="text-xs opacity-75">ស្ថានភាពបាញ់ខ្លាញ់</p><b
@@ -454,10 +600,12 @@
                                         th:text="${maintenance?.oils?.status ?: '—'}"></b>
                                 </div>
                             </div>
-                            <button type="button" th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}"
+                            <button type="button"
+                                th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}"
                                 class="maintenance-toggle mb-3 flex w-full items-center justify-center gap-2 rounded-lg border border-blue-300 px-3 py-2 text-sm font-semibold text-blue-600 dark:border-blue-700 dark:text-blue-400"><i
                                     class="fa fa-eye"></i><span>មើលព័ត៌មានគីឡូ</span></button>
-                            <div class="maintenance-details mb-3 grid grid-cols-2 gap-2 text-sm text-gray-700 dark:text-gray-200" th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}"
+                            <div class="maintenance-details mb-3 grid grid-cols-2 gap-2 text-sm text-gray-700 dark:text-gray-200"
+                                th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}"
                                 style="display: none;">
                                 <div><span class="text-gray-400">ផ្នែកការរ៉ាស់</span>
                                     <p th:text="${maintenance?.groupName ?: '—'}"></p>
@@ -486,7 +634,8 @@
                                 <div class="col-span-2"
                                     th:if="${maintenance == null or !maintenance.hasAnyApprovedRequest()}">
                                     <span class="font-bold text-red-600 dark:text-red-300"><i
-                                            class="fas fa-exclamation mr-1"></i> មិនទាន់ដាក់សំណើរ</span></div>
+                                            class="fas fa-exclamation mr-1"></i> មិនទាន់ដាក់សំណើរ</span>
+                                </div>
                                 <div class="col-span-2 rounded bg-red-50 p-2 dark:bg-red-900/20"
                                     th:if="${maintenance != null and maintenance.hasApprovedFatsRequest()}"><b
                                         class="text-red-700 dark:text-red-300">សំណើបាញ់ខ្លាញ់</b>
@@ -497,8 +646,11 @@
                                             th:text="${maintenance.fats.request.requester != null ? maintenance.fats.request.requester.name + ' (#' + maintenance.fats.request.requester.id + ')' : '—'}"></span>
                                     </p>
                                     <p>Reason: <span th:text="${maintenance.fats.request.reason ?: '—'}"></span></p>
-                                    <p>Approved by: <span th:text="${maintenance.fats.request.approvedBy?.name ?: '—'}"></span></p>
-                                    <p>Deduction: <span th:text="${maintenance.fats.request.deductionStatus ?: 'PENDING'}"></span></p>
+                                    <p>Approved by: <span
+                                            th:text="${maintenance.fats.request.approvedBy?.name ?: '—'}"></span></p>
+                                    <p>Deduction: <span
+                                            th:text="${maintenance.fats.request.deductionStatus ?: 'PENDING'}"></span>
+                                    </p>
                                 </div>
                                 <div class="col-span-2 rounded bg-blue-50 p-2 dark:bg-blue-900/20"
                                     th:if="${maintenance != null and maintenance.hasApprovedOilsRequest()}"><b
@@ -510,8 +662,11 @@
                                             th:text="${maintenance.oils.request.requester != null ? maintenance.oils.request.requester.name + ' (#' + maintenance.oils.request.requester.id + ')' : '—'}"></span>
                                     </p>
                                     <p>Reason: <span th:text="${maintenance.oils.request.reason ?: '—'}"></span></p>
-                                    <p>Approved by: <span th:text="${maintenance.oils.request.approvedBy?.name ?: '—'}"></span></p>
-                                    <p>Deduction: <span th:text="${maintenance.oils.request.deductionStatus ?: 'PENDING'}"></span></p>
+                                    <p>Approved by: <span
+                                            th:text="${maintenance.oils.request.approvedBy?.name ?: '—'}"></span></p>
+                                    <p>Deduction: <span
+                                            th:text="${maintenance.oils.request.deductionStatus ?: 'PENDING'}"></span>
+                                    </p>
                                 </div>
                             </div>
                             <div class="grid grid-cols-2 gap-2 text-sm text-gray-700 dark:text-gray-200">
@@ -547,8 +702,8 @@
                                 </div>
                                 <div><span class="text-gray-400">Revise Status</span>
                                     <p class="mt-1"><span class="inline-block rounded-md px-2 py-1 text-xs"
-                                        th:classappend="${data.reviseStatus != null and data.reviseStatus.name == 'PENDING' ? ' bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' : (data.reviseStatus != null and data.reviseStatus.name == 'REVISED' ? ' bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : ' bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200')}"
-                                        th:text="${data.reviseStatus ?: 'NONE'}"></span></p>
+                                            th:classappend="${data.reviseStatus != null and data.reviseStatus.name == 'PENDING' ? ' bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' : (data.reviseStatus != null and data.reviseStatus.name == 'REVISED' ? ' bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : ' bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200')}"
+                                            th:text="${data.reviseStatus ?: 'NONE'}"></span></p>
                                 </div>
                                 <div><span class="text-gray-400">អ្នកចាក់</span>
                                     <p th:text="${data.deductedBy?.fullName ?: '—'}"></p>
@@ -560,28 +715,39 @@
                                 </div>
                             </div>
                             <div class="mt-3">
-                                <p class="mb-2 text-sm font-semibold text-gray-500">Fuel Actions</p><a
-                                    th:if="${data.status.name == 'PENDING'}"
-                                    th:href="@{/company-small-trucks/status/update(id=${data.id},action='DEDUCTED',requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null},isByAdmin=true,backUrl=${requestPathWithParams})}"
-                                    class="block rounded-lg bg-green-600 px-3 py-2 text-center text-white"><i
-                                        class="fa fa-arrow-alt-circle-right"></i> Mark as Deducted</a><a
-                                    th:if="${data.status.name == 'DEDUCTED'}"
+                                <p class="mb-2 text-sm font-semibold text-gray-500">Fuel Actions</p>
+                                <button th:if="${data.status.name == 'PENDING'}" type="button"
+                                    class="deduction-date-btn block w-full rounded-lg bg-green-600 px-3 py-2 text-center text-white"
+                                    th:attr="data-deduct-url=@{/company-small-trucks/status/update(id=${data.id},action='DEDUCTED',requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null},isByAdmin=true,backUrl=${requestPathWithParams})}">
+                                    <i class="fa fa-arrow-alt-circle-right"></i> Mark as Deducted
+                                </button>
+                                <a th:if="${data.status.name == 'DEDUCTED'}"
                                     th:href="@{/company-small-trucks/status/update(id=${data.id},action='PENDING',isByAdmin=true,backUrl=${requestPathWithParams})}"
                                     class="block rounded-lg bg-red-600 px-3 py-2 text-center text-white"><i
                                         class="fa fa-arrow-alt-circle-left"></i> Change to Pending</a>
                             </div>
-                            <div th:replace="~{partials/delivery-order :: mobile-details(${data}, '/company-small-trucks')}"></div>
-                            <div class="mt-3 flex gap-2"><a th:if="${data.reviseStatus == null or data.reviseStatus.name != 'REVISED'}" th:href="@{/company-small-trucks/edit/{id}(id=${data.id})}"
+                            <div
+                                th:replace="~{partials/delivery-order :: mobile-details(${data}, '/company-small-trucks')}">
+                            </div>
+                            <div class="mt-3 flex gap-2"><a
+                                    th:if="${data.reviseStatus == null or data.reviseStatus.name != 'REVISED'}"
+                                    th:href="@{/company-small-trucks/edit/{id}(id=${data.id})}"
                                     class="flex-1 rounded-lg bg-blue-600 px-3 py-2 text-center text-white"><i
                                         class="fa fa-edit"></i> Edit</a>
-<button type="button" disabled aria-disabled="true" title="Revised records cannot be edited or deleted" th:if="${data.reviseStatus != null and data.reviseStatus.name == 'REVISED'}"
+                                <button type="button" disabled aria-disabled="true"
+                                    title="Revised records cannot be edited or deleted"
+                                    th:if="${data.reviseStatus != null and data.reviseStatus.name == 'REVISED'}"
                                     class="cursor-not-allowed opacity-50 flex-1 rounded-lg bg-blue-600 px-3 py-2 text-center text-white"><i
-                                        class="fa fa-edit"></i> Edit</button><a th:if="${data.reviseStatus == null or data.reviseStatus.name != 'REVISED'}"
+                                        class="fa fa-edit"></i> Edit</button><a
+                                    th:if="${data.reviseStatus == null or data.reviseStatus.name != 'REVISED'}"
                                     th:href="@{/company-small-trucks/delete/{id}(id=${data.id})}"
                                     onclick="return confirm('Are you sure, delete this record?')"
                                     class="rounded-lg bg-red-600 px-3 py-2 text-white"><i class="fa fa-trash"></i></a>
-<button type="button" disabled aria-disabled="true" title="Revised records cannot be edited or deleted" th:if="${data.reviseStatus != null and data.reviseStatus.name == 'REVISED'}"
-                                    class="cursor-not-allowed opacity-50 rounded-lg bg-red-600 px-3 py-2 text-white"><i class="fa fa-trash"></i></button>
+                                <button type="button" disabled aria-disabled="true"
+                                    title="Revised records cannot be edited or deleted"
+                                    th:if="${data.reviseStatus != null and data.reviseStatus.name == 'REVISED'}"
+                                    class="cursor-not-allowed opacity-50 rounded-lg bg-red-600 px-3 py-2 text-white"><i
+                                        class="fa fa-trash"></i></button>
                             </div>
                         </article>
                     </div>
@@ -712,33 +878,63 @@
         <div id="export-progress-modal" class="fixed inset-0 z-[9999] hidden">
             <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
             <div class="relative flex items-center justify-center min-h-screen p-4">
-                <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl p-8 w-full max-w-sm border border-gray-200 dark:border-gray-700">
+                <div
+                    class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl p-8 w-full max-w-sm border border-gray-200 dark:border-gray-700">
                     <div class="text-center">
                         <div class="relative inline-flex items-center justify-center w-20 h-20 mb-5">
                             <svg class="absolute w-20 h-20 -rotate-90" viewBox="0 0 80 80">
-                                <circle cx="40" cy="40" r="34" fill="none" stroke="#e5e7eb" stroke-width="6"/>
-                                <circle id="export-circle" cx="40" cy="40" r="34" fill="none" stroke="url(#export-grad)" stroke-width="6"
-                                        stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="213.6" style="transition: stroke-dashoffset 0.7s ease"/>
+                                <circle cx="40" cy="40" r="34" fill="none" stroke="#e5e7eb" stroke-width="6" />
+                                <circle id="export-circle" cx="40" cy="40" r="34" fill="none" stroke="url(#export-grad)"
+                                    stroke-width="6" stroke-linecap="round" stroke-dasharray="213.6"
+                                    stroke-dashoffset="213.6" style="transition: stroke-dashoffset 0.7s ease" />
                                 <defs>
                                     <linearGradient id="export-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                                        <stop offset="0%" stop-color="#22c55e"/>
-                                        <stop offset="100%" stop-color="#15803d"/>
+                                        <stop offset="0%" stop-color="#22c55e" />
+                                        <stop offset="100%" stop-color="#15803d" />
                                     </linearGradient>
                                 </defs>
                             </svg>
                             <i class="fas fa-file-excel text-green-600 text-2xl"></i>
                         </div>
                         <h3 class="text-lg font-bold text-gray-800 dark:text-gray-100 mb-1">Exporting Excel</h3>
-                        <p id="export-modal-status" class="text-sm text-gray-500 dark:text-gray-400 mb-4">Preparing data...</p>
+                        <p id="export-modal-status" class="text-sm text-gray-500 dark:text-gray-400 mb-4">Preparing
+                            data...</p>
                         <div class="bg-gray-100 dark:bg-gray-800 rounded-full h-2.5 overflow-hidden">
-                            <div id="export-progress-bar" class="h-full bg-gradient-to-r from-green-400 to-green-600 rounded-full" style="width:0%;transition:width 0.7s ease"></div>
+                            <div id="export-progress-bar"
+                                class="h-full bg-gradient-to-r from-green-400 to-green-600 rounded-full"
+                                style="width:0%;transition:width 0.7s ease"></div>
                         </div>
-                        <p id="export-progress-pct" class="text-3xl font-bold text-green-600 dark:text-green-400 mt-3">0%</p>
+                        <p id="export-progress-pct" class="text-3xl font-bold text-green-600 dark:text-green-400 mt-3">
+                            0%</p>
                     </div>
                 </div>
             </div>
         </div>
         <th:block th:replace="~{partials/delivery-order :: modal}"></th:block>
+        <div id="action-dropdown-panel"></div>
+
+        <!-- Deduction Date Modal -->
+        <div id="deduction-date-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl p-6 w-full max-w-sm mx-4">
+                <h3 class="text-lg font-bold text-gray-800 dark:text-gray-100 mb-4">
+                    <i class="fa fa-calendar-alt text-green-600 mr-2"></i>កំណត់កាលបរិច្ឆេទដកប្រេង
+                </h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">សូមជ្រើសរើសកាលបរិច្ឆេទសម្រាប់ deductedAt</p>
+                <input type="text" id="deduction-date-input"
+                    class="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-2.5 text-sm bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                    placeholder="Select date..." readonly />
+                <div class="flex gap-3 mt-5">
+                    <button type="button" id="deduction-date-cancel"
+                        class="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">
+                        បោះបង់
+                    </button>
+                    <button type="button" id="deduction-date-confirm"
+                        class="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-semibold hover:bg-green-700 shadow">
+                        <i class="fa fa-check mr-1"></i> យល់ព្រម
+                    </button>
+                </div>
+            </div>
+        </div>
     </th:block>
 </th:block>
 
@@ -777,76 +973,156 @@
         })
     </script>
     <script>
-        (function () {
-            var btn = document.getElementById('export-excel-btn');
-            if (!btn) return;
-            btn.addEventListener('click', function (e) {
-                e.preventDefault();
-                startExport(btn.getAttribute('href'));
-            });
+            (function () {
+                var btn = document.getElementById('export-excel-btn');
+                if (!btn) return;
+                btn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    startExport(btn.getAttribute('href'));
+                });
 
-            function setProgress(pct, status) {
-                document.getElementById('export-progress-bar').style.width = pct + '%';
-                document.getElementById('export-progress-pct').textContent = pct + '%';
-                var circle = document.getElementById('export-circle');
-                circle.style.strokeDashoffset = 213.6 - (213.6 * pct / 100);
-                if (status) document.getElementById('export-modal-status').textContent = status;
-            }
-
-            function startExport(url) {
-                var modal = document.getElementById('export-progress-modal');
-                modal.classList.remove('hidden');
-                setProgress(0, 'Preparing data...');
-
-                var timer;
-                var stages = [
-                    {pct: 20, status: 'Fetching records...', delay: 300},
-                    {pct: 50, status: 'Building spreadsheet...', delay: 700},
-                    {pct: 75, status: 'Formatting cells...', delay: 900}
-                ];
-                var i = 0;
-                function nextStage() {
-                    if (i < stages.length) {
-                        var s = stages[i++];
-                        setProgress(s.pct, s.status);
-                        timer = setTimeout(nextStage, s.delay);
-                    }
+                function setProgress(pct, status) {
+                    document.getElementById('export-progress-bar').style.width = pct + '%';
+                    document.getElementById('export-progress-pct').textContent = pct + '%';
+                    var circle = document.getElementById('export-circle');
+                    circle.style.strokeDashoffset = 213.6 - (213.6 * pct / 100);
+                    if (status) document.getElementById('export-modal-status').textContent = status;
                 }
-                timer = setTimeout(nextStage, 250);
 
-                fetch(url)
-                    .then(function (res) {
-                        if (!res.ok) throw new Error('Server returned ' + res.status);
-                        var cd = res.headers.get('Content-Disposition');
-                        var filename = 'company_small_trucks.xlsx';
-                        if (cd) {
-                            var m = cd.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-                            if (m) filename = m[1].replace(/['"]/g, '');
+                function startExport(url) {
+                    var modal = document.getElementById('export-progress-modal');
+                    modal.classList.remove('hidden');
+                    setProgress(0, 'Preparing data...');
+
+                    var timer;
+                    var stages = [
+                        { pct: 20, status: 'Fetching records...', delay: 300 },
+                        { pct: 50, status: 'Building spreadsheet...', delay: 700 },
+                        { pct: 75, status: 'Formatting cells...', delay: 900 }
+                    ];
+                    var i = 0;
+                    function nextStage() {
+                        if (i < stages.length) {
+                            var s = stages[i++];
+                            setProgress(s.pct, s.status);
+                            timer = setTimeout(nextStage, s.delay);
                         }
-                        return res.blob().then(function (blob) { return {blob: blob, filename: filename}; });
-                    })
-                    .then(function (r) {
-                        clearTimeout(timer);
-                        setProgress(100, 'Download ready!');
-                        var a = document.createElement('a');
-                        a.href = URL.createObjectURL(r.blob);
-                        a.download = r.filename;
-                        document.body.appendChild(a);
-                        a.click();
-                        document.body.removeChild(a);
-                        URL.revokeObjectURL(a.href);
-                        setTimeout(function () {
+                    }
+                    timer = setTimeout(nextStage, 250);
+
+                    fetch(url)
+                        .then(function (res) {
+                            if (!res.ok) throw new Error('Server returned ' + res.status);
+                            var cd = res.headers.get('Content-Disposition');
+                            var filename = 'company_small_trucks.xlsx';
+                            if (cd) {
+                                var m = cd.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                                if (m) filename = m[1].replace(/['"]/g, '');
+                            }
+                            return res.blob().then(function (blob) { return { blob: blob, filename: filename }; });
+                        })
+                        .then(function (r) {
+                            clearTimeout(timer);
+                            setProgress(100, 'Download ready!');
+                            var a = document.createElement('a');
+                            a.href = URL.createObjectURL(r.blob);
+                            a.download = r.filename;
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            URL.revokeObjectURL(a.href);
+                            setTimeout(function () {
+                                modal.classList.add('hidden');
+                                setProgress(0, 'Preparing data...');
+                            }, 1200);
+                        })
+                        .catch(function (err) {
+                            clearTimeout(timer);
                             modal.classList.add('hidden');
                             setProgress(0, 'Preparing data...');
-                        }, 1200);
-                    })
-                    .catch(function (err) {
-                        clearTimeout(timer);
-                        modal.classList.add('hidden');
-                        setProgress(0, 'Preparing data...');
-                        alert('Export failed: ' + err.message);
-                    });
+                            alert('Export failed: ' + err.message);
+                        });
+                }
+            })();
+    </script>
+    <script>
+        $(function () {
+            var deductUrl = '';
+            var fp = flatpickr('#deduction-date-input', {
+                dateFormat: 'Y-m-d',
+                altInput: true,
+                altFormat: 'M d, Y',
+                defaultDate: 'today'
+            });
+
+            $(document).on('click', '.deduction-date-btn', function () {
+                deductUrl = $(this).attr('data-deduct-url');
+                fp.setDate('today');
+                $('#deduction-date-modal').removeClass('hidden');
+            });
+
+            $('#deduction-date-cancel').click(function () {
+                $('#deduction-date-modal').addClass('hidden');
+                deductUrl = '';
+            });
+
+            $('#deduction-date-modal').click(function (e) {
+                if (e.target === this) {
+                    $(this).addClass('hidden');
+                    deductUrl = '';
+                }
+            });
+
+            $('#deduction-date-confirm').click(function () {
+                if (!deductUrl) return;
+                var selectedDate = $('#deduction-date-input').val();
+                var sep = deductUrl.indexOf('?') >= 0 ? '&' : '?';
+                var url = deductUrl + sep + 'deductionAt=' + encodeURIComponent(selectedDate);
+                window.location.href = url;
+            });
+        });
+    </script>
+    <script>
+        (function () {
+            var panel = document.getElementById('action-dropdown-panel');
+            if (!panel) return;
+            var activeBtn = null;
+
+            function closePanel() {
+                panel.style.display = 'none';
+                panel.innerHTML = '';
+                activeBtn = null;
             }
+
+            document.addEventListener('click', function (e) {
+                var btn = e.target.closest('.action-dd-btn');
+                if (btn) {
+                    e.stopPropagation();
+                    if (activeBtn === btn) {
+                        closePanel();
+                        return;
+                    }
+                    activeBtn = btn;
+                    var items = btn.parentElement.querySelector('.action-dd-items');
+                    if (!items) return;
+                    panel.innerHTML = items.innerHTML;
+                    panel.style.display = 'block';
+
+                    var rect = btn.getBoundingClientRect();
+                    var left = Math.max(0, rect.right - panel.offsetWidth);
+                    var top = rect.bottom + 4;
+                    if (top + panel.offsetHeight > window.innerHeight) {
+                        top = rect.top - panel.offsetHeight - 4;
+                    }
+                    panel.style.left = left + 'px';
+                    panel.style.top = top + 'px';
+                    return;
+                }
+                if (!e.target.closest('#action-dropdown-panel')) closePanel();
+            });
+
+            document.querySelector('.sticky-table-wrap')?.addEventListener('scroll', closePanel);
+            window.addEventListener('resize', closePanel);
         })();
     </script>
 

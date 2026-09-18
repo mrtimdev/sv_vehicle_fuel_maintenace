@@ -153,6 +153,9 @@ public class CompanySmallTruck {
     @Column(name = "deducted_at")
     private LocalDateTime deductedAt;
 
+    @Column(name = "telegram_message_id")
+    private Integer telegramMessageId;
+
     // when user back to pending after admin approved to pending
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "pending_by")
@@ -355,6 +358,14 @@ public class CompanySmallTruck {
 
     public void setDeductedAt(LocalDateTime deductedAt) {
         this.deductedAt = deductedAt;
+    }
+
+    public Integer getTelegramMessageId() {
+        return telegramMessageId;
+    }
+
+    public void setTelegramMessageId(Integer telegramMessageId) {
+        this.telegramMessageId = telegramMessageId;
     }
 
     public User getPendingBy() {

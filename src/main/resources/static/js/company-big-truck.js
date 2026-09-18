@@ -25,7 +25,7 @@ $(function () {
 
     // Set up the event handler BEFORE calling autoSelectDestination
     $('#destination').on('select2:select', function (e) {
-        console.log({e});
+        console.log({ e });
         const selected = e.params.data;
 
         const truckId = selected.truckId;
@@ -54,34 +54,34 @@ $(function () {
             dataType: 'json'
         }).then(function (data) {
 
-            if(data?.id) {
-                console.log({data});
-            // Check if option already exists to avoid duplicates
-            let existingOption = $('#destination').find('option[value="' + data.id + '"]');
+            if (data?.id) {
+                console.log({ data });
+                // Check if option already exists to avoid duplicates
+                let existingOption = $('#destination').find('option[value="' + data.id + '"]');
 
-            if (existingOption.length === 0) {
-                // Option doesn't exist, create and add it
-                const option = new Option(data.text, data.id, true, true);
-                $('#destination').append(option);
+                if (existingOption.length === 0) {
+                    // Option doesn't exist, create and add it
+                    const option = new Option(data.text, data.id, true, true);
+                    $('#destination').append(option);
+                }
+
+                // Set the value without triggering select2:select event
+                $('#destination').val(data.id).trigger('change');
+
+                // Now manually trigger the same logic as in select2:select
+                // This ensures all fields get populated
+                $('#totalDestination').val(data.settingName || '');
+                $('#totalKm').val(data.settingDistance || '');
+                $('#date').prop('readonly', true).val(data.date || '').trigger('change');
+
+                if (data.truckId) {
+                    $('#truck').val(data.truckId).trigger('change');
+                }
+
+                console.log('Auto-selected Destination ID:', data.id);
             }
 
-            // Set the value without triggering select2:select event
-            $('#destination').val(data.id).trigger('change');
 
-            // Now manually trigger the same logic as in select2:select
-            // This ensures all fields get populated
-            $('#totalDestination').val(data.settingName || '');
-            $('#totalKm').val(data.settingDistance || '');
-            $('#date').prop('readonly', true).val(data.date || '').trigger('change');
-
-            if (data.truckId) {
-                $('#truck').val(data.truckId).trigger('change');
-            }
-
-            console.log('Auto-selected Destination ID:', data.id);
-            }
-
-            
         });
     }
 
@@ -143,7 +143,9 @@ $(function () {
 
         // Recalculate totalOilsChange with current otherOils
         const otherOils = parseFloat($('#otherOils').val()) || 0;
-        $('#totalOilsChange').val((litreQuantity - otherOils).toFixed(2));
+        const totalOilsChange = (litreQuantity - otherOils).toFixed(2);
+        console.log('Total Oils Change:', totalOilsChange);
+        $('#totalOilsChange').val(totalOilsChange);
     });
 
     // WHEN MEASUREMENT IS SELECTED OR TOTAL KM CHANGES

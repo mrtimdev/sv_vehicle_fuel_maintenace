@@ -24,6 +24,9 @@ public class SubTruck {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Embedded
+    private DeliveryOrderDetails deliveryOrder;
+
     @DateTimeFormat(pattern = "MMM dd, yyyy")
     private LocalDate date;
 
@@ -80,6 +83,14 @@ public class SubTruck {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public DeliveryOrderDetails getDeliveryOrder() {
+        return deliveryOrder;
+    }
+
+    public void setDeliveryOrder(DeliveryOrderDetails deliveryOrder) {
+        this.deliveryOrder = deliveryOrder;
     }
 
     public LocalDate getDate() {

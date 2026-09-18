@@ -31,6 +31,9 @@
                         <th style="width: 250px;"
                             class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
                             គោលដៅសរុប</th>
+                        <th style="width: 360px;"
+                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700 bg-amber-50 dark:bg-amber-900/30">
+                            ចំនួនបុងដឹកទំនិញ</th>
                         <th style="width: 120px;"
                             class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                             th:text="#{total_distance}">ចម្ងាយសរុប</th>
@@ -67,7 +70,7 @@
 
                 <tbody>
                     <tr th:each="data, iterStat : ${trucks}"
-                        th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}"
+                        th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}, invoiceOk=${data.destination == null or data.destination.invoice == null or (data.destination.invoice.verify != null and data.destination.invoice.verify.allActioned)}"
                         th:classappend="${fuelBalance.depleted ? 'fuel-loan-danger' : ''}"
                         class="do-record border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300">
                         <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
@@ -161,6 +164,58 @@
                         </td>
                         <td class="text-left p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
                             th:text="${data.totalDestination}"></td>
+
+                        <!-- Cargo Ticket Verification -->
+                        <td class="p-2 border border-gray-300 dark:border-gray-700 bg-amber-50/20 dark:bg-amber-900/5"
+                            th:with="inv=${data.destination?.invoice}, vfy=${data.destination?.invoice?.verify}">
+                            <div th:if="${inv != null}" class="invoice-verify-section"
+                                th:attr="data-invoice-id=${inv.id}">
+                                <div class="grid grid-cols-2 gap-1">
+                                    <div th:each="field : ${ {'khb','generalCargo','blSoNo','eirOut','eirIn','deliveryNote','receipt','other'} }"
+                                        class="invoice-field-card rounded-md px-2 py-1.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700/50"
+                                        th:classappend="${(vfy != null and vfy.isFieldVerified(field)) ? 'verified' : ((vfy != null and vfy.isFieldRejected(field)) ? 'rejected' : '')}"
+                                        th:attr="data-field=${field}, data-verified=${(vfy != null and vfy.isFieldVerified(field)) ? 'true' : ((vfy != null and vfy.isFieldRejected(field)) ? 'false' : '')}, data-reason=${(vfy != null and vfy.getFieldReason(field) != null) ? vfy.getFieldReason(field) : ''}">
+                                        <div class="flex items-center justify-between mb-1">
+                                            <span class="text-[9px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider"
+                                                th:text="${field == 'khb' ? 'KHB' : (field == 'generalCargo' ? 'GC' : (field == 'blSoNo' ? 'BL/SO' : (field == 'eirOut' ? 'EIR Out' : (field == 'eirIn' ? 'EIR In' : (field == 'deliveryNote' ? 'DN' : (field == 'receipt' ? 'Receipt' : 'Other'))))))}"></span>
+                                            <strong class="text-xs font-bold text-gray-800 dark:text-gray-200"
+                                                th:text="${field == 'khb' ? (inv.khb ?: 0) : (field == 'generalCargo' ? (inv.generalCargo ?: 0) : (field == 'blSoNo' ? (inv.blSoNo ?: 0) : (field == 'eirOut' ? (inv.eirOut ?: 0) : (field == 'eirIn' ? (inv.eirIn ?: 0) : (field == 'deliveryNote' ? (inv.deliveryNote ?: 0) : (field == 'receipt' ? (inv.receipt ?: 0) : (inv.other ?: 0)))))))}">0</strong>
+                                        </div>
+                                        <div class="flex gap-2 mt-0.5">
+                                            <label class="invoice-check-label approve-label"
+                                                th:attr="data-action='approve', data-field=${field}, data-invoice-id=${inv.id}">
+                                                <input type="checkbox" class="invoice-verify-check" data-action="approve"
+                                                    th:checked="${vfy != null and vfy.isFieldVerified(field)}" />
+                                                <span>គ្រប់</span>
+                                            </label>
+                                            <label class="invoice-check-label reject-label"
+                                                th:attr="data-action='reject', data-field=${field}, data-invoice-id=${inv.id}"
+                                                th:title="${(vfy != null and vfy.isFieldRejected(field) and vfy.getFieldReason(field) != null) ? vfy.getFieldReason(field) : ''}">
+                                                <input type="checkbox" class="invoice-verify-check" data-action="reject"
+                                                    th:checked="${vfy != null and vfy.isFieldRejected(field)}" />
+                                                <span>មិនគ្រប់</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mt-1.5 flex items-center justify-between">
+                                    <span class="text-[10px] font-bold text-blue-700 dark:text-blue-300"
+                                        th:text="'Total: ' + (${inv.total ?: inv.calculateTotal()})"></span>
+                                    <div class="flex items-center gap-1.5">
+                                        <div class="w-14 h-1.5 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden">
+                                            <div class="invoice-progress-bar h-full rounded-full"
+                                                th:classappend="${vfy != null and vfy.allActioned} ? 'bg-green-500' : 'bg-amber-400'"
+                                                th:style="'width:' + ${(vfy != null ? vfy.actionedCount : 0) * 12.5} + '%'"></div>
+                                        </div>
+                                        <span class="invoice-action-counter text-[9px] font-bold"
+                                            th:classappend="${vfy != null and vfy.allActioned} ? 'text-green-600' : 'text-amber-600'"
+                                            th:text="${(vfy != null ? vfy.actionedCount : 0) + '/8'}">0/8</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <span th:if="${inv == null}" class="text-xs text-gray-400">—</span>
+                        </td>
+
                         <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
                             th:text="${data.getTotalKmFormat()}"></td>
                         <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
@@ -189,10 +244,21 @@
                         <td
                             class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700">
 
-                            <div class="flex gap-2 items-center justify-center">
-                                <a th:if="${data.status.name == 'PENDING' and !fuelBalance.depleted}"
-                                    th:href="@{/company-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, backUrl=${requestPathWithParams})}"
-                                    class="cursor-pointer bg-blue-600 text-white px-3 py-1 rounded-lg shadow">
+                            <div class="flex gap-2 items-center justify-center"
+                                th:with="deductionUrl=@{/company-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, backUrl=${requestPathWithParams})}">
+                                <!-- Has invoice: JS-gated button (bulk verify then redirect) -->
+                                <button th:if="${data.status.name == 'PENDING' and !fuelBalance.depleted and data.destination?.invoice != null}"
+                                    type="button"
+                                    class="mark-deducted-submit bg-blue-600 text-white px-3 py-1 rounded-lg shadow transition-all duration-200"
+                                    th:classappend="${invoiceOk} ? 'hover:bg-blue-700 cursor-pointer' : 'opacity-50 cursor-not-allowed'"
+                                    th:disabled="${!invoiceOk}"
+                                    th:attr="data-invoice-id=${data.destination.invoice.id}, data-deduction-url=${deductionUrl}">
+                                    <i class="fa fa-check-double"></i> <span th:text="#{mark_as_deducted}"></span>
+                                </button>
+                                <!-- No invoice: direct link -->
+                                <a th:if="${data.status.name == 'PENDING' and !fuelBalance.depleted and (data.destination == null or data.destination.invoice == null)}"
+                                    th:href="${deductionUrl}"
+                                    class="cursor-pointer bg-blue-600 text-white px-3 py-1 rounded-lg shadow hover:bg-blue-700">
                                     <i class="fa fa-check-double"></i> <span th:text="#{mark_as_deducted}"></span>
                                 </a>
                                 <button th:if="${data.status.name == 'PENDING' and fuelBalance.depleted}"
@@ -200,9 +266,7 @@
                                     class="cursor-not-allowed opacity-50 bg-blue-600 text-white px-3 py-1 rounded-lg shadow">
                                     <i class="fa fa-check-double" aria-hidden="true"></i> <span th:text="#{mark_as_deducted}"></span>
                                 </button>
-                                <a class="text-green-500" th:if="${
-                                        data.status.name == 'DEDUCTED'
-                                    }">
+                                <a class="text-green-500" th:if="${data.status.name == 'DEDUCTED'}">
                                     <i class="fa fa-check-double"></i> <span th:text="#{Deducted}"></span>
                                 </a>
                             </div>

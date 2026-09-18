@@ -51,8 +51,14 @@ public class CompanyTruck {
     @Embedded
     private DeliveryOrderDetails deliveryOrder;
 
-    public DeliveryOrderDetails getDeliveryOrder() { return deliveryOrder; }
-    public void setDeliveryOrder(DeliveryOrderDetails deliveryOrder) { this.deliveryOrder = deliveryOrder; }
+    public DeliveryOrderDetails getDeliveryOrder() {
+        return deliveryOrder;
+    }
+
+    public void setDeliveryOrder(DeliveryOrderDetails deliveryOrder) {
+        this.deliveryOrder = deliveryOrder;
+    }
+
     @DateTimeFormat(pattern = "MMM dd, yyyy")
     private LocalDate date;
 
@@ -154,6 +160,9 @@ public class CompanyTruck {
 
     @Column(name = "deducted_at")
     private LocalDateTime deductedAt;
+
+    @Column(name = "telegram_message_id")
+    private Integer telegramMessageId;
 
     // when user back to pending after admin approved to pending
     @ManyToOne(fetch = FetchType.LAZY)
@@ -357,6 +366,14 @@ public class CompanyTruck {
 
     public void setDeductedAt(LocalDateTime deductedAt) {
         this.deductedAt = deductedAt;
+    }
+
+    public Integer getTelegramMessageId() {
+        return telegramMessageId;
+    }
+
+    public void setTelegramMessageId(Integer telegramMessageId) {
+        this.telegramMessageId = telegramMessageId;
     }
 
     public User getPendingBy() {

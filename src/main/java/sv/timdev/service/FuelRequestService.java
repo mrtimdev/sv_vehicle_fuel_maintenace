@@ -9,6 +9,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import lombok.AllArgsConstructor;
 import sv.timdev.dto.ApproveStatus;
@@ -27,6 +28,7 @@ public class FuelRequestService {
     private FuelRequestRepository repository;
     private TruckRepository truckRepository;
     private  UserService userService;
+    private DeliveryOrderAttachmentStorage deliveryOrderStorage;
 
     public List<FuelRequest> findAll() {
         return repository.findAll();
@@ -85,8 +87,17 @@ public class FuelRequestService {
         return dto;
     }
 
+    @Transactional
     public void deleteById(Long id) {
-        repository.deleteById(id);
+        var record = repository.findById(id).orElseThrow();
+        String attachmentKey = record.getDeliveryOrder() != null ? record.getDeliveryOrder().getAttachmentKey() : null;
+        repository.delete(record);
+        if (attachmentKey != null) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override public void afterCommit() { deliveryOrderStorage.delete(attachmentKey); }
+                    });
+        }
     }
 
 

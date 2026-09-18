@@ -78,19 +78,42 @@ public class TelegramBotService extends TelegramLongPollingBot {
         }
     }
     
-    // Send a formatted message
-    public void sendFormattedMessage(Long chatId, String text, String parseMode) {
-        if (!isInitialized || chatId == null) return;
-        
+    // Send a formatted message, returns the Telegram message ID (or null on failure)
+    public Integer sendFormattedMessage(Long chatId, String text, String parseMode) {
+        if (!isInitialized || chatId == null) return null;
+
         SendMessage message = new SendMessage();
         message.setChatId(chatId.toString());
         message.setText(text);
         message.setParseMode(parseMode); // "HTML" or "Markdown"
-        
+
         try {
-            execute(message);
+            org.telegram.telegrambots.meta.api.objects.Message sent = execute(message);
+            return sent != null ? sent.getMessageId() : null;
         } catch (TelegramApiException e) {
             logger.error("Failed to send formatted message: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    // Reply to a specific message
+    public Integer replyToMessage(Long chatId, String text, String parseMode, Integer replyToMessageId) {
+        if (!isInitialized || chatId == null) return null;
+
+        SendMessage message = new SendMessage();
+        message.setChatId(chatId.toString());
+        message.setText(text);
+        message.setParseMode(parseMode);
+        if (replyToMessageId != null) {
+            message.setReplyToMessageId(replyToMessageId);
+        }
+
+        try {
+            org.telegram.telegrambots.meta.api.objects.Message sent = execute(message);
+            return sent != null ? sent.getMessageId() : null;
+        } catch (TelegramApiException e) {
+            logger.error("Failed to reply to message {}: {}", replyToMessageId, e.getMessage());
+            return null;
         }
     }
     

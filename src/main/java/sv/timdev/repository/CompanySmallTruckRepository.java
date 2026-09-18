@@ -68,6 +68,35 @@ public interface CompanySmallTruckRepository extends JpaRepository<CompanySmallT
                         @Param("status") Status status,
                         @Param("query") String query);
 
+        @Query(value = """
+                        SELECT c FROM CompanySmallTruck c
+                        JOIN FETCH c.truck t
+                        WHERE c.reviseStatus = :reviseStatus
+                          AND (:status IS NULL OR c.status = :status)
+                          AND (:query IS NULL OR :query = ''
+                               OR LOWER(t.licensePlate) LIKE LOWER(CONCAT('%', :query, '%'))
+                               OR LOWER(c.totalDestination) LIKE LOWER(CONCAT('%', :query, '%')))
+                          AND (:startDate IS NULL OR c.date >= :startDate)
+                          AND (:endDate IS NULL OR c.date <= :endDate)
+                        """, countQuery = """
+                        SELECT COUNT(c) FROM CompanySmallTruck c
+                        JOIN c.truck t
+                        WHERE c.reviseStatus = :reviseStatus
+                          AND (:status IS NULL OR c.status = :status)
+                          AND (:query IS NULL OR :query = ''
+                               OR LOWER(t.licensePlate) LIKE LOWER(CONCAT('%', :query, '%'))
+                               OR LOWER(c.totalDestination) LIKE LOWER(CONCAT('%', :query, '%')))
+                          AND (:startDate IS NULL OR c.date >= :startDate)
+                          AND (:endDate IS NULL OR c.date <= :endDate)
+                        """)
+        Page<CompanySmallTruck> findRevisionsPage(
+                        @Param("reviseStatus") ReviseStatus reviseStatus,
+                        @Param("status") Status status,
+                        @Param("query") String query,
+                        @Param("startDate") LocalDate startDate,
+                        @Param("endDate") LocalDate endDate,
+                        Pageable pageable);
+
         List<CompanySmallTruck> findByStatus(Status status);
 
         Page<CompanySmallTruck> findByStatus(Status status, Pageable pageable);

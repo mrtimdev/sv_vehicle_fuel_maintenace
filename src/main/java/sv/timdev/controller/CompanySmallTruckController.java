@@ -696,6 +696,7 @@ public class CompanySmallTruckController {
             @RequestParam(required = false) Long requestId,
             @RequestParam(required = false) String requestNote,
             @RequestParam(required = false) Boolean isByAdmin,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate deductionAt,
             RedirectAttributes redirectAttributes,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
 
@@ -718,6 +719,12 @@ public class CompanySmallTruckController {
                 if (isByAdmin == null) {
                     truck.setDeductedBy(user);
                     truck.setDeductedAt(LocalDateTime.now());
+                } else if (deductionAt != null) {
+                    truck.setDeductedBy(user);
+                    truck.setDeductedAt(deductionAt.atStartOfDay());
+                } else {
+                    truck.setDeductedBy(user);
+                    truck.setDeductedAt(LocalDateTime.now());
                 }
 
                 String message = String.format(
@@ -737,9 +744,21 @@ public class CompanySmallTruckController {
 
                 redirectAttributes.addFlashAttribute("success", "Record on " + dateString + ", "
                         + truck.getTruck().getLicensePlate() + " update status to " + action.toUpperCase());
-                notificationService.sendMarkdownNotification(
-                        "🔔 Small Truck Deduction Notify",
-                        message);
+
+                Integer existingMsgId = truck.getTelegramMessageId();
+                Integer sentMsgId;
+                if (existingMsgId != null) {
+                    sentMsgId = notificationService.replyMarkdownNotification(
+                            "🔔 Small Truck Re-Deduction Notify",
+                            message, existingMsgId);
+                } else {
+                    sentMsgId = notificationService.sendMarkdownNotification(
+                            "🔔 Small Truck Deduction Notify",
+                            message);
+                }
+                if (sentMsgId != null) {
+                    truck.setTelegramMessageId(sentMsgId);
+                }
             }
             case "PENDING" -> {
                 truck.setStatus(Status.PENDING);
@@ -752,6 +771,32 @@ public class CompanySmallTruckController {
                 truck.setRequestStatus(RequestStatus.REQUESTED);
                 redirectAttributes.addFlashAttribute("success", "Record on " + dateString + ", "
                         + truck.getTruck().getLicensePlate() + " update status to " + action.toUpperCase());
+
+                String pendingMessage = String.format(
+                        """
+                                📌 *Transaction Information*
+                                • License Plate: `%s`
+                                • Record Date: `%s`
+                                • Destination: `%s`
+
+                                ⚙️ *Action Performed*
+                                • Status Changed To: *PENDING*
+                                • Changed By: `%s`""",
+                        truck.getTruck().getLicensePlate(),
+                        dateString,
+                        truck.getTotalDestination(),
+                        user.fullName());
+
+                Integer existingMsgId = truck.getTelegramMessageId();
+                if (existingMsgId != null) {
+                    notificationService.replyMarkdownNotification(
+                            "🔄 Small Truck Status Changed",
+                            pendingMessage, existingMsgId);
+                } else {
+                    notificationService.sendMarkdownNotification(
+                            "🔄 Small Truck Status Changed",
+                            pendingMessage);
+                }
             }
             case "REQUESTED" -> {
                 truck.setRequestNote(requestNote.trim());

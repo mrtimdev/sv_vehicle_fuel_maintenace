@@ -1,11 +1,19 @@
 package sv.timdev.service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,6 +58,54 @@ public class TruckRevisionService {
     @Transactional(readOnly = true)
     public List<TruckRevisionItemDTO> findRevisedRecords(String truckType, String query) {
         return findRevisions(truckType, query, ReviseStatus.REVISED);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> findPendingRevisionsPage(String truckType, String query,
+            LocalDate startDate, LocalDate endDate, int page, int size) {
+        return findRevisionsPage(truckType, query, ReviseStatus.PENDING, startDate, endDate, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> findRevisedRecordsPage(String truckType, String query,
+            LocalDate startDate, LocalDate endDate, int page, int size) {
+        return findRevisionsPage(truckType, query, ReviseStatus.REVISED, startDate, endDate, page, size);
+    }
+
+    private Map<String, Object> findRevisionsPage(String truckType, String query, ReviseStatus status,
+            LocalDate startDate, LocalDate endDate, int page, int size) {
+        String normalizedType = normalizeType(truckType, true);
+        String normalizedQuery = query == null ? "" : query.trim();
+        Status requiredStatus = status == ReviseStatus.PENDING ? Status.PENDING : null;
+
+        Pageable bigPageable = PageRequest.of(0, Integer.MAX_VALUE, Sort.by(Sort.Direction.DESC, "date", "id"));
+        Pageable smallPageable = PageRequest.of(0, Integer.MAX_VALUE, Sort.by(Sort.Direction.DESC, "date", "id"));
+
+        List<TruckRevisionItemDTO> allItems = new ArrayList<>();
+        if (!SMALL.equals(normalizedType)) {
+            companyTruckRepository.findRevisionsPage(status, requiredStatus, normalizedQuery, startDate, endDate, bigPageable)
+                    .forEach(record -> allItems.add(toDto(record, 1)));
+        }
+        if (!BIG.equals(normalizedType)) {
+            companySmallTruckRepository.findRevisionsPage(status, requiredStatus, normalizedQuery, startDate, endDate, smallPageable)
+                    .forEach(record -> allItems.add(toDto(record, 1)));
+        }
+
+        allItems.sort(Comparator.comparing(TruckRevisionItemDTO::date).reversed()
+                .thenComparing(Comparator.comparing(TruckRevisionItemDTO::id).reversed()));
+
+        long totalElements = allItems.size();
+        int totalPages = size > 0 ? (int) Math.ceil((double) totalElements / size) : 1;
+        int fromIndex = Math.min(page * size, allItems.size());
+        int toIndex = Math.min(fromIndex + size, allItems.size());
+        List<TruckRevisionItemDTO> pageContent = allItems.subList(fromIndex, toIndex);
+
+        return Map.of(
+                "content", pageContent,
+                "currentPage", page,
+                "totalPages", totalPages,
+                "totalElements", totalElements,
+                "pageSize", size);
     }
 
     private List<TruckRevisionItemDTO> findRevisions(String truckType, String query, ReviseStatus status) {
@@ -138,11 +194,30 @@ public class TruckRevisionService {
     private void applyBigTruckChanges(CompanyTruck record, TruckRevisionRequestDTO request) {
         record.setTotalDestination(request.getTotalDestination().trim());
         record.setTotalKm(request.getTotalKm());
+        recalculateFuel(record.getAverage(), record.getOtherOils(), request.getTotalKm(),
+                record::setLitreQuantity, record::setTotalOilsChange);
     }
 
     private void applySmallTruckChanges(CompanySmallTruck record, TruckRevisionRequestDTO request) {
         record.setTotalDestination(request.getTotalDestination().trim());
         record.setTotalKm(request.getTotalKm());
+        recalculateFuel(record.getAverage(), record.getOtherOils(), request.getTotalKm(),
+                record::setLitreQuantity, record::setTotalOilsChange);
+    }
+
+    private void recalculateFuel(Double average, String otherOilsStr, Double totalKm,
+            java.util.function.Consumer<Double> setLitreQuantity,
+            java.util.function.Consumer<Double> setTotalOilsChange) {
+        double avg = average != null ? average : 0;
+        double otherOils = 0;
+        if (otherOilsStr != null && !otherOilsStr.isBlank()) {
+            try { otherOils = Double.parseDouble(otherOilsStr.trim()); } catch (NumberFormatException ignored) {}
+        }
+        double km = totalKm != null ? totalKm : 0;
+        double litreQuantity = Math.round(((km * avg) - otherOils - 10) * 100.0) / 100.0;
+        double totalFuelFilling = Math.round((litreQuantity + otherOils) * 100.0) / 100.0;
+        setLitreQuantity.accept(litreQuantity);
+        setTotalOilsChange.accept(totalFuelFilling);
     }
 
     private TruckRevisionItemDTO toDto(CompanyTruck record, int groupSize) {

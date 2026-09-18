@@ -348,10 +348,12 @@ public class CompanyTruckService {
         if (attachmentKey != null) {
             String key = attachmentKey;
             org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
-                new org.springframework.transaction.support.TransactionSynchronization() {
-                    @Override public void afterCommit() { deliveryOrderStorage.delete(key); }
-                }
-            );
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            deliveryOrderStorage.delete(key);
+                        }
+                    });
         }
     }
 
@@ -402,6 +404,9 @@ public class CompanyTruckService {
 
         String destinationCode = dto.getTotalDestination().trim();
         dto.setTotalDestination(destinationCode);
+
+        dto.setLitreQuantity(dto.getLitreQuantity() != null ? Math.round(dto.getLitreQuantity()) : 0.0);
+        dto.setTotalOilsChange(dto.getTotalOilsChange() != null ? Math.round(dto.getTotalOilsChange()) : 0.0);
 
         List<CompanyTruck> duplicates = repository
                 .findAllByDateAndTruck_IdAndTotalDestinationAndTotalKmAndStatus(

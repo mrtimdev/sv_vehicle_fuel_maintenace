@@ -1,8 +1,10 @@
 package sv.timdev.controller;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -39,18 +41,26 @@ public class TruckRevisionController {
 
     @ResponseBody
     @GetMapping(value = "/ajax", produces = "application/json")
-    public List<TruckRevisionItemDTO> pendingRevisions(
+    public Map<String, Object> pendingRevisions(
             @RequestParam(name = "type", defaultValue = "ALL") String truckType,
-            @RequestParam(name = "q", defaultValue = "") String query) {
-        return service.findPendingRevisions(truckType, query);
+            @RequestParam(name = "q", defaultValue = "") String query,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size,
+            @RequestParam(name = "startDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(name = "endDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        return service.findPendingRevisionsPage(truckType, query, startDate, endDate, page, Math.max(1, Math.min(size, 100)));
     }
 
     @ResponseBody
     @GetMapping(value = "/ajax/revised", produces = "application/json")
-    public List<TruckRevisionItemDTO> revisedRecords(
+    public Map<String, Object> revisedRecords(
             @RequestParam(name = "type", defaultValue = "ALL") String truckType,
-            @RequestParam(name = "q", defaultValue = "") String query) {
-        return service.findRevisedRecords(truckType, query);
+            @RequestParam(name = "q", defaultValue = "") String query,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size,
+            @RequestParam(name = "startDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(name = "endDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        return service.findRevisedRecordsPage(truckType, query, startDate, endDate, page, Math.max(1, Math.min(size, 100)));
     }
 
     @ResponseBody

@@ -183,26 +183,45 @@ public class TelegramSettingService {
     }
     
     /**
-     * Send a formatted notification
+     * Send a formatted notification, returns the Telegram message ID from the first active setting
      */
-    public void sendFormattedNotification(String message, String parseMode) {
-        // if (!telegramBotService.isInitialized()) {
-        //     logger.warn("Bot not initialized, cannot send notification");
-        //     return;
-        // }
-        
+    public Integer sendFormattedNotification(String message, String parseMode) {
+        Integer messageId = null;
         List<TelegramSetting> activeSettings = repository.findByIsActiveTrue();
         for (TelegramSetting setting : activeSettings) {
             if (setting.getChatId() != null && !setting.getChatId().isEmpty()) {
                 try {
                     Long chatId = Long.valueOf(setting.getChatId());
                     telegramBotService.initialize(setting.getBotToken(), setting.getBotName());
-                    telegramBotService.sendFormattedMessage(chatId, message, parseMode);
+                    Integer id = telegramBotService.sendFormattedMessage(chatId, message, parseMode);
+                    if (messageId == null) messageId = id;
                 } catch (NumberFormatException e) {
                     logger.error("Invalid chat ID format for setting {}: {}", setting.getId(), setting.getChatId());
                 }
             }
         }
+        return messageId;
+    }
+
+    /**
+     * Reply to a Telegram message, returns the new message ID
+     */
+    public Integer sendReplyNotification(String message, String parseMode, Integer replyToMessageId) {
+        Integer messageId = null;
+        List<TelegramSetting> activeSettings = repository.findByIsActiveTrue();
+        for (TelegramSetting setting : activeSettings) {
+            if (setting.getChatId() != null && !setting.getChatId().isEmpty()) {
+                try {
+                    Long chatId = Long.valueOf(setting.getChatId());
+                    telegramBotService.initialize(setting.getBotToken(), setting.getBotName());
+                    Integer id = telegramBotService.replyToMessage(chatId, message, parseMode, replyToMessageId);
+                    if (messageId == null) messageId = id;
+                } catch (NumberFormatException e) {
+                    logger.error("Invalid chat ID format for setting {}: {}", setting.getId(), setting.getChatId());
+                }
+            }
+        }
+        return messageId;
     }
 
     public long countVerified() {

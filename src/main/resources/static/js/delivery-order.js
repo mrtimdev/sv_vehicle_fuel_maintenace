@@ -145,7 +145,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok || !result || response.redirected) {
                 throw new Error(result?.message || (response.status === 413 ? 'The attachment exceeds the upload limit.'
                     : response.status === 403 || response.redirected ? 'Your session expired or access was denied. Refresh the page and try again.'
-                    : 'Unable to save the delivery order. Please try again.'));
+                        : 'Unable to save the delivery order. Please try again.'));
             }
             document.querySelectorAll('.do-record-control').forEach(control => {
                 if (control.dataset.doEndpoint !== currentControl.dataset.doEndpoint) return;
@@ -156,16 +156,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 const record = control.closest('.do-record');
                 const label = record.querySelector('.do-record-number');
                 label.textContent = result.number; label.title = result.number;
-                control.querySelector('.do-button-label').textContent = 'Edit DO';
+                // control.querySelector('.do-button-label').textContent = 'Edit DO';
                 const image = record.querySelector('.do-image-preview');
-                image.hidden = !result.imageAttachment;
-                image.dataset.imageSrc = control.dataset.doImage;
-                image.dataset.imageName = result.attachmentName || '';
-                if (result.imageAttachment) image.querySelector('img').src = control.dataset.doImage;
-                else image.querySelector('img').removeAttribute('src');
-                record.querySelector('.do-no-image').hidden = result.imageAttachment;
+                if (image) {
+                    image.hidden = !result.imageAttachment;
+                    image.dataset.imageSrc = control.dataset.doImage;
+                    image.dataset.imageName = result.attachmentName || '';
+                    const thumbnail = image.querySelector('img');
+                    if (thumbnail) {
+                        if (result.imageAttachment) thumbnail.src = control.dataset.doImage;
+                        else thumbnail.removeAttribute('src');
+                    }
+                }
+                const noImage = record.querySelector('.do-no-image');
+                if (noImage) noImage.hidden = result.imageAttachment;
                 const link = record.querySelector('.do-record-file');
-                link.hidden = !result.attachmentName || result.imageAttachment;
+                if (link) link.hidden = !result.attachmentName || result.imageAttachment;
             });
             success = true;
         } catch (problem) { showError(problem.message); }

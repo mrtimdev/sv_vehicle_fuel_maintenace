@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.apache.poi.ss.usermodel.BorderStyle;
@@ -48,8 +49,11 @@ import sv.timdev.dto.Measurement;
 import sv.timdev.dto.RequestStatus;
 import sv.timdev.dto.Status;
 import sv.timdev.entity.CompanySmallTruck;
+import sv.timdev.dto.CompanyTruckFuelBalance;
 import sv.timdev.entity.CompanyTruck;
 import sv.timdev.entity.Destination;
+import sv.timdev.entity.DestinationInvoice;
+import sv.timdev.entity.DestinationInvoiceVerify;
 import sv.timdev.entity.DestinationSetting;
 import sv.timdev.entity.Truck;
 import sv.timdev.entity.User;
@@ -323,6 +327,8 @@ public class CompanyTruckController {
         // return "redirect:/company-trucks/create?truckId=" + truck.getId();
         // }
         // }
+        dto.setLitreQuantity(dto.getLitreQuantity() != null ? Math.round(dto.getLitreQuantity()) : 0.0);
+        dto.setTotalOilsChange(dto.getTotalOilsChange() != null ? Math.round(dto.getTotalOilsChange()) : 0.0);
         if (dto.getId() == null) {
             dto.setCreatedBy(user.getId());
             service.createTruck(dto);
@@ -740,6 +746,7 @@ public class CompanyTruckController {
             @RequestParam(required = false) Long requestId,
             @RequestParam(required = false) String requestNote,
             @RequestParam(required = false) Boolean isByAdmin,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate deductionAt,
             RedirectAttributes redirectAttributes,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
 
@@ -762,7 +769,62 @@ public class CompanyTruckController {
                 if (isByAdmin == null) {
                     truck.setDeductedBy(user);
                     truck.setDeductedAt(LocalDateTime.now());
+                } else if (deductionAt != null) {
+                    truck.setDeductedBy(user);
+                    truck.setDeductedAt(deductionAt.atStartOfDay());
+                } else {
+                    truck.setDeductedBy(user);
+                    truck.setDeductedAt(LocalDateTime.now());
                 }
+
+                Map<Long, CompanyTruckFuelBalance> balances = fuelLoanService.companyTruckBalances(List.of(truck));
+                CompanyTruckFuelBalance fuelBalance = balances.get(truck.getId());
+                String fuelTotal = fuelBalance != null ? fuelBalance.getRemainingQuantityFormat() : "N/A";
+
+                StringBuilder invoiceInfo = new StringBuilder();
+                Destination dest = truck.getDestination();
+                if (dest != null && dest.getInvoice() != null) {
+                    DestinationInvoice inv = dest.getInvoice();
+                    DestinationInvoiceVerify vfy = inv.getVerify();
+
+                    String[][] fields = {
+                        {"KHB", "khb"}, {"General Cargo", "generalCargo"}, {"BL/SO No", "blSoNo"},
+                        {"EIR Out", "eirOut"}, {"EIR In", "eirIn"}, {"Delivery Note", "deliveryNote"},
+                        {"Receipt", "receipt"}, {"Other", "other"}
+                    };
+                    invoiceInfo.append("\n\n📋 *ចំនួនបុងដឹកទំនិញ* (Total: `").append(inv.getTotal()).append("`)");
+                    for (String[] f : fields) {
+                        String label = f[0];
+                        String fieldName = f[1];
+                        Integer qty = switch (fieldName) {
+                            case "khb" -> inv.getKhb();
+                            case "generalCargo" -> inv.getGeneralCargo();
+                            case "blSoNo" -> inv.getBlSoNo();
+                            case "eirOut" -> inv.getEirOut();
+                            case "eirIn" -> inv.getEirIn();
+                            case "deliveryNote" -> inv.getDeliveryNote();
+                            case "receipt" -> inv.getReceipt();
+                            case "other" -> inv.getOther();
+                            default -> null;
+                        };
+                        int val = qty != null ? qty : 0;
+                        if (vfy != null && vfy.getFieldVerified(fieldName) != null) {
+                            boolean verified = Boolean.TRUE.equals(vfy.getFieldVerified(fieldName));
+                            if (verified) {
+                                invoiceInfo.append("\n• ").append(label).append(": `").append(val).append("` ✅ មានគ្រប់");
+                            } else {
+                                String reason = vfy.getFieldReason(fieldName);
+                                invoiceInfo.append("\n• ").append(label).append(": `").append(val).append("` ❌ មិនគ្រប់");
+                                if (reason != null && !reason.isBlank()) {
+                                    invoiceInfo.append(" — _").append(reason).append("_");
+                                }
+                            }
+                        } else {
+                            invoiceInfo.append("\n• ").append(label).append(": `").append(val).append("` ⚠️ មិនទាន់ផ្ទៀងផ្ទាត់");
+                        }
+                    }
+                }
+
                 String message = String.format(
                         """
                                 📌 *Transaction Information*
@@ -772,16 +834,31 @@ public class CompanyTruckController {
 
                                 ⚙️ *Action Performed*
                                 • Status Changed To: *DEDUCTED*
-                                • Performed By: `%s`""",
+                                • សរុបប្រេងចាក់អោយឡាន: `%s`
+                                • Performed By: `%s`%s""",
                         truck.getTruck().getLicensePlate(),
                         dateString,
                         truck.getTotalDestination(),
-                        user.fullName());
+                        fuelTotal,
+                        user.fullName(),
+                        invoiceInfo);
                 redirectAttributes.addFlashAttribute("success", "Record on " + dateString + ", "
                         + truck.getTruck().getLicensePlate() + " update status to " + action.toUpperCase());
-                notificationService.sendMarkdownNotification(
-                        "🔔 Big Truck Deduction Notify",
-                        message);
+
+                Integer existingMsgId = truck.getTelegramMessageId();
+                Integer sentMsgId;
+                if (existingMsgId != null) {
+                    sentMsgId = notificationService.replyMarkdownNotification(
+                            "🔔 Big Truck Re-Deduction Notify",
+                            message, existingMsgId);
+                } else {
+                    sentMsgId = notificationService.sendMarkdownNotification(
+                            "🔔 Big Truck Deduction Notify",
+                            message);
+                }
+                if (sentMsgId != null) {
+                    truck.setTelegramMessageId(sentMsgId);
+                }
             }
             case "PENDING" -> {
                 truck.setStatus(Status.PENDING);
@@ -794,6 +871,32 @@ public class CompanyTruckController {
                 truck.setRequestStatus(RequestStatus.REQUESTED);
                 redirectAttributes.addFlashAttribute("success", "Record on " + dateString + ", "
                         + truck.getTruck().getLicensePlate() + " update status to " + action.toUpperCase());
+
+                String pendingMessage = String.format(
+                        """
+                                📌 *Transaction Information*
+                                • License Plate: `%s`
+                                • Record Date: `%s`
+                                • Destination: `%s`
+
+                                ⚙️ *Action Performed*
+                                • Status Changed To: *PENDING*
+                                • Changed By: `%s`""",
+                        truck.getTruck().getLicensePlate(),
+                        dateString,
+                        truck.getTotalDestination(),
+                        user.fullName());
+
+                Integer existingMsgId = truck.getTelegramMessageId();
+                if (existingMsgId != null) {
+                    notificationService.replyMarkdownNotification(
+                            "🔄 Big Truck Status Changed",
+                            pendingMessage, existingMsgId);
+                } else {
+                    notificationService.sendMarkdownNotification(
+                            "🔄 Big Truck Status Changed",
+                            pendingMessage);
+                }
             }
             case "REQUESTED" -> {
                 truck.setRequestNote(requestNote.trim());
@@ -1276,7 +1379,8 @@ public class CompanyTruckController {
         createCell(row, 11, truck.getUpdatedAt() != null ? truck.getUpdatedAt() : "", datetimeStyle);
         createCell(row, 12, truck.getCreatedBy() != null ? truck.getCreatedBy().fullName() : "", dataStyle);
         createCell(row, 13, truck.getDeliveryOrder() != null && truck.getDeliveryOrder().getNumber() != null
-                ? truck.getDeliveryOrder().getNumber() : "", dataStyle);
+                ? truck.getDeliveryOrder().getNumber()
+                : "", dataStyle);
     }
 
     private void fillSmallTruckRow(Row row, CompanySmallTruck truck, CellStyle dataStyle, CellStyle numberStyle,
@@ -1296,7 +1400,8 @@ public class CompanyTruckController {
         createCell(row, 11, truck.getUpdatedAt() != null ? truck.getUpdatedAt() : "", datetimeStyle);
         createCell(row, 12, truck.getCreatedBy() != null ? truck.getCreatedBy().fullName() : "", dataStyle);
         createCell(row, 13, truck.getDeliveryOrder() != null && truck.getDeliveryOrder().getNumber() != null
-                ? truck.getDeliveryOrder().getNumber() : "", dataStyle);
+                ? truck.getDeliveryOrder().getNumber()
+                : "", dataStyle);
     }
 
     private CellStyle createHeaderStyle(Workbook workbook) {

@@ -5,11 +5,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import jakarta.persistence.criteria.Join;
@@ -21,6 +25,10 @@ import sv.timdev.entity.Truck;
 
 @Repository
 public interface SubTruckRepository extends JpaRepository<SubTruck, Long>, JpaSpecificationExecutor<SubTruck> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM SubTruck s WHERE s.id = :id")
+    Optional<SubTruck> findForDeliveryOrderUpdate(@Param("id") Long id);
 
     default Page<SubTruck> findFiltered(
             String licensePlate,

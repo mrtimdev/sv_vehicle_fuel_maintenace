@@ -9,12 +9,15 @@
             <div class="mx-auto sm:px-6 lg:px-8">
 
                 <!-- Success Message -->
-                <div th:if="${success}" class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4" role="alert">
+                <div th:if="${success}"
+                    class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4"
+                    role="alert">
                     <span class="block sm:inline" th:text="${success}"></span>
                 </div>
 
                 <!-- Error Message -->
-                <div th:if="${error}" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
+                <div th:if="${error}"
+                    class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
                     <span class="block sm:inline" th:text="${error}"></span>
                 </div>
 
@@ -26,78 +29,168 @@
 
 
                     <div class="flex gap-2 items-center">
-                        <a th:href="@{/destinations}" 
-                            th:text="#{back_to_list}"
+                        <a th:href="@{/destinations}" th:text="#{back_to_list}"
                             class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-md transition duration-200">
-                            
+
                         </a>
                     </div>
-                    
+
                 </div>
 
                 <div class="p-5 bg-white dark:bg-gray-800 rounded-lg shadow-md transition-colors duration-300">
-                    <form th:action="@{/destinations/store}" th:object="${destination}" id="form" method="post" class="space-y-4">
-                        <input type="hidden" th:if="${destination?.id != null}" th:field="*{id}"/>
-                        
-                        
-                        <input type="hidden" id="destinationSettingId" th:value="${destination.setting != null} ? ${destination.setting.id} : ''" />
-                        <input type="hidden" id="destinationSettingCode" th:value="${destination.setting != null} ? ${destination.setting.code} : ''" />
-                        <input type="hidden" id="destinationSettingName" th:value="${destination.setting != null} ? ${destination.setting.name} : ''" />
-                        <input type="hidden" id="destinationSettingDistanceFormat" th:value="${destination.setting != null} ? ${destination.setting.distanceFormat} : ''" />
+                    <form th:action="@{/destinations/store}" th:object="${destination}" id="form" method="post"
+                        class="space-y-4">
+                        <input type="hidden" th:if="${destination?.id != null}" th:field="*{id}" />
+
+
+                        <input type="hidden" id="destinationSettingId"
+                            th:value="${destination.setting != null} ? ${destination.setting.id} : ''" />
+                        <input type="hidden" id="destinationSettingCode"
+                            th:value="${destination.setting != null} ? ${destination.setting.code} : ''" />
+                        <input type="hidden" id="destinationSettingName"
+                            th:value="${destination.setting != null} ? ${destination.setting.name} : ''" />
+                        <input type="hidden" id="destinationSettingDistanceFormat"
+                            th:value="${destination.setting != null} ? ${destination.setting.distanceFormat} : ''" />
 
 
                         <div>
                             <div>
-                                <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300" th:text="#{destination}"></label>
-                                <select th:field="*{setting}" id="destinationSetting" required
-                                    style="width: 100%;"
+                                <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300"
+                                    th:text="#{destination}"></label>
+                                <select th:field="*{setting}" id="destinationSetting" required style="width: 100%;"
                                     class="w-full select rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
-                                    
+
                                 </select>
                             </div>
                         </div>
                         <div class="grid gap-5 grid-cols-2">
 
-                            
+
 
                             <div>
-                                <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300" th:text="#{date}"></label>
+                                <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300"
+                                    th:text="#{date}"></label>
                                 <input type="text" id="date" th:field="*{date}" th:value="${currentDate}"
                                     class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
-                                <p class="text-sm text-red-600" th:if="${#fields.hasErrors('date')}" th:errors="*{date}"></p>
+                                <p class="text-sm text-red-600" th:if="${#fields.hasErrors('date')}"
+                                    th:errors="*{date}"></p>
                             </div>
 
                             <div>
-                                <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300" th:text="#{truck}"></label>
-                                <select th:field="*{truck}" id="truck"
-                                    style="width: 100%;"
-                                    required
+                                <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300"
+                                    th:text="#{truck}"></label>
+                                <select th:field="*{truck}" id="truck" style="width: 100%;" required
                                     class="w-full select rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
                                     <option value="" th:text="#{select_one}"></option>
-                                    <option th:each="t : ${trucks}" 
-                                            th:value="${t.id}" 
-                                            th:text="${t.licensePlate}"
-                                            th:selected="${destination?.id != null} ? ${t} == ${destination?.truck} : false">
+                                    <option th:each="t : ${trucks}" th:value="${t.id}" th:text="${t.licensePlate}"
+                                        th:selected="${destination?.id != null} ? ${t} == ${destination?.truck} : false">
                                     </option>
                                 </select>
-                                <p class="text-sm text-red-600" th:if="${#fields.hasErrors('truck')}" th:errors="*{truck}"></p>
+                                <p class="text-sm text-red-600" th:if="${#fields.hasErrors('truck')}"
+                                    th:errors="*{truck}"></p>
+                            </div>
+
+                            <!-- Cargo Delivery Tickets (ចំនួនបុងដឹកទំនិញ) -->
+                            <div
+                                class="col-span-2 border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-gray-50/60 dark:bg-gray-800/60 shadow-inner">
+                                <div
+                                    class="flex items-center justify-between mb-3 border-b border-gray-200 dark:border-gray-700 pb-2">
+                                    <h3
+                                        class="text-sm font-semibold text-gray-800 dark:text-gray-200 flex items-center">
+                                        <i class="fas fa-receipt mr-2 text-blue-500"></i>
+                                        <span>ចំនួនបុងដឹកទំនិញ (Cargo Delivery Tickets)</span>
+                                    </h3>
+                                    <span class="text-xs text-gray-500 dark:text-gray-400">Total slips
+                                        auto-calculate</span>
+                                </div>
+                                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                                    <div>
+                                        <label
+                                            class="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">KHB</label>
+                                        <input type="number" min="0" step="1" th:field="*{khb}" id="ticketKhb"
+                                            placeholder="0"
+                                            class="ticket-input w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-center focus:ring-2 focus:ring-primary-500">
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">General
+                                            Cargo</label>
+                                        <input type="number" min="0" step="1" th:field="*{generalCargo}"
+                                            id="ticketGeneralCargo" placeholder="0"
+                                            class="ticket-input w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-center focus:ring-2 focus:ring-primary-500">
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">BL/SO
+                                            No</label>
+                                        <input type="number" min="0" step="1" th:field="*{blSoNo}" id="ticketBlSoNo"
+                                            placeholder="0"
+                                            class="ticket-input w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-center focus:ring-2 focus:ring-primary-500">
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">EIR
+                                            Out</label>
+                                        <input type="number" min="0" step="1" th:field="*{eirOut}" id="ticketEirOut"
+                                            placeholder="0"
+                                            class="ticket-input w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-center focus:ring-2 focus:ring-primary-500">
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">EIR
+                                            In</label>
+                                        <input type="number" min="0" step="1" th:field="*{eirIn}" id="ticketEirIn"
+                                            placeholder="0"
+                                            class="ticket-input w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-center focus:ring-2 focus:ring-primary-500">
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">Delivery
+                                            Note</label>
+                                        <input type="number" min="0" step="1" th:field="*{deliveryNote}"
+                                            id="ticketDeliveryNote" placeholder="0"
+                                            class="ticket-input w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-center focus:ring-2 focus:ring-primary-500">
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">Receipt</label>
+                                        <input type="number" min="0" step="1" th:field="*{receipt}" id="ticketReceipt"
+                                            placeholder="0"
+                                            class="ticket-input w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-center focus:ring-2 focus:ring-primary-500">
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">Other</label>
+                                        <input type="number" min="0" step="1" th:field="*{other}" id="ticketOther"
+                                            placeholder="0"
+                                            class="ticket-input w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-center focus:ring-2 focus:ring-primary-500">
+                                    </div>
+                                    <div class="col-span-2 sm:col-span-1">
+                                        <label
+                                            class="block text-xs font-bold mb-1 text-blue-700 dark:text-blue-300">Total</label>
+                                        <input type="number" min="0" step="1" th:field="*{total}" id="ticketTotal"
+                                            placeholder="0" readonly
+                                            class="w-full rounded-lg border border-blue-300 dark:border-blue-600 px-3 py-2 bg-blue-50 dark:bg-gray-700 text-blue-900 dark:text-blue-200 font-bold text-center focus:ring-2 focus:ring-primary-500">
+                                    </div>
+                                </div>
                             </div>
 
                             <div class="col-span-2">
-                                <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300" th:text="#{note}"></label>
-                                <textarea th:field="*{note}" rows="3" 
+                                <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300"
+                                    th:text="#{note}"></label>
+                                <textarea th:field="*{note}" rows="3"
                                     class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm"></textarea>
-                                <p class="text-sm text-red-600" th:if="${#fields.hasErrors('note')}" th:errors="*{note}"></p>
+                                <p class="text-sm text-red-600" th:if="${#fields.hasErrors('note')}"
+                                    th:errors="*{note}"></p>
                             </div>
 
                         </div>
 
 
                         <div class="flex gap-2">
-                            <a th:href="@{/destinations}" class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded">Cancel</a>
-                            <button 
-                                id="btn-submit"
-                                type="submit"
+                            <a th:href="@{/destinations}"
+                                class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded">Cancel</a>
+                            <button id="btn-submit" type="submit"
                                 th:text="${destination.id == null} ? #{save} : #{update}"
                                 class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
                                 Save
@@ -107,7 +200,7 @@
                     </form>
                 </div>
 
-                
+
 
             </div>
         </div>
@@ -117,7 +210,7 @@
 
 
 <th:block th:fragment="~{layouts/main :: body-scripts}">
-    
+
 
 
     <script th:inline="javascript">
@@ -133,8 +226,26 @@
             if (isClone === true) {
                 datePicker.clear();
             }
+
+            function recalculateTicketTotal() {
+                let sum = 0;
+                $('.ticket-input').each(function () {
+                    const val = parseInt($(this).val(), 10);
+                    if (!isNaN(val) && val > 0) {
+                        sum += val;
+                    }
+                });
+                $('#ticketTotal').val(sum);
+            }
+
+            $(document).on('input change', '.ticket-input', function () {
+                recalculateTicketTotal();
+            });
+
+            // Initial calculation on load if values exist
+            recalculateTicketTotal();
         })
-        
+
     </script>
 
     <script th:src="@{/js/destination.js}"></script>

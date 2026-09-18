@@ -23,8 +23,128 @@
             background-color: #7f1d1d !important;
         }
 
-        .dark .fuel-loan-danger > td {
+        .dark .fuel-loan-danger>td {
             color: #fee2e2;
+        }
+
+        /* Invoice field card states */
+        .invoice-field-card {
+            transition: all 0.2s ease;
+        }
+
+        .invoice-field-card.verified {
+            background: #f0fdf4 !important;
+            border-left: 4px solid #22c55e !important;
+            border-color: #bbf7d0;
+        }
+
+        .dark .invoice-field-card.verified {
+            background: rgba(22, 163, 74, 0.15) !important;
+            border-color: #166534;
+            border-left-color: #22c55e !important;
+        }
+
+        .invoice-field-card.rejected {
+            background: #fef2f2 !important;
+            border-left: 4px solid #ef4444 !important;
+            border-color: #fecaca;
+        }
+
+        .dark .invoice-field-card.rejected {
+            background: rgba(239, 68, 68, 0.15) !important;
+            border-color: #991b1b;
+            border-left-color: #ef4444 !important;
+        }
+
+        /* Checkbox label styling */
+        .invoice-check-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            color: #6b7280;
+            padding: 4px 6px;
+            border-radius: 6px;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+
+        .dark .invoice-check-label {
+            color: #9ca3af;
+        }
+
+        .invoice-check-label:hover {
+            background: #f3f4f6;
+        }
+
+        .dark .invoice-check-label:hover {
+            background: #374151;
+        }
+
+        .invoice-check-label input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #22c55e;
+            cursor: pointer;
+        }
+
+        .invoice-check-label.reject-label input[type="checkbox"] {
+            accent-color: #ef4444;
+        }
+
+        .invoice-field-card.verified .invoice-check-label.approve-label {
+            color: #16a34a;
+            background: #dcfce7;
+        }
+
+        .dark .invoice-field-card.verified .invoice-check-label.approve-label {
+            color: #4ade80;
+            background: rgba(22, 163, 74, 0.2);
+        }
+
+        .invoice-field-card.rejected .invoice-check-label.reject-label {
+            color: #dc2626;
+            background: #fee2e2;
+        }
+
+        .dark .invoice-field-card.rejected .invoice-check-label.reject-label {
+            color: #f87171;
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .invoice-progress-bar {
+            transition: width 0.5s ease-out;
+        }
+
+        .invoice-lock-msg {
+            transition: all 0.3s ease;
+        }
+
+        .invoice-gated {
+            transition: all 0.3s ease;
+        }
+
+        .mark-deducted-submit {
+            transition: all 0.2s ease;
+        }
+
+        .mark-deducted-submit:disabled {
+            pointer-events: none;
+        }
+
+        @media (max-width: 640px) {
+            .invoice-check-label {
+                font-size: 12px;
+                padding: 6px 8px;
+                min-height: 36px;
+            }
+
+            .invoice-check-label input[type="checkbox"] {
+                width: 18px;
+                height: 18px;
+            }
         }
     </style>
 </head>
@@ -155,7 +275,7 @@
 
 
                     <!-- Main Content Container -->
-                    <div class="p-5 bg-white dark:bg-gray-800 rounded-lg shadow-md transition-colors duration-300">
+                    <div>
                         <!-- Mobile View -->
                         <div th:if="${!isDesktop}">
                             <div th:replace="~{company-trucks/user-mark-mobile-component :: mobile-view}">
@@ -265,6 +385,150 @@
                 let url = `${ href }&requestNote=${ note }`;
                 window.location.href = url;
             }
+
+            // ── Invoice Verification: client-side toggle + bulk submit ──
+
+            function updateFieldCardVisual($card) {
+                var v = $card.attr('data-verified');
+                $card.removeClass('verified rejected');
+                if (v === 'true') $card.addClass('verified');
+                else if (v === 'false') $card.addClass('rejected');
+            }
+
+            function updateVerifyProgress($section) {
+                var $cards = $section.find('.invoice-field-card');
+                var actioned = 0;
+                $cards.each(function () {
+                    var v = $(this).attr('data-verified');
+                    if (v === 'true' || v === 'false') actioned++;
+                });
+                var pct = (actioned / 8) * 100;
+                var allDone = (actioned === 8);
+
+                var $row = $section.closest('tr, .mobile-view-row');
+                $row.find('.invoice-progress-bar')
+                    .css('width', pct + '%')
+                    .removeClass('bg-green-500 bg-amber-400')
+                    .addClass(allDone ? 'bg-green-500' : 'bg-amber-400');
+                $row.find('.invoice-action-counter')
+                    .text(actioned + '/8')
+                    .removeClass('text-green-600 text-amber-600')
+                    .addClass(allDone ? 'text-green-600' : 'text-amber-600');
+
+                $row.find('.invoice-status-complete').toggleClass('hidden', !allDone);
+                $row.find('.invoice-status-pending').toggleClass('hidden', allDone);
+                $row.find('.invoice-lock-msg').toggleClass('hidden', allDone);
+                $row.find('.invoice-gated').toggleClass('hidden', !allDone);
+
+                var $deductBtn = $row.find('.mark-deducted-submit');
+                if ($deductBtn.length) {
+                    $deductBtn.prop('disabled', !allDone);
+                    if (allDone) {
+                        $deductBtn.removeClass('opacity-50 cursor-not-allowed')
+                            .addClass('hover:from-blue-600 hover:to-blue-700 hover:shadow-lg cursor-pointer');
+                    } else {
+                        $deductBtn.addClass('opacity-50 cursor-not-allowed')
+                            .removeClass('hover:from-blue-600 hover:to-blue-700 hover:shadow-lg cursor-pointer');
+                    }
+                }
+            }
+
+            $(document).on('change', '.invoice-verify-check', function () {
+                var $check = $(this);
+                var $label = $check.closest('.invoice-check-label');
+                var $card = $check.closest('.invoice-field-card');
+                var action = $check.data('action');
+                var isApprove = (action === 'approve');
+                var isChecked = $check.is(':checked');
+
+                var $approveCheck = $card.find('.invoice-verify-check[data-action="approve"]');
+                var $rejectCheck = $card.find('.invoice-verify-check[data-action="reject"]');
+
+                if (!isChecked) {
+                    $card.attr('data-verified', '');
+                    $card.attr('data-reason', '');
+                    $card.find('.reject-label').attr('title', '');
+                    updateFieldCardVisual($card);
+                    updateVerifyProgress($card.closest('.invoice-verify-section'));
+                    return;
+                }
+
+                if (!isApprove) {
+                    var reason = prompt("សូមបញ្ចូលមូលហេតុ (Reason):");
+                    if (reason === null || reason.trim() === '') {
+                        alert('មូលហេតុចាំបាច់ (Reason is required)');
+                        $check.prop('checked', false);
+                        return;
+                    }
+                    $card.attr('data-reason', reason.trim());
+                    $card.find('.reject-label').attr('title', reason.trim());
+                } else {
+                    $card.attr('data-reason', '');
+                    $card.find('.reject-label').attr('title', '');
+                }
+
+                if (isApprove) {
+                    $rejectCheck.prop('checked', false);
+                } else {
+                    $approveCheck.prop('checked', false);
+                }
+
+                $card.attr('data-verified', isApprove ? 'true' : 'false');
+                updateFieldCardVisual($card);
+                updateVerifyProgress($card.closest('.invoice-verify-section'));
+            });
+
+            $(document).on('click', '.mark-deducted-submit', function () {
+                var $btn = $(this);
+                if ($btn.prop('disabled')) return;
+
+                var invoiceId = $btn.data('invoice-id');
+                var deductionUrl = $btn.attr('data-deduction-url');
+                var $row = $btn.closest('tr, .mobile-view-row');
+                var $section = $row.find('.invoice-verify-section');
+                var $cards = $section.find('.invoice-field-card');
+
+                var fields = [];
+                var allActioned = true;
+                $cards.each(function () {
+                    var v = $(this).attr('data-verified');
+                    if (v !== 'true' && v !== 'false') { allActioned = false; return; }
+                    fields.push({
+                        field: $(this).attr('data-field'),
+                        verified: (v === 'true'),
+                        reason: $(this).attr('data-reason') || null
+                    });
+                });
+
+                if (!allActioned || fields.length !== 8) {
+                    alert('សូមផ្ទៀងផ្ទាត់វាលទាំង ៨ មុនពេលបន្ត');
+                    return;
+                }
+
+                $btn.prop('disabled', true).addClass('opacity-50');
+                $btn.html('<i class="fa fa-spinner fa-spin mr-2"></i> កំពុងរក្សាទុក...');
+
+                $.ajax({
+                    url: '/api/destination-invoices/verify-all',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ invoiceId: invoiceId, fields: fields }),
+                    success: function (res) {
+                        if (res.success) {
+                            window.location.href = deductionUrl;
+                        } else {
+                            alert('មិនអាចរក្សាទុកបាន (Save failed)');
+                            $btn.prop('disabled', false).removeClass('opacity-50');
+                            $btn.html('<i class="fa fa-check-double mr-2"></i> Mark Deducted');
+                        }
+                    },
+                    error: function () {
+                        alert('បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាព (Failed to update)');
+                        $btn.prop('disabled', false).removeClass('opacity-50');
+                        $btn.html('<i class="fa fa-check-double mr-2"></i> Mark Deducted');
+                    }
+                });
+            });
         })
 
 

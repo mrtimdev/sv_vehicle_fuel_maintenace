@@ -7,23 +7,82 @@
                  data-do-image=@{${basePath + '/' + record.id + '/delivery-order/image'}},
                  data-do-has-image=${details?.imageAttachment == true},
                  data-do-number=${details?.number ?: ''},data-do-file=${details?.attachmentName ?: ''},
-                 data-do-truck=${record.truck.licensePlate},data-do-date=${#temporals.format(record.date, 'MMM dd, yyyy')}">
-        <button type="button" class="do-trigger" data-do-open aria-haspopup="dialog" aria-controls="delivery-order-dialog">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+                 data-do-truck=${record.truck != null ? record.truck.licensePlate : '—'},data-do-date=${#temporals.format(record.date, 'MMM dd, yyyy')}">
+        <button type="button" class="do-trigger" data-do-open aria-haspopup="dialog"
+            aria-controls="delivery-order-dialog">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <path d="M14 2v6h6M8 13h8M8 17h5" />
+            </svg>
             <span class="do-button-label" th:text="${details?.number != null ? 'Edit DO' : 'Add DO'}">Add DO</span>
         </button>
     </div>
 </th:block>
 
+<!-- new button for mobile -->
+<th:block th:fragment="control-with-label(record, basePath)">
+    <div class="do-record-control" th:with="details=${record.deliveryOrder}" th:attr="data-do-endpoint=@{${basePath + '/' + record.id + '/delivery-order'}},
+                  data-do-download=@{${basePath + '/' + record.id + '/delivery-order/attachment'}},
+                  data-do-image=@{${basePath + '/' + record.id + '/delivery-order/image'}},
+                  data-do-has-image=${details?.imageAttachment == true},
+                  data-do-number=${details?.number ?: ''},
+                  data-do-file=${details?.attachmentName ?: ''},
+                  data-do-truck=${record.truck != null ? record.truck.licensePlate : '—'},
+                  data-do-date=${#temporals.format(record.date, 'MMM dd, yyyy')}">
+
+        <button type="button"
+            class="do-trigger text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+            data-do-open aria-haspopup="dialog" aria-controls="delivery-order-dialog"
+            th:title="${details?.number != null ? 'Edit Delivery Order' : 'Add Delivery Order'}">
+
+            <!-- Existing DO -->
+            <th:block th:if="${details?.number != null}">
+                <span class="inline-flex items-center gap-1.5">
+                    <i
+                        class="fas fa-edit text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"></i>
+                    <span
+                        class="text-xs font-semibold text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+                        Edit DO
+                    </span>
+                </span>
+            </th:block>
+
+            <!-- Add DO -->
+            <th:block th:unless="${details?.number != null}">
+                <span
+                    class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-500 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-blue-600 transition-colors">
+                    <i
+                        class="fa fa-plus text-[10px] text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"></i>
+                </span>
+            </th:block>
+
+        </button>
+
+    </div>
+</th:block>
+
 <th:block th:fragment="number(record)">
-    <span class="do-record-number" th:text="${record.deliveryOrder?.number ?: '—'}" th:title="${record.deliveryOrder?.number}">—</span>
+    <span class="do-record-number" th:text="${record.deliveryOrder?.number ?: '—'}"
+        th:title="${record.deliveryOrder?.number}">—</span>
+</th:block>
+
+<th:block th:fragment="number-with-image(record, basePath)">
+    <div class="do-number-cell" th:with="details=${record.deliveryOrder},hasImage=${details?.imageAttachment == true}">
+        <th:block th:replace="~{partials/delivery-order :: number(${record})}"></th:block>
+        <button type="button" class="do-image-preview do-view-icon" data-do-view aria-haspopup="dialog"
+            aria-controls="delivery-order-viewer" aria-label="View DO image" th:hidden="${!hasImage}" th:attr="data-image-src=@{${basePath + '/' + record.id + '/delivery-order/image'}},
+                     data-image-download=@{${basePath + '/' + record.id + '/delivery-order/attachment'}},
+                     data-image-name=${details?.attachmentName}">
+            <i class="fa fa-image" aria-hidden="true"></i>
+        </button>
+    </div>
 </th:block>
 
 <th:block th:fragment="image(record, basePath)">
     <div class="do-image-cell" th:with="details=${record.deliveryOrder},hasImage=${details?.imageAttachment == true}">
         <span class="do-no-image" th:hidden="${hasImage}">No image</span>
-        <button type="button" class="do-image-preview" data-do-view aria-haspopup="dialog" aria-controls="delivery-order-viewer"
-            aria-label="View DO image full screen" th:hidden="${!hasImage}"
+        <button type="button" class="do-image-preview" data-do-view aria-haspopup="dialog"
+            aria-controls="delivery-order-viewer" aria-label="View DO image full screen" th:hidden="${!hasImage}"
             th:attr="data-image-src=@{${basePath + '/' + record.id + '/delivery-order/image'}},
                      data-image-download=@{${basePath + '/' + record.id + '/delivery-order/attachment'}},
                      data-image-name=${details?.attachmentName}">
@@ -37,24 +96,72 @@
 </th:block>
 
 <th:block th:fragment="mobile-details(record, basePath)">
-    <div class="do-mobile-columns">
-        <div><p class="do-column-label">DO Number</p><th:block th:replace="~{partials/delivery-order :: number(${record})}"></th:block></div>
-        <div><p class="do-column-label">Image</p><th:block th:replace="~{partials/delivery-order :: image(${record}, ${basePath})}"></th:block></div>
+
+    <div class="block">
+
+        <!-- DO Header -->
+        <div class="flex items-center gap-2 mb-2">
+
+            <!-- DO Icon -->
+            <span
+                class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold bg-blue-500 text-white">
+                <i class="fa fa-file-text-o"></i>
+            </span>
+
+            <!-- DO Label -->
+            <span class="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                Delivery Order
+            </span>
+
+            <!-- Add / Edit DO -->
+            <th:block th:replace="~{partials/delivery-order :: control-with-label(${record}, ${basePath})}">
+            </th:block>
+
+        </div>
+
+        <!-- DO Details -->
+        <div class="do-mobile-columns">
+
+            <div>
+                <p class="do-column-label">DO Number</p>
+
+                <th:block th:replace="~{partials/delivery-order :: number(${record})}">
+                </th:block>
+            </div>
+
+            <div>
+                <p class="do-column-label">Image</p>
+
+                <th:block th:replace="~{partials/delivery-order :: image(${record}, ${basePath})}">
+                </th:block>
+            </div>
+
+        </div>
+
     </div>
-    <th:block th:replace="~{partials/delivery-order :: control(${record}, ${basePath})}"></th:block>
+
 </th:block>
 
 <th:block th:fragment="modal">
     <link rel="stylesheet" th:href="@{/css/delivery-order.css}">
     <div id="delivery-order-notice" class="do-notice" role="status" hidden></div>
-    <dialog id="delivery-order-dialog" class="do-dialog" aria-labelledby="delivery-order-title" aria-describedby="delivery-order-context"
-        th:attr="data-max-file-size=${deliveryOrderMaxFileSize ?: 5242880}">
+    <dialog id="delivery-order-dialog" class="do-dialog" aria-labelledby="delivery-order-title"
+        aria-describedby="delivery-order-context" th:attr="data-max-file-size=${deliveryOrderMaxFileSize ?: 5242880}">
         <header class="do-header">
             <div class="do-header-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="5" rx="2"/><path d="m8 14 3 3 5-6"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <path d="M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3" />
+                    <rect x="9" y="2" width="6" height="5" rx="2" />
+                    <path d="m8 14 3 3 5-6" />
+                </svg>
             </div>
-            <div><p class="do-eyebrow">Fuel report</p><h2 id="delivery-order-title">Delivery order</h2><p id="delivery-order-context"></p></div>
-            <button type="button" class="do-close" data-do-close aria-label="Close delivery order modal">&times;</button>
+            <div>
+                <p class="do-eyebrow">Fuel report</p>
+                <h2 id="delivery-order-title">Delivery order</h2>
+                <p id="delivery-order-context"></p>
+            </div>
+            <button type="button" class="do-close" data-do-close
+                aria-label="Close delivery order modal">&times;</button>
         </header>
         <form id="delivery-order-form" method="post" enctype="multipart/form-data">
             <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
@@ -66,17 +173,24 @@
                         placeholder="e.g. DO-2026-001" autofocus>
                 </div>
                 <div class="do-field">
-                    <div class="do-field-heading"><label for="do-attachment">Image</label><span class="do-optional">Optional</span></div>
+                    <div class="do-field-heading"><label for="do-attachment">Image</label><span
+                            class="do-optional">Optional</span></div>
                     <label for="do-attachment" class="do-upload" id="do-upload-area">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 17H5a4 4 0 0 1-.6-8A7 7 0 0 1 18 7a5 5 0 0 1 1 10h-2M12 21V11m-4 4 4-4 4 4"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                            aria-hidden="true">
+                            <path d="M7 17H5a4 4 0 0 1-.6-8A7 7 0 0 1 18 7a5 5 0 0 1 1 10h-2M12 21V11m-4 4 4-4 4 4" />
+                        </svg>
                         <span id="do-selected-file" class="do-upload-title">Choose an image or drop it here</span>
-                        <span id="do-upload-hint" class="do-upload-hint">JPG, JPEG, PNG, GIF, WebP, BMP · Up to 5 MB</span>
-                        <input id="do-attachment" name="attachment" type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.bmp" aria-describedby="do-upload-hint">
+                        <span id="do-upload-hint" class="do-upload-hint">JPG, JPEG, PNG, GIF, WebP, BMP · Up to 5
+                            MB</span>
+                        <input id="do-attachment" name="attachment" type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.bmp"
+                            aria-describedby="do-upload-hint">
                     </label>
                     <button type="button" id="do-clear-file" class="do-text-button" hidden>Clear selected image</button>
                     <div id="do-current-file" class="do-current-file" hidden>
-                        <button type="button" id="do-current-preview" class="do-image-preview" data-do-view aria-haspopup="dialog"
-                            aria-controls="delivery-order-viewer" aria-label="View DO image full screen" hidden>
+                        <button type="button" id="do-current-preview" class="do-image-preview" data-do-view
+                            aria-haspopup="dialog" aria-controls="delivery-order-viewer"
+                            aria-label="View DO image full screen" hidden>
                             <img class="do-thumbnail" width="88" height="64" alt="Current DO image">
                             <span class="do-preview-caption">View full screen</span>
                         </button>
@@ -88,22 +202,29 @@
             <div id="do-error" class="do-error" role="alert" hidden></div>
             <footer class="do-footer">
                 <button type="button" class="do-cancel" data-do-close>Cancel</button>
-                <button type="submit" id="do-save" class="do-save"><span class="do-spinner" hidden></span><span id="do-save-label">Save delivery order</span></button>
+                <button type="submit" id="do-save" class="do-save"><span class="do-spinner" hidden></span><span
+                        id="do-save-label">Save delivery order</span></button>
             </footer>
         </form>
     </dialog>
     <dialog id="delivery-order-viewer" class="do-viewer" aria-labelledby="do-viewer-title">
         <header class="do-viewer-toolbar">
-            <div class="do-viewer-heading"><p id="do-viewer-title">DO Number</p><p id="do-viewer-number"></p></div>
+            <div class="do-viewer-heading">
+                <p id="do-viewer-title">DO Number</p>
+                <p id="do-viewer-number"></p>
+            </div>
             <a id="do-viewer-download" class="do-viewer-action">Download image</a>
-            <button type="button" id="do-viewer-close" class="do-viewer-action" aria-label="Close full screen image">Close <span aria-hidden="true">&times;</span></button>
+            <button type="button" id="do-viewer-close" class="do-viewer-action"
+                aria-label="Close full screen image">Close <span aria-hidden="true">&times;</span></button>
         </header>
         <div class="do-viewer-stage">
             <p id="do-viewer-loading" class="do-viewer-message" role="status">Loading image…</p>
-            <p id="do-viewer-error" class="do-viewer-message" role="alert" hidden>Unable to load this image. Close the viewer and try again.</p>
+            <p id="do-viewer-error" class="do-viewer-message" role="alert" hidden>Unable to load this image. Close the
+                viewer and try again.</p>
             <img id="do-viewer-image" alt="DO image" hidden>
         </div>
     </dialog>
     <script th:src="@{/js/delivery-order.js}" defer></script>
 </th:block>
+
 </html>

@@ -104,7 +104,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
 
                 .csrf(csrf -> csrf
-                        .ignoringRequestMatchers("/auth/logout", "/api/v1/**", "/ws/**"))
+                        .ignoringRequestMatchers("/auth/logout", "/api/v1/**", "/api/destination-invoices/**", "/ws/**"))
 
                 // Form login
                 .formLogin(form -> form

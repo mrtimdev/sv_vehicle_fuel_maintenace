@@ -2,9 +2,126 @@
 <html xmlns:th="http://www.thymeleaf.org">
 
 <th:block th:fragment="~{layouts/main :: head}">
-    <link rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" />
     <style>
+        .sticky-table-wrap {
+            overflow: auto;
+            max-height: 82vh;
+            position: relative;
+        }
+
+        .sticky-table {
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .sticky-table th,
+        .sticky-table td {
+            border: 1px solid #d1d5db;
+            white-space: nowrap;
+        }
+
+        .dark .sticky-table th,
+        .dark .sticky-table td {
+            border-color: #374151;
+        }
+
+        .sticky-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #e5e7eb;
+        }
+
+        .dark .sticky-table thead th {
+            background: #374151;
+        }
+
+        .sticky-table .scl,
+        .sticky-table .scr {
+            position: sticky;
+            z-index: 11;
+            backdrop-filter: blur(5px);
+        }
+
+        .sticky-table thead .scl,
+        .sticky-table thead .scr {
+            z-index: 13;
+        }
+
+        .sticky-table tbody .scr {
+            background: #ffffff99;
+        }
+
+        .dark .sticky-table tbody .scl {
+            background: #1f293766;
+        }
+
+        .dark .sticky-table tbody .scr {
+            background: #1f2937;
+        }
+
+        .sticky-table tbody tr:hover .scl,
+        .sticky-table tbody tr:hover .scr {
+            background: #f9fafb;
+        }
+
+        .dark .sticky-table tbody tr:hover .scl,
+        .dark .sticky-table tbody tr:hover .scr {
+            background: #374151;
+        }
+
+        .scl-0 {
+            left: 0;
+            min-width: 150px;
+        }
+
+        .scl-1 {
+            left: 150px;
+            min-width: 120px;
+            box-shadow: 4px 0 6px -2px rgba(0, 0, 0, .08);
+        }
+
+        .requester {
+            left: 150px !important;
+        }
+
+        .scr-0 {
+            right: 0;
+            min-width: 135px;
+        }
+
+        .scr-1 {
+            right: 135px;
+            min-width: 125px;
+            box-shadow: -4px 0 6px -2px rgba(0, 0, 0, .1);
+        }
+
+        #action-dropdown-panel {
+            position: fixed;
+            z-index: 9999;
+            width: 224px;
+            padding: 4px 0;
+            display: none;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, .15);
+        }
+
+        .dark #action-dropdown-panel {
+            background: #1f2937;
+            border-color: #374151;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, .4);
+        }
+
+        .dark #action-dropdown-panel .text-gray-700 {
+            color: #e5e7eb;
+        }
+
+        .dark #action-dropdown-panel .hover\:bg-gray-100:hover {
+            background: #374151;
+        }
     </style>
 </th:block>
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Fuel Requests')}">
@@ -13,22 +130,27 @@
             <div class="mx-auto sm:px-6 lg:px-8">
 
                 <!-- Success Message -->
-                <div th:if="${success}" class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4" role="alert">
+                <div th:if="${success}"
+                    class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4"
+                    role="alert">
                     <span class="block sm:inline" th:text="${success}"></span>
                 </div>
 
                 <!-- Error Message -->
-                <div th:if="${error}" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
+                <div th:if="${error}"
+                    class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
                     <span class="block sm:inline" th:text="${error}"></span>
                 </div>
 
 
                 <div class="flex justify-between items-center mb-6">
-                    <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200" th:text="#{fuel_requests}">Fuel Requests</h1>
+                    <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200" th:text="#{fuel_requests}">Fuel
+                        Requests</h1>
 
                     <div class="flex gap-2 items-center">
-                        <a th:href="@{/fuel-requests/form}" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-md transition duration-200">
-                            <i class="fa fa-plus-circle"></i>  <span th:text="#{add_new_entry}"></span>
+                        <a th:href="@{/fuel-requests/form}"
+                            class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-md transition duration-200">
+                            <i class="fa fa-plus-circle"></i> <span th:text="#{add_new_entry}"></span>
                         </a>
 
                         <a th:href="@{/fuel-requests(
@@ -42,39 +164,39 @@
                                     startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
                                     endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
                                     export='excel'
-                                )}" 
+                                )}"
                             class="cursor-pointer inline-flex gap-2 items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 dark:focus:ring-offset-green-800">
                             <i class="fas fa-file-excel"></i>
                             <span th:text="#{export_to_excel}"></span>
                         </a>
 
-                        <a id="toggleFilter" class="cursor-pointer inline-flex gap-2 items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-gray-600 hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 dark:focus:ring-offset-gray-800">
-                            <i class="fa fa-filter"></i>  
+                        <a id="toggleFilter"
+                            class="cursor-pointer inline-flex gap-2 items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-gray-600 hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 dark:focus:ring-offset-gray-800">
+                            <i class="fa fa-filter"></i>
                             <span>Toggle Filter</span>
                         </a>
                     </div>
-                    
+
                 </div>
 
-                <form th:action="@{/fuel-requests}" method="get" 
-                    th:class="${startDate != null or endDate != null or truckId != null or status != null or requester != null} ? '' : 'hidden'" 
-                    class="mb-4 flex flex-col space-y-4" 
-                    id="filterContent">
+                <form th:action="@{/fuel-requests}" method="get"
+                    th:class="${startDate != null or endDate != null or truckId != null or status != null or requester != null} ? '' : 'hidden'"
+                    class="mb-4 flex flex-col space-y-4" id="filterContent">
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <fieldset class="p-5 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm">
-                                <legend class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Date Range</legend>
+                                <legend class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Date Range
+                                </legend>
 
                                 <div class="mb-4">
                                     <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                                        <i class="far fa-calendar-alt mr-2 text-primary-600"></i> 
+                                        <i class="far fa-calendar-alt mr-2 text-primary-600"></i>
                                         <span th:text="#{start_date}"></span>
                                     </label>
-                                    <input type="text"
-                                        name="startDate"
+                                    <input type="text" name="startDate"
                                         th:value="${startDate != null} ? ${#temporals.format(startDate, 'MMM dd, yyyy')} : ''"
                                         class="datepicker w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm"
-                                        placeholder="Select start date"/>
+                                        placeholder="Select start date" />
                                 </div>
 
                                 <div>
@@ -82,11 +204,10 @@
                                         <i class="far fa-calendar-alt mr-2 text-primary-600"></i>
                                         <span th:text="#{end_date}"></span>
                                     </label>
-                                    <input type="text"
-                                        name="endDate"
+                                    <input type="text" name="endDate"
                                         th:value="${endDate != null} ? ${#temporals.format(endDate, 'MMM dd, yyyy')} : ''"
                                         class="datepicker w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm"
-                                        placeholder="Select end date"/>
+                                        placeholder="Select end date" />
                                 </div>
                             </fieldset>
                         </div>
@@ -94,74 +215,67 @@
 
                         <div>
                             <fieldset class="p-5 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm">
-                                <legend class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Other</legend>
+                                <legend class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Other
+                                </legend>
                                 <div class="grid grid-cols-2 gap-4">
                                     <div class="mb-4">
                                         <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                                            <i class="fas fa-user mr-2 text-primary-600"></i> <span th:text="#{requester}"></span>
+                                            <i class="fas fa-user mr-2 text-primary-600"></i> <span
+                                                th:text="#{requester}"></span>
                                         </label>
-                                        <input type="text"
-                                            name="requester"
-                                            th:value="${requester}"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm"
-                                            />
+                                        <input type="text" name="requester" th:value="${requester}"
+                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm" />
                                     </div>
                                     <div>
                                         <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                                            <i class="fas fa-pencil mr-2 text-primary-600"></i> <span th:text="#{position}"></span>
+                                            <i class="fas fa-pencil mr-2 text-primary-600"></i> <span
+                                                th:text="#{position}"></span>
                                         </label>
-                                        <input type="text"
-                                            name="position"
-                                            th:value="${position}"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm"
-                                            />
+                                        <input type="text" name="position" th:value="${position}"
+                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm" />
                                     </div>
                                 </div>
 
                                 <div class="grid grid-cols-2 gap-4">
                                     <div class="">
                                         <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                                            <i class="fas fa-reorder mr-2 text-primary-600"></i> <span th:text="#{purpose}"></span>
+                                            <i class="fas fa-reorder mr-2 text-primary-600"></i> <span
+                                                th:text="#{purpose}"></span>
                                         </label>
-                                        <input type="text"
-                                            name="purpose"
-                                            th:value="${purpose}"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm"
-                                            />
+                                        <input type="text" name="purpose" th:value="${purpose}"
+                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm" />
                                     </div>
                                     <div>
                                         <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                                            <i class="fas fa-pencil mr-2 text-primary-600"></i> <span th:text="#{status}"></span>
+                                            <i class="fas fa-pencil mr-2 text-primary-600"></i> <span
+                                                th:text="#{status}"></span>
                                         </label>
-                                        <select name="status" style="width: 100%;" class="shadow border rounded w-full py-2 px-3 bg-white text-gray-700 focus:outline-none focus:ring focus:ring-blue-500">
+                                        <select name="status" style="width: 100%;"
+                                            class="shadow border rounded w-full py-2 px-3 bg-white text-gray-700 focus:outline-none focus:ring focus:ring-blue-500">
                                             <option value="">All</option>
-                                            <option th:each="s : ${statuses}" 
-                                                    th:value="${s}" 
-                                                    th:text="${s}" 
-                                                    th:selected="${s == status}">
+                                            <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}"
+                                                th:selected="${s == status}">
                                             </option>
                                         </select>
                                     </div>
                                 </div>
 
-                                
+
                             </fieldset>
                         </div>
 
 
 
-                        
+
                     </div>
 
                     <div class="mt-4 mb-4 flex justify-end">
                         <div class="flex gap-2">
-                            <button type="submit"
-                                th:text="#{apply_filters}"
+                            <button type="submit" th:text="#{apply_filters}"
                                 class="px-6 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm">
                                 Apply Filters
                             </button>
-                            <a href="/fuel-requests"
-                                th:text="#{reset}"
+                            <a href="/fuel-requests" th:text="#{reset}"
                                 class="px-6 py-2 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 focus:ring-2 focus:ring-red-500 focus:outline-none shadow-sm">
                                 Reset
                             </a>
@@ -169,7 +283,7 @@
                     </div>
                 </form>
 
-                
+
 
                 <div class="p-5 bg-white dark:bg-gray-800 rounded-lg shadow-md transition-colors duration-300">
                     <div>
@@ -181,309 +295,362 @@
                                 <input type="hidden" name="position" th:value="${position}" />
                                 <input type="hidden" name="purpose" th:value="${purpose}" />
                                 <input type="hidden" name="status" th:value="${status}" />
-                                <input type="hidden" name="page" value="0" /> 
+                                <input type="hidden" name="page" value="0" />
                                 <div class="flex items-center">
                                     <label for="size">Size:</label>
-                                    <select id="size" name="size" onchange="this.form.submit()" class="truck w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-gray-100">
+                                    <select id="size" name="size" onchange="this.form.submit()"
+                                        class="truck w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-gray-100">
                                         <option th:value="5" th:selected="${pageSize == '5'}">5</option>
                                         <option th:value="10" th:selected="${pageSize == '10'}">10</option>
                                         <option th:value="20" th:selected="${pageSize == '20'}">20</option>
                                         <option th:value="50" th:selected="${pageSize == '50'}">50</option>
                                         <option th:value="100" th:selected="${pageSize == '100'}">100</option>
-                                        <option th:value="all" th:selected="${pageSize.toString() == 'all'}">All</option>
+                                        <option th:value="all" th:selected="${pageSize.toString() == 'all'}">All
+                                        </option>
                                     </select>
                                 </div>
                             </form>
 
-                            <form style="display: none;" th:action="@{/fuel-requests}" method="get" class="mb-4 flex space-x-2">
+                            <form style="display: none;" th:action="@{/fuel-requests}" method="get"
+                                class="mb-4 flex space-x-2">
                                 <div>
-                                    <select name="status" style="width: 150px;" class="shadow border rounded w-full py-2 px-3 bg-white text-gray-700 focus:outline-none focus:ring focus:ring-blue-500">
+                                    <select name="status" style="width: 150px;"
+                                        class="shadow border rounded w-full py-2 px-3 bg-white text-gray-700 focus:outline-none focus:ring focus:ring-blue-500">
                                         <option value="">All</option>
-                                        <option th:each="s : ${statuses}" 
-                                                th:value="${s}" 
-                                                th:text="${s}" 
-                                                th:selected="${s == status}">
+                                        <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}"
+                                            th:selected="${s == status}">
                                         </option>
                                     </select>
 
                                 </div>
-                                <input type="text" name="licensePlate" th:value="${licensePlate}" placeholder="Search License Plate"
+                                <input type="text" name="licensePlate" th:value="${licensePlate}"
+                                    placeholder="Search License Plate"
                                     class="shadow border rounded w-full py-2 px-3 bg-white text-gray-700 dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:outline-none focus:ring focus:ring-blue-500">
                                 <button type="submit" class="bg-blue-500 text-white px-4 py-1 rounded">Search</button>
                             </form>
                         </div>
-                        <table class="w-full border-collapse border border-gray-300 dark:border-gray-700">
-                            <thead>
-                                <tr class="bg-gray-200 dark:bg-gray-700 text-left transition-colors duration-300">
-                                    <th style="width: 10px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{no}">No</th>
-                                    <th style="width: 150px;" class="p-3 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{date}">Date</th>
-                                    <th style="width: 100px;" class="p-3 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{requester}"></th>
-                                    <th style="width: 100px;" class="p-3 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{position}"></th>
-                                    <th style="width: 100px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{fuel_quantity}">Oil Qty</th>
-                                    <th style="width: 100px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{fuel_status}">Fuel Status</th>
+                        <div class="sticky-table-wrap">
+                            <table class="w-full sticky-table">
+                                <thead>
+                                    <tr class="bg-gray-200 dark:bg-gray-700 text-left transition-colors duration-300">
+                                        <th style="width: 10px;"
+                                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                            th:text="#{no}">No</th>
+                                        <th style="width: 150px;" class="p-3 text-gray-700 dark:text-gray-300 scl scl-0"
+                                            th:text="#{date}">Date</th>
+                                        <th style="width: 100px;"
+                                            class="p-3 text-gray-700 dark:text-gray-300 scl scl-1 requester"
+                                            th:text="#{requester}"></th>
+                                        <th style="width: 100px;"
+                                            class="p-3 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                            th:text="#{position}"></th>
+                                        <th style="width: 100px;"
+                                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                            th:text="#{fuel_quantity}">Oil Qty</th>
+                                        <th style="width: 100px;"
+                                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                            th:text="#{fuel_status}">Fuel Status</th>
 
-                                    <th style="width: 100px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{km_quantity}">KM Qty</th>
-                                    <th style="width: 100px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{km_status}">KM Status</th>
-                                    <th style="width: 100px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{purpose}"></th>
-                                    <th style="width: 100px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{note}">Note</th>
-                                    <th style="width: 100px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{changed_at}">Changed At</th>
-                                    <th style="width: 100px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{changed_by}">Changed By</th>
+                                        <th style="width: 100px;"
+                                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                            th:text="#{km_quantity}">KM Qty</th>
+                                        <th style="width: 100px;"
+                                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                            th:text="#{km_status}">KM Status</th>
+                                        <th style="width: 100px;"
+                                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                            th:text="#{purpose}"></th>
+                                        <th style="width: 100px;"
+                                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                            th:text="#{note}">Note</th>
+                                        <th style="width: 100px;"
+                                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                            th:text="#{changed_at}">Changed At</th>
+                                        <th style="width: 100px;"
+                                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                            th:text="#{changed_by}">Changed By</th>
 
-                                    <th:block sec:authorize="hasRole('ADMIN')">
-                                        <th style="width: 100px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700 bg-yellow-500" th:text="#{created_at}">Created At</th>
-                                        <th style="width: 100px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700 bg-yellow-500" th:text="#{created_by}">Created By</th>
+                                        <th:block sec:authorize="hasRole('ADMIN')">
+                                            <th style="width: 100px;"
+                                                class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700 bg-yellow-500"
+                                                th:text="#{created_at}">Created At</th>
+                                            <th style="width: 100px;"
+                                                class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700 bg-yellow-500"
+                                                th:text="#{created_by}">Created By</th>
 
-                                    </th:block>
+                                        </th:block>
 
-                                    
-                                    <th style="width: 300px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{km_action}">Km Action</th>
-                                    <th style="width: 100px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{actions}">Actions</th>
-                                    
-                                </tr>
-                            </thead>
+                                        <th scope="col" class="do-table-heading">DO Number</th>
+                                        <th style="width: 300px;"
+                                            class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                            th:text="#{km_action}">Km Action</th>
+                                        <th class="p-3 text-center text-gray-700 dark:text-gray-300 scr scr-1">DO Action
+                                        </th>
+                                        <th class="p-3 text-center text-gray-700 dark:text-gray-300 scr scr-0"
+                                            th:text="#{actions}">Actions</th>
 
-                            <tbody>
-                                <tr th:each="st,iterStat : ${fuelRequests}" 
-                                    class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300">
+                                    </tr>
+                                </thead>
 
-                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" 
-                                        th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}">1
-                                    </td>
+                                <tbody>
+                                    <tr th:each="st,iterStat : ${fuelRequests}"
+                                        class="do-record border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300">
 
-                                    <td class="p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" 
-                                        th:text="${#temporals.format(st.date, 'MMM dd, yyyy')}"></td>
+                                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                            th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}">1
+                                        </td>
 
-                                    <td class="p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" 
-                                        th:text="${st.requester}"></td>
+                                        <td class="p-3 text-gray-600 dark:text-gray-400 scl scl-0"
+                                            th:text="${#temporals.format(st.date, 'MMM dd, yyyy')}"></td>
 
-                                    <td class="p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" 
-                                        th:text="${st.position}"></td>
+                                        <td class="p-3 text-gray-600 dark:text-gray-400 scl scl-1 requester"
+                                            th:text="${st.requester}"></td>
 
-                                    <td class="p-3 text-center text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" 
-                                        th:text="${st.oilsQuantity}"></td>
+                                        <td class="p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                            th:text="${st.position}"></td>
 
-                                    <td class="p-3 border text-center border-gray-300 dark:border-gray-700">
-                                        <span th:class="${st.status.toString() == 'PENDING' ? 
+                                        <td class="p-3 text-center text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                            th:text="${st.oilsQuantity}"></td>
+
+                                        <td class="p-3 border text-center border-gray-300 dark:border-gray-700">
+                                            <span
+                                                th:class="${st.status.toString() == 'PENDING' ? 
                                             'px-2 py-1 rounded-md text-xs bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' : 
-                                            'px-2 py-1 rounded-md text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'}" 
-                                            th:text="#{${#strings.capitalize(st.status.name.toLowerCase())}}">
-                                        </span>
-                                    </td>
+                                            'px-2 py-1 rounded-md text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'}"
+                                                th:text="#{${#strings.capitalize(st.status.name.toLowerCase())}}">
+                                            </span>
+                                        </td>
 
-                                    <td class="p-3 text-center text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" 
-                                        th:text="${st.kmQuantity}"></td>
+                                        <td class="p-3 text-center text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                            th:text="${st.kmQuantity}"></td>
 
-                                    <td class="p-3 border text-center border-gray-300 dark:border-gray-700">
-                                        <span th:class="${st.fillingStatus.toString() == 'PENDING' ? 
+                                        <td class="p-3 border text-center border-gray-300 dark:border-gray-700">
+                                            <span
+                                                th:class="${st.fillingStatus.toString() == 'PENDING' ? 
                                             'px-2 py-1 rounded-md text-xs bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' : 
-                                            'px-2 py-1 rounded-md text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'}" 
-                                            th:text="#{${#strings.capitalize(st.fillingStatus.name.toLowerCase())}}">
-                                        </span>
-                                    </td>
+                                            'px-2 py-1 rounded-md text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'}"
+                                                th:text="#{${#strings.capitalize(st.fillingStatus.name.toLowerCase())}}">
+                                            </span>
+                                        </td>
 
-                                    <td class="p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" 
-                                        th:text="${st.purpose}"></td>
+                                        <td class="p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                            th:text="${st.purpose}"></td>
 
-                                    <td class="p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" 
-                                        th:text="${st.note}"></td>
+                                        <td class="p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                            th:text="${st.note}"></td>
 
-                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${#temporals.format(st.changedAt, 'MMM dd, yyyy HH:mm a')}"></td>
-                                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${st.changedBy?.fullName}"></td>
+                                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                            th:text="${#temporals.format(st.changedAt, 'MMM dd, yyyy HH:mm a')}"></td>
+                                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                            th:text="${st.changedBy?.fullName}"></td>
 
-                                    <th:block sec:authorize="hasRole('ADMIN')">
-                                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${#temporals.format(st.createdAt, 'MMM dd, yyyy HH:mm a')}"></td>
-                                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${st.createdBy?.fullName}"></td>
-                                    </th:block>
-                                    
-                                    <td class="p-3 text-center border border-gray-300 dark:border-gray-700">
-                                        <div th:if="${st.filledBy == null}">
-                                            <a 
-                                                th:href="@{/fuel-requests/update-km-quantity(id=${st.id}, backUrl=${requestPathWithParams})}"
+                                        <th:block sec:authorize="hasRole('ADMIN')">
+                                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                                th:text="${#temporals.format(st.createdAt, 'MMM dd, yyyy HH:mm a')}">
+                                            </td>
+                                            <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                                                th:text="${st.createdBy?.fullName}"></td>
+                                        </th:block>
 
-                                                th:data-report-id="${st.id}"
-                                                class="btn-update-km-quantity cursor-pointer bg-blue-600 text-white px-3 py-1 rounded-lg shadow hover:bg-blue-700 transition-colors">
-                                                <i class="fa fa-exchange"></i> <span th:text="#{update_km_quantity}"></span>
-                                            </a>
-                                        </div>
-                                        <div th:if="${st.filledBy != null}">
-                                            <a 
-                                                
-                                                th:data-report-id="${st.id}"
-                                                class="btn-filled cursor-pointer bg-green-500 hover:bg-green-700 text-white font-bold px-3 py-1 rounded">
-                                                <i class="fa fa-check-double"></i> <span th:text="#{km_filled}"></span>
-                                            </a>
-                                        </div>
-                                    </td>
+                                        <td class="do-table-cell">
+                                            <th:block
+                                                th:replace="~{partials/delivery-order :: number-with-image(${st}, '/fuel-requests')}">
+                                            </th:block>
+                                        </td>
 
-                                    <td sec:authorize="hasRole('ADMIN')" class="p-3 text-center border border-gray-300 dark:border-gray-700">
-                                        <div x-data="{ open: false }" class="relative inline-block text-left">
-
-                                            <button @click="open = !open" 
-                                                class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-md shadow transition duration-300 flex items-center gap-2">
-                                                <i class="fas fa-ellipsis-v"></i>
-                                                <span th:text="#{actions}">Actions</span>
-                                                <i class="fas fa-chevron-down text-xs" :class="{ 'rotate-180': open }"></i>
-                                            </button>
-
-                                            <div x-show="open" @click.away="open = false"
-                                                x-transition:enter="transition ease-out duration-100"
-                                                x-transition:enter-start="transform opacity-0 scale-95"
-                                                x-transition:enter-end="transform opacity-100 scale-100"
-                                                x-transition:leave="transition ease-in duration-75"
-                                                x-transition:leave-start="transform opacity-100 scale-100"
-                                                x-transition:leave-end="transform opacity-0 scale-95"
-                                                class="absolute right-0 z-10 mt-2 w-56 origin-top-right rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
-
-                                                <div class="py-1">
-
-                                                    <!-- Edit -->
-                                                    <a th:href="@{'/fuel-requests/edit/' + ${st.id}}" 
-                                                        class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900">
-                                                        <i class="fas fa-edit w-5 text-blue-600"></i>
-                                                        <span th:text="#{edit}"></span>
-                                                    </a>
-
-                                                    <a target="_blank" th:href="@{'/fuel-requests/clone/' + ${st.id}}" 
-                                                        class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900">
-                                                        <i class="fas fa-plus-circle w-5 text-blue-600"></i>
-                                                        <span th:text="#{clone}"></span>
-                                                    </a>
-
-                                                    <!-- Approve -->
-                                                    <div th:if="${st.status.toString() == 'PENDING'}">
-                                                        <form th:action="@{'/fuel-requests/approve/' + ${st.id}}" method="post"
-                                                            onsubmit="return confirm('Are you sure you want to approve this truck?')">
-                                                            <input type="hidden" name="status" value="APPROVED" />
-                                                            <button type="submit"
-                                                                class="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900">
-                                                                <i class="fas fa-check-circle w-5 text-green-600"></i>
-                                                                <span th:text="#{approve}"></span>
-                                                            </button>
-                                                        </form>
-                                                    </div>
-
-                                                    <!-- Unapprove -->
-                                                    <div th:if="${st.status.toString() == 'APPROVED'}">
-                                                        <form th:action="@{'/fuel-requests/approve/' + ${st.id}}" method="post"
-                                                            onsubmit="return confirm('Are you sure you want to unapprove this truck?')">
-                                                            <input type="hidden" name="status" value="PENDING" />
-                                                            <button type="submit"
-                                                                class="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900">
-                                                                <i class="fas fa-times-circle w-5 text-red-600"></i>
-                                                                <span th:text="#{unapprove}"></span>
-                                                            </button>
-                                                        </form>
-                                                    </div>
-
-                                                    <!-- Delete -->
-                                                    <div th:if="${st.status.toString() == 'PENDING'}">
-                                                        <form th:action="@{'/fuel-requests/delete/' + ${st.id}}" method="get"
-                                                            onsubmit="return confirm('Are you sure you want to delete this truck?')">
-                                                            <button type="submit"
-                                                                class="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-100 hover:text-red-700">
-                                                                <i class="fas fa-trash-alt w-5"></i>
-                                                                <span th:text="#{delete}"></span>
-                                                            </button>
-                                                        </form>
-                                                    </div>
-
-                                                </div>
+                                        <td class="p-3 text-center border border-gray-300 dark:border-gray-700">
+                                            <div th:if="${st.filledBy == null}">
+                                                <a th:href="@{/fuel-requests/update-km-quantity(id=${st.id}, backUrl=${requestPathWithParams})}"
+                                                    th:data-report-id="${st.id}"
+                                                    class="btn-update-km-quantity cursor-pointer bg-blue-600 text-white px-3 py-1 rounded-lg shadow hover:bg-blue-700 transition-colors">
+                                                    <i class="fa fa-exchange"></i> <span
+                                                        th:text="#{update_km_quantity}"></span>
+                                                </a>
                                             </div>
-
-                                        </div>
-                                    </td>
-
-                                    <!-- for user -->
-                                    <td sec:authorize="hasRole('USER')" class="p-3 text-center border border-gray-300 dark:border-gray-700">
-                                        <div x-data="{ open: false }" class="relative inline-block text-left">
-
-                                            <button @click="open = !open" 
-                                                class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-md shadow transition duration-300 flex items-center gap-2">
-                                                <i class="fas fa-ellipsis-v"></i>
-                                                <span th:text="#{actions}">Actions</span>
-                                                <i class="fas fa-chevron-down text-xs" :class="{ 'rotate-180': open }"></i>
-                                            </button>
-
-                                            <div x-show="open" @click.away="open = false"
-                                                x-transition:enter="transition ease-out duration-100"
-                                                x-transition:enter-start="transform opacity-0 scale-95"
-                                                x-transition:enter-end="transform opacity-100 scale-100"
-                                                x-transition:leave="transition ease-in duration-75"
-                                                x-transition:leave-start="transform opacity-100 scale-100"
-                                                x-transition:leave-end="transform opacity-0 scale-95"
-                                                class="absolute right-0 z-10 mt-2 w-56 origin-top-right rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
-
-                                                <div class="py-1">
-
-                                                    <!-- Edit -->
-                                                    <a th:href="@{'/fuel-requests/edit/' + ${st.id}}" 
-                                                        sec:authorize="hasAuthority('FUEL_REQUEST_EDIT')"
-                                                        class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900">
-                                                        <i class="fas fa-edit w-5 text-blue-600"></i>
-                                                        <span th:text="#{edit}"></span>
-                                                    </a>
-
-                                                    <a target="_blank" th:href="@{'/fuel-requests/clone/' + ${st.id}}" 
-                                                        class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900">
-                                                        <i class="fas fa-plus-circle w-5 text-blue-600"></i>
-                                                        <span th:text="#{clone}"></span>
-                                                    </a>
-
-                                                    <!-- Approve -->
-                                                    <div th:if="${st.status.toString() == 'PENDING'}" sec:authorize="hasAuthority('FUEL_REQUEST_APPROVE')">
-                                                        <form th:action="@{'/fuel-requests/approve/' + ${st.id}}" method="post"
-                                                            onsubmit="return confirm('Are you sure you want to approve this truck?')">
-                                                            <input type="hidden" name="status" value="APPROVED" />
-                                                            <button type="submit"
-                                                                class="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900">
-                                                                <i class="fas fa-check-circle w-5 text-green-600"></i>
-                                                                <span th:text="#{approve}"></span>
-                                                            </button>
-                                                        </form>
-                                                    </div>
-
-                                                    <!-- Unapprove -->
-                                                    <div th:if="${st.status.toString() == 'APPROVED'}" sec:authorize="hasAuthority('FUEL_REQUEST_APPROVE')">
-                                                        <form th:action="@{'/fuel-requests/approve/' + ${st.id}}" method="post"
-                                                            onsubmit="return confirm('Are you sure you want to unapprove this truck?')">
-                                                            <input type="hidden" name="status" value="PENDING" />
-                                                            <button type="submit"
-                                                                class="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900">
-                                                                <i class="fas fa-times-circle w-5 text-red-600"></i>
-                                                                <span th:text="#{unapprove}"></span>
-                                                            </button>
-                                                        </form>
-                                                    </div>
-
-                                                    <!-- Delete -->
-                                                    <div th:if="${st.status.toString() == 'PENDING'}" sec:authorize="hasAuthority('FUEL_REQUEST_DELETE')">
-                                                        <form th:action="@{'/fuel-requests/delete/' + ${st.id}}" method="get"
-                                                            onsubmit="return confirm('Are you sure you want to delete this truck?')">
-                                                            <button type="submit"
-                                                                class="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-100 hover:text-red-700">
-                                                                <i class="fas fa-trash-alt w-5"></i>
-                                                                <span th:text="#{delete}"></span>
-                                                            </button>
-                                                        </form>
-                                                    </div>
-
-                                                </div>
+                                            <div th:if="${st.filledBy != null}">
+                                                <a th:data-report-id="${st.id}"
+                                                    class="btn-filled cursor-pointer bg-green-500 hover:bg-green-700 text-white font-bold px-3 py-1 rounded">
+                                                    <i class="fa fa-check-double"></i> <span
+                                                        th:text="#{km_filled}"></span>
+                                                </a>
                                             </div>
+                                        </td>
 
-                                        </div>
-                                    </td>
+                                        <td class="p-3 text-center scr scr-1">
+                                            <th:block th:if="${st.status.name() == 'APPROVED'}"
+                                                th:replace="~{partials/delivery-order :: control(${st}, '/fuel-requests')}">
+                                            </th:block>
+                                            <span th:unless="${st.status.name() == 'APPROVED'}">—</span>
+                                        </td>
+
+                                        <td sec:authorize="hasRole('ADMIN')" class="p-3 text-center scr scr-0">
+                                            <div class="relative inline-block text-left">
+
+                                                <button type="button"
+                                                    class="action-dd-btn bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-md shadow transition duration-300 inline-flex items-center gap-2">
+                                                    <i class="fas fa-ellipsis-v"></i>
+                                                    <span th:text="#{actions}">Actions</span>
+                                                    <i class="fas fa-chevron-down text-xs"></i>
+                                                </button>
+
+                                                <div class="action-dd-items" style="display:none">
+
+                                                    <div class="py-1">
+
+                                                        <!-- Edit -->
+                                                        <a th:href="@{'/fuel-requests/edit/' + ${st.id}}"
+                                                            class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+                                                            <i class="fas fa-edit w-5 text-blue-600"></i>
+                                                            <span th:text="#{edit}"></span>
+                                                        </a>
+
+                                                        <a target="_blank"
+                                                            th:href="@{'/fuel-requests/clone/' + ${st.id}}"
+                                                            class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+                                                            <i class="fas fa-plus-circle w-5 text-blue-600"></i>
+                                                            <span th:text="#{clone}"></span>
+                                                        </a>
+
+                                                        <!-- Approve -->
+                                                        <div th:if="${st.status.toString() == 'PENDING'}">
+                                                            <form th:action="@{'/fuel-requests/approve/' + ${st.id}}"
+                                                                method="post"
+                                                                onsubmit="return confirm('Are you sure you want to approve this truck?')">
+                                                                <input type="hidden" name="status" value="APPROVED" />
+                                                                <button type="submit"
+                                                                    class="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+                                                                    <i
+                                                                        class="fas fa-check-circle w-5 text-green-600"></i>
+                                                                    <span th:text="#{approve}"></span>
+                                                                </button>
+                                                            </form>
+                                                        </div>
+
+                                                        <!-- Unapprove -->
+                                                        <div th:if="${st.status.toString() == 'APPROVED'}">
+                                                            <form th:action="@{'/fuel-requests/approve/' + ${st.id}}"
+                                                                method="post"
+                                                                onsubmit="return confirm('Are you sure you want to unapprove this truck?')">
+                                                                <input type="hidden" name="status" value="PENDING" />
+                                                                <button type="submit"
+                                                                    class="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+                                                                    <i class="fas fa-times-circle w-5 text-red-600"></i>
+                                                                    <span th:text="#{unapprove}"></span>
+                                                                </button>
+                                                            </form>
+                                                        </div>
+
+                                                        <!-- Delete -->
+                                                        <div th:if="${st.status.toString() == 'PENDING'}">
+                                                            <form th:action="@{'/fuel-requests/delete/' + ${st.id}}"
+                                                                method="get"
+                                                                onsubmit="return confirm('Are you sure you want to delete this truck?')">
+                                                                <button type="submit"
+                                                                    class="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-100 hover:text-red-700">
+                                                                    <i class="fas fa-trash-alt w-5"></i>
+                                                                    <span th:text="#{delete}"></span>
+                                                                </button>
+                                                            </form>
+                                                        </div>
+
+                                                    </div>
+                                                </div>
+
+                                            </div>
+                                        </td>
+
+                                        <!-- for user -->
+                                        <td sec:authorize="hasRole('USER')" class="p-3 text-center scr scr-0">
+                                            <div class="relative inline-block text-left">
+
+                                                <button type="button"
+                                                    class="action-dd-btn bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-md shadow transition duration-300 inline-flex items-center gap-2">
+                                                    <i class="fas fa-ellipsis-v"></i>
+                                                    <span th:text="#{actions}">Actions</span>
+                                                    <i class="fas fa-chevron-down text-xs"></i>
+                                                </button>
+
+                                                <div class="action-dd-items" style="display:none">
+
+                                                    <div class="py-1">
+
+                                                        <!-- Edit -->
+                                                        <a th:href="@{'/fuel-requests/edit/' + ${st.id}}"
+                                                            sec:authorize="hasAuthority('FUEL_REQUEST_EDIT')"
+                                                            class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+                                                            <i class="fas fa-edit w-5 text-blue-600"></i>
+                                                            <span th:text="#{edit}"></span>
+                                                        </a>
+
+                                                        <a target="_blank"
+                                                            th:href="@{'/fuel-requests/clone/' + ${st.id}}"
+                                                            class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+                                                            <i class="fas fa-plus-circle w-5 text-blue-600"></i>
+                                                            <span th:text="#{clone}"></span>
+                                                        </a>
+
+                                                        <!-- Approve -->
+                                                        <div th:if="${st.status.toString() == 'PENDING'}"
+                                                            sec:authorize="hasAuthority('FUEL_REQUEST_APPROVE')">
+                                                            <form th:action="@{'/fuel-requests/approve/' + ${st.id}}"
+                                                                method="post"
+                                                                onsubmit="return confirm('Are you sure you want to approve this truck?')">
+                                                                <input type="hidden" name="status" value="APPROVED" />
+                                                                <button type="submit"
+                                                                    class="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+                                                                    <i
+                                                                        class="fas fa-check-circle w-5 text-green-600"></i>
+                                                                    <span th:text="#{approve}"></span>
+                                                                </button>
+                                                            </form>
+                                                        </div>
+
+                                                        <!-- Unapprove -->
+                                                        <div th:if="${st.status.toString() == 'APPROVED'}"
+                                                            sec:authorize="hasAuthority('FUEL_REQUEST_APPROVE')">
+                                                            <form th:action="@{'/fuel-requests/approve/' + ${st.id}}"
+                                                                method="post"
+                                                                onsubmit="return confirm('Are you sure you want to unapprove this truck?')">
+                                                                <input type="hidden" name="status" value="PENDING" />
+                                                                <button type="submit"
+                                                                    class="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+                                                                    <i class="fas fa-times-circle w-5 text-red-600"></i>
+                                                                    <span th:text="#{unapprove}"></span>
+                                                                </button>
+                                                            </form>
+                                                        </div>
+
+                                                        <!-- Delete -->
+                                                        <div th:if="${st.status.toString() == 'PENDING'}"
+                                                            sec:authorize="hasAuthority('FUEL_REQUEST_DELETE')">
+                                                            <form th:action="@{'/fuel-requests/delete/' + ${st.id}}"
+                                                                method="get"
+                                                                onsubmit="return confirm('Are you sure you want to delete this truck?')">
+                                                                <button type="submit"
+                                                                    class="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-100 hover:text-red-700">
+                                                                    <i class="fas fa-trash-alt w-5"></i>
+                                                                    <span th:text="#{delete}"></span>
+                                                                </button>
+                                                            </form>
+                                                        </div>
+
+                                                    </div>
+                                                </div>
+
+                                            </div>
+                                        </td>
 
 
 
-                                </tr>
-                            </tbody>
-                        </table>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
 
 
                         <div class="flex justify-start mt-4 items-center">
 
-                            <ul class="inline-flex -space-x-px mr-4" 
-                                th:if="${totalPages > 1}">
+                            <ul class="inline-flex -space-x-px mr-4" th:if="${totalPages > 1}">
                                 <li th:each="i : ${#numbers.sequence(0, totalPages-1)}">
                                     <a th:href="@{/fuel-requests(page=${i}, size=${pageSize},
                                         requester=${requester != null ? requester : ''},
@@ -492,33 +659,34 @@
                                         status=${status != null ? status : ''},
                                         startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
                                         endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
-                                    )}"
-                                    th:text="${i + 1}"
-                                    class="px-3 py-1 border rounded-md mr-1 text-blue-500 hover:bg-blue-100 dark:hover:bg-gray-700"
-                                    th:classappend="${i == currentPage} ? ' bg-blue-500 text-white'">
+                                    )}" th:text="${i + 1}"
+                                        class="px-3 py-1 border rounded-md mr-1 text-blue-500 hover:bg-blue-100 dark:hover:bg-gray-700"
+                                        th:classappend="${i == currentPage} ? ' bg-blue-500 text-white'">
                                     </a>
                                 </li>
                             </ul>
 
-                            
+
                         </div>
                     </div>
                 </div>
             </div>
         </div>
+        <th:block th:replace="~{partials/delivery-order :: modal}"></th:block>
+        <div id="action-dropdown-panel"></div>
     </th:block>
 </th:block>
 
 
 
 <th:block th:fragment="~{layouts/main :: body-scripts}">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js" ></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
 
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
-    
+
     <script>
-        $(function() {
+        $(function () {
             $('#truck').select2({
                 placeholder: "Select Truck",
                 allowClear: true
@@ -527,7 +695,7 @@
                 $('#licensePlate').val('');
             });
 
-            $("#toggleFilter").click(function(e) {
+            $("#toggleFilter").click(function (e) {
                 e.preventDefault();
                 $("#filterContent").slideToggle();
             })
@@ -535,7 +703,7 @@
                 dateFormat: "M d, Y",
                 allowInput: true
             });
-            
+
 
             $(document).on('click', '.btn-filled', function (e) {
                 e.preventDefault();
@@ -570,5 +738,34 @@
 
         })
     </script>
-        
+    <script>
+            (function () {
+                var panel = document.getElementById('action-dropdown-panel');
+                if (!panel) return;
+                var activeButton = null;
+                function closePanel() { panel.style.display = 'none'; panel.innerHTML = ''; activeButton = null; }
+                document.addEventListener('click', function (event) {
+                    var button = event.target.closest('.action-dd-btn');
+                    if (button) {
+                        event.stopPropagation();
+                        if (activeButton === button) { closePanel(); return; }
+                        activeButton = button;
+                        var items = button.parentElement.querySelector('.action-dd-items');
+                        if (!items) return;
+                        panel.innerHTML = items.innerHTML;
+                        panel.style.display = 'block';
+                        var rect = button.getBoundingClientRect();
+                        var left = Math.max(0, rect.right - panel.offsetWidth);
+                        var top = rect.bottom + 4;
+                        if (top + panel.offsetHeight > window.innerHeight) top = rect.top - panel.offsetHeight - 4;
+                        panel.style.left = left + 'px'; panel.style.top = top + 'px';
+                        return;
+                    }
+                    if (!event.target.closest('#action-dropdown-panel')) closePanel();
+                });
+                document.querySelector('.sticky-table-wrap')?.addEventListener('scroll', closePanel);
+                window.addEventListener('resize', closePanel);
+            })();
+    </script>
+
 </th:block>

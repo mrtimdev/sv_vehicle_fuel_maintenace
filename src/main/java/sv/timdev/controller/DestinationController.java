@@ -37,45 +37,43 @@ import sv.timdev.dto.DestinationAjaxDTO;
 import sv.timdev.dto.ExcelImportResult;
 import sv.timdev.dto.Status;
 import sv.timdev.entity.Destination;
+import sv.timdev.entity.DestinationInvoice;
 import sv.timdev.entity.DestinationSetting;
 import sv.timdev.entity.Truck;
+import sv.timdev.service.DestinationInvoiceService;
 import sv.timdev.service.DestinationService;
 import sv.timdev.service.DestinationSettingService;
 import sv.timdev.service.NotificationService;
 import sv.timdev.service.PermissionChecker;
 import sv.timdev.service.TruckService;
 
-
 @RequestMapping("/destinations")
 @AllArgsConstructor
 @Controller
 public class DestinationController {
-    
+
     private DestinationService service;
+    private DestinationInvoiceService invoiceService;
     private DestinationSettingService destinationSettingService;
     private TruckService truckService;
 
     private NotificationService notificationService;
     private PermissionChecker permissionChecker;
 
-
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public Object index(
-        @RequestParam(value = "query", defaultValue = "") String query,
-        @RequestParam(value = "page", defaultValue = "0") int page,
-        @RequestParam(value = "size", defaultValue = "200") String sizeParam,
-        @RequestParam(value = "sortBy", defaultValue = "distanceDate") String sortBy,
-        @RequestParam(value = "startDate", required = false)
-            @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
-        @RequestParam(value = "endDate", required = false)
-            @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
-        @RequestParam(value = "order", defaultValue = "desc") String order,
-        @RequestParam(value = "export", required = false) String export,
-        HttpServletResponse response,
-        RedirectAttributes redirectAttributes,
-        Model model) throws IOException
-    {
+            @RequestParam(value = "query", defaultValue = "") String query,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "200") String sizeParam,
+            @RequestParam(value = "sortBy", defaultValue = "distanceDate") String sortBy,
+            @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
+            @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
+            @RequestParam(value = "order", defaultValue = "desc") String order,
+            @RequestParam(value = "export", required = false) String export,
+            HttpServletResponse response,
+            RedirectAttributes redirectAttributes,
+            Model model) throws IOException {
         if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
             redirectAttributes.addFlashAttribute("error", "Start date cannot be after end date!");
             return "redirect:/destinations";
@@ -106,23 +104,20 @@ public class DestinationController {
 
         List<Status> statuses = List.of(Status.PENDING);
 
-        Page<Destination> resultPage =
-                service.findByFilters(query, startDate, endDate, statuses, pageable);
+        Page<Destination> resultPage = service.findByFilters(query, startDate, endDate, statuses, pageable);
 
         List<Destination> destinationPage = resultPage.getContent();
         int totalPages = fetchAll ? 1 : resultPage.getTotalPages();
 
         long totalElements = fetchAll
-        ? destinationPage.size()
-        : resultPage.getTotalElements();
+                ? destinationPage.size()
+                : resultPage.getTotalElements();
 
         long startIndex = fetchAll ? 1 : (long) page * size + 1;
 
         long endIndex = fetchAll
                 ? totalElements
                 : calculateEndIndex(page, size, totalElements);
-
-
 
         // ===== EXPORT =====
         if ("excel".equalsIgnoreCase(export)) {
@@ -150,7 +145,7 @@ public class DestinationController {
 
         model.addAttribute("startIndex", startIndex);
         model.addAttribute("endIndex", endIndex);
-        model.addAttribute("totalElements", totalElements); 
+        model.addAttribute("totalElements", totalElements);
 
         return "destinations/index";
     }
@@ -160,39 +155,36 @@ public class DestinationController {
         return Math.min(endIndex, totalElements);
     }
 
-
     // own record for user destinations
     @PreAuthorize("hasAuthority('DESTINATION_VIEW')")
-    @GetMapping({"u", "/own-records"})
+    @GetMapping({ "u", "/own-records" })
     public Object indexOwnRecords(
-        @RequestParam(value = "query", defaultValue = "") String query,
-        @RequestParam(value = "page", defaultValue = "0") int page,
-        @RequestParam(value = "size", defaultValue = "200") String sizeParam,
-        @RequestParam(value = "all", defaultValue = "false") boolean showAll, 
-        @RequestParam(value = "sortBy", defaultValue = "distanceDate") String sortBy,
-        @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
-        @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
-        @RequestParam(value = "order", defaultValue = "desc") String order,
-        @RequestParam(value = "export", required = false) String export,
-        HttpServletResponse response,
-        RedirectAttributes redirectAttributes,
-        Model model) throws IOException 
-    {
+            @RequestParam(value = "query", defaultValue = "") String query,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "200") String sizeParam,
+            @RequestParam(value = "all", defaultValue = "false") boolean showAll,
+            @RequestParam(value = "sortBy", defaultValue = "distanceDate") String sortBy,
+            @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
+            @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
+            @RequestParam(value = "order", defaultValue = "desc") String order,
+            @RequestParam(value = "export", required = false) String export,
+            HttpServletResponse response,
+            RedirectAttributes redirectAttributes,
+            Model model) throws IOException {
         List<Destination> destinationPage;
         int totalPages = 1;
-        
-        
+
         if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
             redirectAttributes.addFlashAttribute("error", "Start date cannot be after end date!");
             return "redirect:/u";
         }
 
         int size;
-        
+
         if ("all".equalsIgnoreCase(sizeParam)) {
             size = Integer.MAX_VALUE;
         } else {
-            size = Integer.parseInt(sizeParam); 
+            size = Integer.parseInt(sizeParam);
         }
 
         // build Sort dynamically
@@ -211,13 +203,14 @@ public class DestinationController {
         List<Status> statuses = List.of(Status.PENDING);
         Sort sort = Sort.by(direction, sortField);
         destinationPage = service.findByFilterQueriesAndSortWithStatus(startDate, endDate, query, statuses, sort);
-        
+
         if (showAll) {
             // fetch all reports with filter
             destinationPage = service.getAllFiltered(query, sort);
         } else {
             Pageable pageable = PageRequest.of(page, size, sort);
-            Page<Destination> withPage = service.findByFilterQueriesWithStatusAndPage(query, startDate, endDate, pageable, statuses);
+            Page<Destination> withPage = service.findByFilterQueriesWithStatusAndPage(query, startDate, endDate,
+                    pageable, statuses);
             destinationPage = withPage.getContent();
             totalPages = withPage.getTotalPages();
         }
@@ -247,36 +240,34 @@ public class DestinationController {
     }
 
     @PreAuthorize("hasAuthority('DESTINATION_VIEW')")
-    @GetMapping({"u/report", "/own-records/report"})
+    @GetMapping({ "u/report", "/own-records/report" })
     public Object indexOwnRecordsReport(
-        @RequestParam(value = "query", defaultValue = "") String query,
-        @RequestParam(value = "page", defaultValue = "0") int page,
-        @RequestParam(value = "size", defaultValue = "200") String sizeParam,
-        @RequestParam(value = "all", defaultValue = "false") boolean showAll, 
-        @RequestParam(value = "sortBy", defaultValue = "distanceDate") String sortBy,
-        @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
-        @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
-        @RequestParam(value = "order", defaultValue = "desc") String order,
-        @RequestParam(value = "export", required = false) String export,
-        HttpServletResponse response,
-        RedirectAttributes redirectAttributes,
-        Model model) throws IOException 
-    {
+            @RequestParam(value = "query", defaultValue = "") String query,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "200") String sizeParam,
+            @RequestParam(value = "all", defaultValue = "false") boolean showAll,
+            @RequestParam(value = "sortBy", defaultValue = "distanceDate") String sortBy,
+            @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
+            @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
+            @RequestParam(value = "order", defaultValue = "desc") String order,
+            @RequestParam(value = "export", required = false) String export,
+            HttpServletResponse response,
+            RedirectAttributes redirectAttributes,
+            Model model) throws IOException {
         List<Destination> destinationPage;
         int totalPages = 1;
-        
-        
+
         if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
             redirectAttributes.addFlashAttribute("error", "Start date cannot be after end date!");
             return "redirect:/u/report";
         }
 
         int size;
-        
+
         if ("all".equalsIgnoreCase(sizeParam)) {
             size = Integer.MAX_VALUE;
         } else {
-            size = Integer.parseInt(sizeParam); 
+            size = Integer.parseInt(sizeParam);
         }
 
         // build Sort dynamically
@@ -286,7 +277,7 @@ public class DestinationController {
         String sortField;
         switch (sortBy) {
             case "code":
-                sortField = "code"; 
+                sortField = "code";
                 break;
             case "id":
                 sortField = "id";
@@ -305,13 +296,14 @@ public class DestinationController {
         List<Status> statuses = List.of(Status.PENDING, Status.COMPLETED);
         Sort sort = Sort.by(direction, sortField);
         destinationPage = service.findByFilterQueriesAndSortWithStatus(startDate, endDate, query, statuses, sort);
-        
+
         if (showAll) {
             // fetch all reports with filter
             destinationPage = service.getAllFiltered(query, sort);
         } else {
             Pageable pageable = PageRequest.of(page, size, sort);
-            Page<Destination> withPage = service.findByFilterQueriesWithStatusAndPage(query, startDate, endDate, pageable, statuses);
+            Page<Destination> withPage = service.findByFilterQueriesWithStatusAndPage(query, startDate, endDate,
+                    pageable, statuses);
             destinationPage = withPage.getContent();
             totalPages = withPage.getTotalPages();
         }
@@ -340,8 +332,6 @@ public class DestinationController {
         return "destinations/index_own_records_report";
     }
 
-
-
     @GetMapping("/form")
     public String create(Model model) {
         model.addAttribute("trucks", truckService.getAll());
@@ -358,15 +348,13 @@ public class DestinationController {
         return "destinations/form";
     }
 
-
     @PostMapping("/store")
     public String store(
             @ModelAttribute Destination destination,
             BindingResult result,
             RedirectAttributes redirectAttributes,
             Model model,
-            @AuthenticationPrincipal CustomUserDetails currentUser
-    ) {
+            @AuthenticationPrincipal CustomUserDetails currentUser) {
 
         Destination existingData = null;
 
@@ -376,7 +364,8 @@ public class DestinationController {
 
         DestinationSetting setting = destination.getSetting();
         if (setting == null) {
-            redirectAttributes.addFlashAttribute("error", "Destination Code '" + destination.getCode() + "' not found in Destination Settings");
+            redirectAttributes.addFlashAttribute("error",
+                    "Destination Code '" + destination.getCode() + "' not found in Destination Settings");
             redirectAttributes.addFlashAttribute("destination", destination);
             model.addAttribute("trucks", truckService.getAll());
             return "redirect:/destinations/form";
@@ -384,9 +373,9 @@ public class DestinationController {
         Truck truck = destination.getTruck();
         // Validate distance against DestinationSettings
         if (destination.getDistance() > setting.getDistance()) {
-            String message = truck.getLicensePlate() + " Distance " + destination.getDistance() + 
-                            " exceeds maximum allowed distance " + setting.getDistance() + 
-                            " for destination '" + destination.getCode() + "'";
+            String message = truck.getLicensePlate() + " Distance " + destination.getDistance() +
+                    " exceeds maximum allowed distance " + setting.getDistance() +
+                    " for destination '" + destination.getCode() + "'";
             redirectAttributes.addFlashAttribute("error", message);
             redirectAttributes.addFlashAttribute("destination", destination);
             model.addAttribute("trucks", truckService.getAll());
@@ -402,29 +391,31 @@ public class DestinationController {
         ds.setTruck(destination.getTruck());
         ds.setNote(destination.getNote());
         ds.setSetting(setting);
-
         service.save(ds);
 
+        invoiceService.createOrUpdateInvoice(ds,
+                destination.getKhb(), destination.getGeneralCargo(), destination.getBlSoNo(),
+                destination.getEirOut(), destination.getEirIn(), destination.getDeliveryNote(),
+                destination.getReceipt(), destination.getOther(),
+                destination.getTotal() != null ? destination.getTotal() : destination.calculateTotal());
+
         sendNotificationDestinationCreateOrUpdate(
-            ds,
-            currentUser.getUsername(),
-            isUpdate
-        );
+                ds,
+                currentUser.getUsername(),
+                isUpdate);
 
-
-        redirectAttributes.addFlashAttribute("success", setting.getCode() + " | " + setting.getName() + " | "+ setting.getDistanceFormat() +" Destination saved successfully!" + " For " + truck.getLicensePlate());
+        redirectAttributes.addFlashAttribute("success", setting.getCode() + " | " + setting.getName() + " | "
+                + setting.getDistanceFormat() + " Destination saved successfully!" + " For " + truck.getLicensePlate());
         if (!permissionChecker.hasRole("ADMIN")) {
             return "redirect:/destinations/u";
         }
         return "redirect:/destinations";
     }
 
-
     private void sendNotificationDestinationCreateOrUpdate(
             Destination destination,
             String username,
-            boolean isUpdate
-    ) {
+            boolean isUpdate) {
         try {
 
             String action = isUpdate ? "✏️ Destination Updated" : "🆕 Destination Created";
@@ -435,13 +426,13 @@ public class DestinationController {
 
             String message = String.format(
                     "*%s*\n\n" +
-                    "📅 *Date:* %s\n" +
-                    "🚛 *Truck:* %s\n" +
-                    "📍 *Destination:* %s - %s\n" +
-                    "📏 *Distance:* %d km\n" +
-                    "📝 *Note:* %s\n\n" +
-                    "👤 *User:* %s\n" +
-                    "⏰ *Time:* %s",
+                            "📅 *Date:* %s\n" +
+                            "🚛 *Truck:* %s\n" +
+                            "📍 *Destination:* %s - %s\n" +
+                            "📏 *Distance:* %d km\n" +
+                            "📝 *Note:* %s\n\n" +
+                            "👤 *User:* %s\n" +
+                            "⏰ *Time:* %s",
                     action,
                     destination.getDate(),
                     destination.getTruck().getLicensePlate(),
@@ -450,8 +441,7 @@ public class DestinationController {
                     destination.getDistance(),
                     destination.getNote() == null ? "-" : destination.getNote(),
                     username,
-                    currentTime
-            );
+                    currentTime);
 
             notificationService.sendMarkdownNotification(action, message);
 
@@ -460,90 +450,95 @@ public class DestinationController {
         }
     }
 
-
-
-
     @GetMapping("/delete/{id}")
     public String delete(@PathVariable("id") Long id, RedirectAttributes redirectAttributes) {
         Truck truck = truckService.findById(id).orElse(null);
         service.deleteById(id);
-        redirectAttributes.addFlashAttribute("success", truck.getLicensePlate()+ ": Destination deleted successfully!");
+        redirectAttributes.addFlashAttribute("success",
+                truck.getLicensePlate() + ": Destination deleted successfully!");
         return "redirect:/destinations";
     }
+
     @GetMapping("/u/delete/{id}")
     public String deleteByUser(@PathVariable("id") Long id, RedirectAttributes redirectAttributes) {
         Truck truck = truckService.findById(id).orElse(null);
         service.deleteById(id);
-        redirectAttributes.addFlashAttribute("success", truck.getLicensePlate()+ ": Destination deleted successfully!");
+        redirectAttributes.addFlashAttribute("success",
+                truck.getLicensePlate() + ": Destination deleted successfully!");
         return "redirect:/destinations/u";
     }
 
-
     @GetMapping("/import")
     public String showImportForm() {
-        return "destinations/import"; 
+        return "destinations/import";
+    }
+
+    @GetMapping("/import/template")
+    public void downloadImportTemplate(HttpServletResponse response) throws IOException {
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setHeader("Content-Disposition", "attachment; filename=destinations_import_template.xlsx");
+        service.generateImportTemplate(response.getOutputStream());
     }
 
     // @PostMapping("/import")
     // public String importExcel(@RequestParam("file") MultipartFile file,
-    //                         RedirectAttributes redirectAttributes,
-    //                         @AuthenticationPrincipal CustomUserDetails userDetails) {
+    // RedirectAttributes redirectAttributes,
+    // @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-    //     // Validate file type
-    //     if (file.isEmpty()) {
-    //         redirectAttributes.addFlashAttribute("error", "Please select a file to import");
-    //         return "redirect:/destinations/import";
-    //     }
-
-    //     if (!file.getOriginalFilename().endsWith(".xlsx") &&
-    //         !file.getOriginalFilename().endsWith(".xls")) {
-
-    //         redirectAttributes.addFlashAttribute("error",
-    //                 "Please upload an Excel file (.xlsx or .xls)");
-    //         return "redirect:/destinations/import";
-    //     }
-
-    //     try {
-    //         // Step 1: Read Excel (includes excel errors)
-    //         ExcelImportResult excelResult = service.readExcelFile(file);
-
-    //         // Step 2: Validate & Save to DB (NO error merging)
-    //         List<String> dbErrors = service.validateAndSaveDestinations(excelResult, userDetails);
-
-    //         int totalRows = excelResult.getDestinations().size();
-    //         int successCount = totalRows - dbErrors.size();
-
-    //         int errorCount = 0;
-    //         if(successCount > 0) {
-    //             redirectAttributes.addFlashAttribute("success",
-    //                 "Imported successfully: " + successCount + " rows");
-    //         }
-            
-
-    //         // Collect Excel + DB errors separately (NOT merged)
-    //         List<String> allErrors = new ArrayList<>();
-    //         allErrors.addAll(excelResult.getErrorMessages()); // Excel errors
-    //         allErrors.addAll(dbErrors);                       // DB errors only
-
-    //         if (!allErrors.isEmpty()) {
-    //             redirectAttributes.addFlashAttribute("errorCount", allErrors.size());
-    //             redirectAttributes.addFlashAttribute("errorDetails", allErrors);
-    //         }
-
-    //     } catch (Exception e) {
-    //         redirectAttributes.addFlashAttribute("error",
-    //                 "Import failed: " + e.getMessage());
-    //     }
-
-    //     return "redirect:/destinations/import";
+    // // Validate file type
+    // if (file.isEmpty()) {
+    // redirectAttributes.addFlashAttribute("error", "Please select a file to
+    // import");
+    // return "redirect:/destinations/import";
     // }
 
+    // if (!file.getOriginalFilename().endsWith(".xlsx") &&
+    // !file.getOriginalFilename().endsWith(".xls")) {
 
+    // redirectAttributes.addFlashAttribute("error",
+    // "Please upload an Excel file (.xlsx or .xls)");
+    // return "redirect:/destinations/import";
+    // }
+
+    // try {
+    // // Step 1: Read Excel (includes excel errors)
+    // ExcelImportResult excelResult = service.readExcelFile(file);
+
+    // // Step 2: Validate & Save to DB (NO error merging)
+    // List<String> dbErrors = service.validateAndSaveDestinations(excelResult,
+    // userDetails);
+
+    // int totalRows = excelResult.getDestinations().size();
+    // int successCount = totalRows - dbErrors.size();
+
+    // int errorCount = 0;
+    // if(successCount > 0) {
+    // redirectAttributes.addFlashAttribute("success",
+    // "Imported successfully: " + successCount + " rows");
+    // }
+
+    // // Collect Excel + DB errors separately (NOT merged)
+    // List<String> allErrors = new ArrayList<>();
+    // allErrors.addAll(excelResult.getErrorMessages()); // Excel errors
+    // allErrors.addAll(dbErrors); // DB errors only
+
+    // if (!allErrors.isEmpty()) {
+    // redirectAttributes.addFlashAttribute("errorCount", allErrors.size());
+    // redirectAttributes.addFlashAttribute("errorDetails", allErrors);
+    // }
+
+    // } catch (Exception e) {
+    // redirectAttributes.addFlashAttribute("error",
+    // "Import failed: " + e.getMessage());
+    // }
+
+    // return "redirect:/destinations/import";
+    // }
 
     @PostMapping("/import")
     public String importExcel(@RequestParam("file") MultipartFile file,
-                            RedirectAttributes redirectAttributes,
-                            @AuthenticationPrincipal CustomUserDetails userDetails) {
+            RedirectAttributes redirectAttributes,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         String username = userDetails != null ? userDetails.getUsername() : "System";
         String fileName = file.getOriginalFilename();
@@ -556,8 +551,7 @@ public class DestinationController {
 
         if (!fileName.endsWith(".xlsx") && !fileName.endsWith(".xls")) {
             redirectAttributes.addFlashAttribute(
-                "error", "Please upload an Excel file (.xlsx or .xls)"
-            );
+                    "error", "Please upload an Excel file (.xlsx or .xls)");
             return "redirect:/destinations/import";
         }
 
@@ -566,8 +560,7 @@ public class DestinationController {
             ExcelImportResult excelResult = service.readExcelFile(file);
 
             // Step 2: Validate & Save to DB
-            List<String> dbErrors =
-                service.validateAndSaveDestinations(excelResult, userDetails);
+            List<String> dbErrors = service.validateAndSaveDestinations(excelResult, userDetails);
 
             int totalRows = excelResult.getDestinations().size();
             int excelErrorCount = excelResult.getErrorMessages().size();
@@ -579,8 +572,7 @@ public class DestinationController {
             // UI messages
             if (successCount > 0) {
                 redirectAttributes.addFlashAttribute(
-                    "success", "Imported successfully: " + successCount + " rows"
-                );
+                        "success", "Imported successfully: " + successCount + " rows");
             }
 
             if (errorCount > 0) {
@@ -594,13 +586,12 @@ public class DestinationController {
 
             // ✅ ALWAYS send summary Telegram message
             sendImportNotification(
-                successCount,
-                errorCount,
-                fileName,
-                username,
-                "Import Notification",
-                "Destinations Import Completed"
-            );
+                    successCount,
+                    errorCount,
+                    fileName,
+                    username,
+                    "Import Notification",
+                    "Destinations Import Completed");
 
         } catch (Exception e) {
 
@@ -614,63 +605,58 @@ public class DestinationController {
         return "redirect:/destinations/import";
     }
 
-
-
-
-    private void sendImportNotification(int successCount, int errorCount, 
-                                       String fileName, String username, String title, String subTitle) {
+    private void sendImportNotification(int successCount, int errorCount,
+            String fileName, String username, String title, String subTitle) {
         try {
             String statusEmoji = errorCount > 0 ? "⚠️" : "✅";
-            String subTitle_ = statusEmoji + " *"+subTitle+"*";
-            
+            String subTitle_ = statusEmoji + " *" + subTitle + "*";
+
             String currentTime = LocalDateTime.now()
-                .format(DateTimeFormatter.ofPattern("dd-MMM-yyyy HH:mm"));
-            
+                    .format(DateTimeFormatter.ofPattern("dd-MMM-yyyy HH:mm"));
+
             String message = String.format(
-                "%s\n\n" +
-                "📄 *File:* %s\n" +
-                "👤 *User:* %s\n" +
-                "⏰ *Time:* %s\n\n" +
-                "📊 *Results:*\n\n" +
-                "✅ Success: %d rows\n" +
-                "❌ Errors: %d rows\n\n" +
-                "_Import completed via Excel upload_",
-                subTitle_,
-                fileName,
-                username,
-                currentTime,
-                successCount,
-                errorCount
-            );
-            
+                    "%s\n\n" +
+                            "📄 *File:* %s\n" +
+                            "👤 *User:* %s\n" +
+                            "⏰ *Time:* %s\n\n" +
+                            "📊 *Results:*\n\n" +
+                            "✅ Success: %d rows\n" +
+                            "❌ Errors: %d rows\n\n" +
+                            "_Import completed via Excel upload_",
+                    subTitle_,
+                    fileName,
+                    username,
+                    currentTime,
+                    successCount,
+                    errorCount);
+
             notificationService.sendMarkdownNotification(title, message);
-            
+
         } catch (Exception e) {
             // Log error but don't break the import process
             System.err.println("Failed to send Telegram notification: " + e.getMessage());
         }
     }
-    
+
     /**
      * Send error notification
      */
     private void sendErrorNotification(String fileName, String username, String errorMessage) {
         try {
             String message = String.format(
-                "🚨 *Import Failed*\n\n" +
-                "📄 *File:* %s\n" +
-                "👤 *User:* %s\n" +
-                "⏰ *Time:* %s\n\n" +
-                "❌ *Error:* %s\n\n" +
-                "_Please check the file and try again_",
-                fileName,
-                username,
-                LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd-MMM-yyyy HH:mm")),
-                errorMessage
-            );
-            
+                    "🚨 *Import Failed*\n\n" +
+                            "📄 *File:* %s\n" +
+                            "👤 *User:* %s\n" +
+                            "⏰ *Time:* %s\n\n" +
+                            "❌ *Error:* %s\n\n" +
+                            "_Please check the file and try again_",
+                    fileName,
+                    username,
+                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd-MMM-yyyy HH:mm")),
+                    errorMessage);
+
             notificationService.sendErrorNotification("Import failed", message);
-            
+
         } catch (Exception e) {
             System.err.println("Failed to send error notification: " + e.getMessage());
         }
@@ -679,11 +665,10 @@ public class DestinationController {
     @ResponseBody
     @GetMapping(value = "/ajax/pending", produces = "application/json")
     public Map<String, Object> pendingDestinations(
-        @RequestParam(name = "q", required = false, defaultValue = "") String query,
-        @RequestParam(name = "page", defaultValue = "1") int page,
-        @RequestParam(name = "limit", required = false, defaultValue = "10") int limit,
-        @RequestParam(name = "destinationId", required = false) Long destinationId
-    ) {
+            @RequestParam(name = "q", required = false, defaultValue = "") String query,
+            @RequestParam(name = "page", defaultValue = "1") int page,
+            @RequestParam(name = "limit", required = false, defaultValue = "10") int limit,
+            @RequestParam(name = "destinationId", required = false) Long destinationId) {
 
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd-MMM-yyyy");
         DateTimeFormatter destinationDate = DateTimeFormatter.ofPattern("MMM dd, yyyy"); // for flatpickr();
@@ -691,26 +676,25 @@ public class DestinationController {
         Page<Destination> destinations = service.searchPending(query, destinationId,
                 PageRequest.of(Math.max(0, page - 1), Math.max(1, Math.min(limit, 100))));
         List<Map<String, Object>> results = destinations.getContent().stream()
-            .map(d -> {
-                Map<String, Object> map = new HashMap<>();
-                map.put("id", d.getId());
-                map.put("date", d.getDate().format(destinationDate));
-                map.put("truckLicensePlate", d.getTruck().getLicensePlate());
-                map.put("truckId", d.getTruck().getId());
-                map.put("settingCode", d.getSetting().getCode());
-                map.put("settingName", d.getSetting().getName());
-                map.put("settingDistance", d.getSetting().getDistance());
+                .map(d -> {
+                    Map<String, Object> map = new HashMap<>();
+                    map.put("id", d.getId());
+                    map.put("date", d.getDate().format(destinationDate));
+                    map.put("truckLicensePlate", d.getTruck().getLicensePlate());
+                    map.put("truckId", d.getTruck().getId());
+                    map.put("settingCode", d.getSetting().getCode());
+                    map.put("settingName", d.getSetting().getName());
+                    map.put("settingDistance", d.getSetting().getDistance());
 
-                String label =
-                        d.getDate().format(fmt) + "  |  " +
-                        d.getTruck().getLicensePlate() + "  |  " +
-                        d.getSetting().getCode() + "  |  " +
-                        d.getSetting().getName();
+                    String label = d.getDate().format(fmt) + "  |  " +
+                            d.getTruck().getLicensePlate() + "  |  " +
+                            d.getSetting().getCode() + "  |  " +
+                            d.getSetting().getName();
 
-                map.put("text", label);
-                return map;
-            })
-            .toList();
+                    map.put("text", label);
+                    return map;
+                })
+                .toList();
         return Map.of("results", results, "pagination", Map.of("more", destinations.hasNext()));
     }
 
@@ -730,9 +714,19 @@ public class DestinationController {
         map.put("settingCode", d.getSetting().getCode());
         map.put("settingName", d.getSetting().getName());
         map.put("settingDistance", d.getSetting().getDistance());
+        DestinationInvoice inv = d.getInvoice();
+        map.put("khb", inv != null && inv.getKhb() != null ? inv.getKhb() : 0);
+        map.put("generalCargo", inv != null && inv.getGeneralCargo() != null ? inv.getGeneralCargo() : 0);
+        map.put("blSoNo", inv != null && inv.getBlSoNo() != null ? inv.getBlSoNo() : 0);
+        map.put("eirOut", inv != null && inv.getEirOut() != null ? inv.getEirOut() : 0);
+        map.put("eirIn", inv != null && inv.getEirIn() != null ? inv.getEirIn() : 0);
+        map.put("deliveryNote", inv != null && inv.getDeliveryNote() != null ? inv.getDeliveryNote() : 0);
+        map.put("receipt", inv != null && inv.getReceipt() != null ? inv.getReceipt() : 0);
+        map.put("other", inv != null && inv.getOther() != null ? inv.getOther() : 0);
+        map.put("total", inv != null && inv.getTotal() != null ? inv.getTotal() : d.calculateTotal());
+        map.put("invoiceId", inv != null ? inv.getId() : null);
 
-        String label =
-                d.getDate().format(fmt) + "  |  " +
+        String label = d.getDate().format(fmt) + "  |  " +
                 d.getTruck().getLicensePlate() + "  |  " +
                 d.getSetting().getCode() + "  |  " +
                 d.getSetting().getName();
@@ -748,8 +742,7 @@ public class DestinationController {
     @GetMapping(value = "/ajax/settings", produces = "application/json")
     public List<Map<String, Object>> ajaxGetDestinationSettings(
             @RequestParam(name = "q", required = false, defaultValue = "") String query,
-            @RequestParam(name = "limit", required = false, defaultValue = "10") int limit
-    ) {
+            @RequestParam(name = "limit", required = false, defaultValue = "10") int limit) {
 
         return service.searchSettingsByCodeAndName(query)
                 .stream()
@@ -760,7 +753,7 @@ public class DestinationController {
                     map.put("settingCode", d.getCode());
                     map.put("settingName", d.getName());
                     map.put("settingDistance", d.getDistance());
-                    map.put("text", d.getCode() + " | " + d.getName() + " | " + d.getDistanceFormat() );
+                    map.put("text", d.getCode() + " | " + d.getName() + " | " + d.getDistanceFormat());
                     return map;
                 })
                 .toList();
@@ -770,20 +763,17 @@ public class DestinationController {
     @GetMapping(value = "/ajax/checking-existing-entries", produces = "application/json")
     public Map<String, Object> ajaxCheckIsExistingDestinationsByTruckAndDate(
             @RequestParam(name = "settingId", required = false) Long settingId,
-            @RequestParam(value = "date", required = false)
-            @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate date,
+            @RequestParam(value = "date", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate date,
             @RequestParam(name = "truckId", required = false) Long truckId,
-            @RequestParam(name = "destinationId", required = false) Long destinationId
-    ) {
+            @RequestParam(name = "destinationId", required = false) Long destinationId) {
 
-         Map<String, Object> response = new HashMap<>();
+        Map<String, Object> response = new HashMap<>();
 
         boolean isExist = service.existsByDateAndTruckAndSetting(
                 date,
                 truckId,
                 settingId,
-                destinationId
-        );
+                destinationId);
 
         response.put("isExist", isExist);
 
@@ -796,5 +786,4 @@ public class DestinationController {
         return response;
     }
 
-    
 }

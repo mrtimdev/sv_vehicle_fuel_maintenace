@@ -36,9 +36,9 @@ public class NotificationService {
     }
     
     /**
-     * Send Markdown formatted notification
+     * Send Markdown formatted notification, returns the Telegram message ID
      */
-    public void sendMarkdownNotification(String title, String content) {
+    public Integer sendMarkdownNotification(String title, String content) {
         LocalDateTime currDateTime = java.time.LocalDateTime.now();
         String dateString = currDateTime
                 .format(DateTimeFormatter.ofPattern("MMM dd, yyyy hh:mm a"));
@@ -48,7 +48,23 @@ public class NotificationService {
             content,
             dateString
         );
-        telegramSettingService.sendFormattedNotification(markdownMessage, "Markdown");
+        return telegramSettingService.sendFormattedNotification(markdownMessage, "Markdown");
+    }
+
+    /**
+     * Reply to a Telegram message with Markdown
+     */
+    public Integer replyMarkdownNotification(String title, String content, Integer replyToMessageId) {
+        LocalDateTime currDateTime = java.time.LocalDateTime.now();
+        String dateString = currDateTime
+                .format(DateTimeFormatter.ofPattern("MMM dd, yyyy hh:mm a"));
+        String markdownMessage = String.format(
+            "*%s*\n\n%s\n\n_Sent at: %s_",
+            title,
+            content,
+            dateString
+        );
+        return telegramSettingService.sendReplyNotification(markdownMessage, "Markdown", replyToMessageId);
     }
     
     /**
