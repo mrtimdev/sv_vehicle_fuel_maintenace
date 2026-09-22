@@ -61,10 +61,44 @@ class FuelLoanUsagePersistenceTest {
     @Autowired DestinationRepository destinations;
     @Autowired DestinationSettingRepository destinationSettings;
     @MockBean AuditLogService audit;
+    @MockBean DeliveryOrderAttachmentStorage deliveryOrderStorage;
     @Autowired FuelLoanService service;
 
     @BeforeEach void setup() {
         new AuditListener().init(audit);
+    }
+
+    @Test void splitLoanDisplaysOnlyTheQuantityUsedByEachCompanyTruckRecord() {
+        Truck truck = truck("3C-7985");
+        CompanyTruck first = record(truck, 5, Status.PENDING);
+        first.setDate(LocalDate.of(2026, 9, 13));
+        CompanyTruck second = record(truck, 419, Status.PENDING);
+        second.setDate(LocalDate.of(2026, 9, 18));
+        FuelLoan loan = service.create(request(truck.getId(), "10.00"), "admin");
+        Long loanId = loan.getId();
+        Long firstId = first.getId();
+        Long secondId = second.getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        var details = service.usageDetails(loanId);
+        assertEquals(new BigDecimal("10.00"), details.quantity());
+        assertEquals(new BigDecimal("10.00"), details.totalUsed());
+        assertEquals(FuelLoanStatus.COMPLETED, details.status());
+        assertEquals(2, details.usages().size());
+        assertTrue(details.usages().stream().allMatch(usage -> usage.quantity().compareTo(new BigDecimal("5")) == 0));
+
+        // Descending display order and pagination must not change each row's deduction.
+        var balances = service.companyTruckBalances(List.of(
+                companyTrucks.findById(secondId).orElseThrow(), companyTrucks.findById(firstId).orElseThrow()));
+        assertEquals("5 L", balances.get(firstId).getLoanQuantityFormat());
+        assertEquals("0 L", balances.get(firstId).getRemainingQuantityFormat());
+        assertTrue(balances.get(firstId).isDepleted());
+        assertEquals("5 L", balances.get(secondId).getLoanQuantityFormat());
+        assertEquals("414 L", balances.get(secondId).getRemainingQuantityFormat());
+        assertFalse(balances.get(secondId).isDepleted());
+        assertEquals(balances.get(secondId), service.companyTruckBalances(
+                List.of(companyTrucks.findById(secondId).orElseThrow())).get(secondId));
     }
 
     @Test void savesLinksAndReleasesThemOnEditAndDeleteWithActualForeignKeys() {
@@ -87,8 +121,8 @@ class FuelLoanUsagePersistenceTest {
         assertEquals(List.of(first.getId(), second.getId()), links.stream()
                 .map(u -> u.getCompanyTruck().getId()).sorted().toList());
         var initialBalances = service.companyTruckBalances(companyTrucks.findAllById(List.of(first.getId(), second.getId())));
-        assertEquals("60.00 L", initialBalances.get(first.getId()).getLoanQuantityFormat());
-        assertEquals("60.00 L", initialBalances.get(second.getId()).getLoanQuantityFormat());
+        assertEquals("30 L", initialBalances.get(first.getId()).getLoanQuantityFormat());
+        assertEquals("20 L", initialBalances.get(second.getId()).getLoanQuantityFormat());
         assertEquals("0 L", initialBalances.get(first.getId()).getRemainingQuantityFormat());
 
         service.calculateBalance(loanId, "admin");
@@ -100,8 +134,8 @@ class FuelLoanUsagePersistenceTest {
         assertEquals(1, usages.count());
         assertEquals(new BigDecimal("20.00"), usages.findByFuelLoan_Id(loanId).get(0).getQuantity());
         var editedBalances = service.companyTruckBalances(companyTrucks.findAllById(List.of(first.getId(), second.getId())));
-        assertEquals("20.00 L", editedBalances.get(first.getId()).getLoanQuantityFormat());
-        assertEquals("10.00 L", editedBalances.get(first.getId()).getRemainingQuantityFormat());
+        assertEquals("20 L", editedBalances.get(first.getId()).getLoanQuantityFormat());
+        assertEquals("10 L", editedBalances.get(first.getId()).getRemainingQuantityFormat());
         assertEquals("0 L", editedBalances.get(second.getId()).getLoanQuantityFormat());
 
         service.delete(loanId, "admin");
@@ -110,7 +144,7 @@ class FuelLoanUsagePersistenceTest {
         assertFalse(loans.existsById(loanId));
         assertEquals(0, usages.count());
         var balances = service.companyTruckBalances(companyTrucks.findAllById(List.of(first.getId(), second.getId())));
-        assertEquals("30.00 L", balances.get(first.getId()).getRemainingQuantityFormat());
+        assertEquals("30 L", balances.get(first.getId()).getRemainingQuantityFormat());
     }
 
     @Test void deletingOneLoanPreservesOtherLoanUsageOnTheSameRecord() {
@@ -146,8 +180,8 @@ class FuelLoanUsagePersistenceTest {
         assertEquals(new BigDecimal("10.00"), loan.getBalance());
         assertEquals(1, usages.findByFuelLoan_Id(loan.getId()).size());
 
-        CompanyTruck unused = companyTruckService.createTruck(companyRequest(truck, user, 0));
-        companyTruckService.updateTruck(unused.getId(), companyRequest(truck, user, 10));
+        CompanyTruck unused = companyTruckService.createTruck(companyRequest(truck, user, 0, 11));
+        companyTruckService.updateTruck(unused.getId(), companyRequest(truck, user, 10, 11));
         entityManager.flush();
         entityManager.clear();
         FuelLoan saved = loans.findById(loan.getId()).orElseThrow();
@@ -182,7 +216,7 @@ class FuelLoanUsagePersistenceTest {
         assertEquals(oil > 0 ? 1 : 0, details.usages().size());
         var sourceBalance = service.companyTruckBalances(companyTrucks.findAllById(List.of(source.getId())))
                 .get(source.getId());
-        assertEquals(oil == 100 ? "40.00 L" : "0 L", sourceBalance.getRemainingQuantityFormat());
+        assertEquals(oil == 100 ? "40 L" : "0 L", sourceBalance.getRemainingQuantityFormat());
 
         // Repeated saves/calculations must replace usage, never double-count it.
         companyTruckService.updateTruck(source.getId(), companyRequest(truck, user, oil));
@@ -197,7 +231,7 @@ class FuelLoanUsagePersistenceTest {
         User user = user("reopen-editor");
         FuelLoan loan = service.create(request(truck.getId(), "60.00"), user.getUsername());
         CompanyTruck first = companyTruckService.createTruck(companyRequest(truck, user, 50));
-        CompanyTruck second = companyTruckService.createTruck(companyRequest(truck, user, 10));
+        CompanyTruck second = companyTruckService.createTruck(companyRequest(truck, user, 10, 11));
         assertEquals(FuelLoanStatus.COMPLETED, loan.getStatus());
         second.setStatus(Status.DEDUCTED);
         Long retainedUsageId = usages.findByFuelLoan_Id(loan.getId()).stream()
@@ -261,13 +295,7 @@ class FuelLoanUsagePersistenceTest {
         FuelLoan loan = service.create(request(truck.getId(), "60.00"), user.getUsername());
         companyTruckService.createTruck(companyRequest(truck, user, 50));
         assertEquals(new BigDecimal("10.00"), loan.getBalance());
-        DestinationSetting setting = new DestinationSetting(); setting.setCode("AUTO"); setting.setName("AUTO");
-        destinationSettings.saveAndFlush(setting);
-        Destination destination = new Destination();
-        destination.setCode("AUTO"); destination.setName("AUTO"); destination.setTruck(truck); destination.setSetting(setting);
-        destination.setDate(LocalDate.of(2026, 9, 10)); destinations.saveAndFlush(destination);
-
-        companyTruckService.saveTruckFromExcel(companyRequest(truck, user, 10), user);
+        companyTruckService.saveTruckFromExcel(companyRequest(truck, user, 10, 11), user);
         entityManager.flush();
         entityManager.clear();
         assertEquals(FuelLoanStatus.COMPLETED, loans.findById(loan.getId()).orElseThrow().getStatus());
@@ -277,14 +305,14 @@ class FuelLoanUsagePersistenceTest {
 
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(strings = {"SAVE", "EDIT", "IMPORT"})
-    void companyTruckAppliesMultipleLoansAndSumsLinkedQuantities(String action) {
+    void companyTruckAppliesMultipleLoansAndSumsUsedQuantities(String action) {
         Truck truck = truck("TEST-MULTIPLE-" + action);
         User user = user("multiple-editor");
         FuelLoan completed = service.create(request(truck.getId(), "5.00"), user.getUsername());
         // The spare 35 L must never be applied after this loan is completed.
         companyTruckService.createTruck(companyRequest(truck, user, 40));
         FuelLoan partial = service.create(request(truck.getId(), "60.00"), user.getUsername());
-        companyTruckService.createTruck(companyRequest(truck, user, 50));
+        companyTruckService.createTruck(companyRequest(truck, user, 50, 11));
         FuelLoan pending = service.create(request(truck.getId(), "60.00"), user.getUsername());
         assertEquals(FuelLoanStatus.PARTIAL, partial.getStatus());
         assertEquals(new BigDecimal("10.00"), partial.getBalance());
@@ -292,17 +320,12 @@ class FuelLoanUsagePersistenceTest {
 
         CompanyTruck source;
         if (action.equals("SAVE")) {
-            source = companyTruckService.createTruck(companyRequest(truck, user, 50));
+            source = companyTruckService.createTruck(companyRequest(truck, user, 50, 12));
         } else if (action.equals("EDIT")) {
-            source = companyTruckService.createTruck(companyRequest(truck, user, 0));
-            companyTruckService.updateTruck(source.getId(), companyRequest(truck, user, 50));
+            source = companyTruckService.createTruck(companyRequest(truck, user, 0, 12));
+            companyTruckService.updateTruck(source.getId(), companyRequest(truck, user, 50, 12));
         } else {
-            DestinationSetting setting = new DestinationSetting(); setting.setCode("AUTO"); setting.setName("AUTO");
-            destinationSettings.saveAndFlush(setting);
-            Destination destination = new Destination();
-            destination.setCode("AUTO"); destination.setName("AUTO"); destination.setTruck(truck); destination.setSetting(setting);
-            destination.setDate(LocalDate.of(2026, 9, 10)); destinations.saveAndFlush(destination);
-            companyTruckService.saveTruckFromExcel(companyRequest(truck, user, 50), user);
+            companyTruckService.saveTruckFromExcel(companyRequest(truck, user, 50, 12), user);
             var records = companyTrucks.findByTruck_IdAndStatusOrderByIdAsc(truck.getId(), Status.PENDING);
             source = records.get(records.size() - 1);
         }
@@ -320,8 +343,8 @@ class FuelLoanUsagePersistenceTest {
         assertEquals(FuelLoanStatus.COMPLETED, loans.findById(completed.getId()).orElseThrow().getStatus());
         assertEquals(1, usages.findByFuelLoan_Id(completed.getId()).size());
         var balance = service.companyTruckBalances(companyTrucks.findAllById(List.of(sourceId))).get(sourceId);
-        // Distinct loans with the same original quantity must both contribute.
-        assertEquals("120.00 L", balance.getLoanQuantityFormat());
+        // Sum the 10 L and 40 L applied here, even though both original loans are 60 L.
+        assertEquals("50 L", balance.getLoanQuantityFormat());
         assertEquals("0 L", balance.getRemainingQuantityFormat());
 
         var usageIds = links.stream().map(u -> u.getId()).sorted().toList();
@@ -330,16 +353,16 @@ class FuelLoanUsagePersistenceTest {
                 .map(u -> u.getId()).sorted().toList());
 
         // One completed linked loan protects the entire shared record on edit.
-        companyTruckService.updateTruck(sourceId, companyRequest(truck, user, 100));
+        companyTruckService.updateTruck(sourceId, companyRequest(truck, user, 100, 12));
         entityManager.flush(); entityManager.clear();
         assertEquals(usageIds, usages.findByCompanyTruck_IdOrderByFuelLoan_IdAsc(sourceId).stream()
                 .map(u -> u.getId()).sorted().toList());
         assertEquals(new BigDecimal("20.00"), loans.findById(pending.getId()).orElseThrow().getBalance());
         balance = service.companyTruckBalances(companyTrucks.findAllById(List.of(sourceId))).get(sourceId);
-        assertEquals("120.00 L", balance.getLoanQuantityFormat());
-        assertEquals("50.00 L", balance.getRemainingQuantityFormat());
+        assertEquals("50 L", balance.getLoanQuantityFormat());
+        assertEquals("50 L", balance.getRemainingQuantityFormat());
 
-        companyTruckService.updateTruck(sourceId, companyRequest(truck, user, 5));
+        companyTruckService.updateTruck(sourceId, companyRequest(truck, user, 5, 12));
         entityManager.flush(); entityManager.clear();
         assertEquals(usageIds, usages.findByCompanyTruck_IdOrderByFuelLoan_IdAsc(sourceId).stream()
                 .map(u -> u.getId()).sorted().toList());
@@ -376,9 +399,24 @@ class FuelLoanUsagePersistenceTest {
     }
 
     private CompanyTruckRequestDTO companyRequest(Truck truck, User user, double oil) {
+        return companyRequest(truck, user, oil, 10);
+    }
+
+    private CompanyTruckRequestDTO companyRequest(Truck truck, User user, double oil, int day) {
+        DestinationSetting setting = destinationSettings.findByCode("AUTO");
+        if (setting == null) {
+            setting = new DestinationSetting(); setting.setCode("AUTO"); setting.setName("AUTO");
+            destinationSettings.saveAndFlush(setting);
+        }
+        LocalDate date = LocalDate.of(2026, 9, day);
+        if (!destinations.existsByDateAndTruckIdAndSettingId(date, truck.getId(), setting.getId())) {
+            Destination destination = new Destination(); destination.setDate(date); destination.setTruck(truck);
+            destination.setSetting(setting); destination.setCode(setting.getCode()); destination.setName(setting.getName());
+            destinations.saveAndFlush(destination);
+        }
         CompanyTruckRequestDTO dto = new CompanyTruckRequestDTO();
         dto.setTruckId(truck.getId()); dto.setLicensePlate(truck.getLicensePlate());
-        dto.setDate(LocalDate.of(2026, 9, 10)); dto.setTotalDestination("AUTO");
+        dto.setDate(date); dto.setTotalDestination("AUTO");
         dto.setMeasurement(Measurement.MILD); dto.setTotalKm(100.0); dto.setAverage(10.0);
         dto.setLitreQuantity(oil); dto.setTotalOilsChange(oil); dto.setCreatedBy(user.getId()); dto.setUpdatedBy(user.getId());
         return dto;

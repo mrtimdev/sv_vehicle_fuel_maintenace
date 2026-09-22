@@ -41,19 +41,6 @@ public interface FuelLoanUsageRepository extends JpaRepository<FuelLoanUsage, Lo
             """)
     List<UsedQuantity> sumByCompanyTruckIds(@Param("recordIds") List<Long> recordIds);
 
-    @Query("""
-            SELECT DISTINCT u.companyTruck.id AS companyTruckId, u.fuelLoan.id AS loanId,
-                u.fuelLoan.quantity AS quantity
-            FROM FuelLoanUsage u WHERE u.companyTruck.id IN :recordIds
-            """)
-    List<LinkedLoanQuantity> findLoanQuantitiesByCompanyTruckIds(@Param("recordIds") List<Long> recordIds);
-
-    interface LinkedLoanQuantity {
-        Long getCompanyTruckId();
-        Long getLoanId();
-        BigDecimal getQuantity();
-    }
-
     interface UsedQuantity {
         Long getCompanyTruckId();
         BigDecimal getQuantity();

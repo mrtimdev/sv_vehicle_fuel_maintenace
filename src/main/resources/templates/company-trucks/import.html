@@ -58,7 +58,7 @@
                                 Download Template (.xlsx)
                             </a>
                         </div>
-                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Download the template and enter records from row 6. Keep the first 5 rows and column order, leave column C blank, and use dates in yyyy-MM-dd format. Use an existing license plate and a destination code assigned to that truck on that date. Measurement must be SEVERE, MODERATE, MILD or TRANSFER.</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Download the template and enter records from row 6. Keep the first 5 rows and column order, leave column C blank, and use dates in yyyy-MM-dd format. Use an existing license plate and a destination code or name from Destination Settings assigned to that truck on that date. Duplicate date, truck and destination combinations are not allowed, either in the file or in existing reports. If any row fails validation, no rows are imported. Measurement must be SEVERE, MODERATE, MILD or TRANSFER.</p>
                         
                         <div class="px-6 py-5">
                             <form id="upload-form" th:action="@{/company-trucks/import}" enctype="multipart/form-data" method="post">

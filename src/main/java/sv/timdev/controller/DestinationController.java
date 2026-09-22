@@ -381,6 +381,15 @@ public class DestinationController {
             model.addAttribute("trucks", truckService.getAll());
             return "redirect:/destinations/form";
         }
+        int invoiceTotal = (destination.getTotal() != null ? destination.getTotal() : destination.calculateTotal());
+        if (invoiceTotal <= 0) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Invoice total must be greater than 0. Please enter at least one invoice quantity.");
+            redirectAttributes.addFlashAttribute("destination", destination);
+            model.addAttribute("trucks", truckService.getAll());
+            return "redirect:/destinations/form";
+        }
+
         boolean isUpdate = (existingData != null);
         Destination ds = (existingData != null) ? existingData : new Destination();
 
@@ -409,6 +418,64 @@ public class DestinationController {
         if (!permissionChecker.hasRole("ADMIN")) {
             return "redirect:/destinations/u";
         }
+        return "redirect:/destinations";
+    }
+
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('DESTINATION_UPDATE')")
+    @PostMapping("/{id}/invoice")
+    public String updateInvoice(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "0") int khb,
+            @RequestParam(defaultValue = "0") int generalCargo,
+            @RequestParam(defaultValue = "0") int blSoNo,
+            @RequestParam(defaultValue = "0") int eirOut,
+            @RequestParam(defaultValue = "0") int eirIn,
+            @RequestParam(defaultValue = "0") int deliveryNote,
+            @RequestParam(defaultValue = "0") int receipt,
+            @RequestParam(defaultValue = "0") int other,
+            RedirectAttributes redirectAttributes) {
+
+        Destination destination = service.findById(id);
+        if (destination == null) {
+            redirectAttributes.addFlashAttribute("error", "Destination was not found.");
+            return "redirect:/destinations";
+        }
+
+        if (!Status.PENDING.equals(destination.getStatus())) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Invoice can only be updated while the destination is pending.");
+            return "redirect:/destinations";
+        }
+
+        int[] invoiceValues = {
+                khb, generalCargo, blSoNo, eirOut, eirIn, deliveryNote, receipt, other
+        };
+        for (int value : invoiceValues) {
+            if (value < 0) {
+                redirectAttributes.addFlashAttribute("error", "Invoice quantities cannot be negative.");
+                return "redirect:/destinations";
+            }
+        }
+
+        long total = 0;
+        for (int value : invoiceValues) {
+            total += value;
+        }
+        if (total <= 0) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Invoice total must be greater than 0. Please enter at least one invoice quantity.");
+            return "redirect:/destinations";
+        }
+        if (total > Integer.MAX_VALUE) {
+            redirectAttributes.addFlashAttribute("error", "Invoice total is too large.");
+            return "redirect:/destinations";
+        }
+
+        invoiceService.createOrUpdateInvoice(destination,
+                khb, generalCargo, blSoNo, eirOut, eirIn, deliveryNote, receipt, other, (int) total);
+
+        redirectAttributes.addFlashAttribute("success",
+                "Invoice updated successfully for " + destination.getTruck().getLicensePlate() + ".");
         return "redirect:/destinations";
     }
 

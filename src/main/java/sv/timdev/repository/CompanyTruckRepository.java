@@ -45,6 +45,9 @@ public interface CompanyTruckRepository extends JpaRepository<CompanyTruck, Long
 
         Optional<CompanyTruck> findByTruckAndDate(Truck truck, LocalDate date);
 
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        List<CompanyTruck> findAllByDateAndTruck_Id(LocalDate date, Long truckId);
+
         List<CompanyTruck> findAllByDateAndTruck_IdAndTotalDestinationAndTotalKmAndStatus(
                         LocalDate date,
                         Long truckId,

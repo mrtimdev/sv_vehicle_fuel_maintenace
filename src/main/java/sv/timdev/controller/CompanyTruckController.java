@@ -54,7 +54,6 @@ import sv.timdev.entity.CompanyTruck;
 import sv.timdev.entity.Destination;
 import sv.timdev.entity.DestinationInvoice;
 import sv.timdev.entity.DestinationInvoiceVerify;
-import sv.timdev.entity.DestinationSetting;
 import sv.timdev.entity.Truck;
 import sv.timdev.entity.User;
 import sv.timdev.service.CompanySmallTruckService;
@@ -299,60 +298,39 @@ public class CompanyTruckController {
     public String saveTruck(@ModelAttribute("truckDto") CompanyTruckRequestDTO dto,
             RedirectAttributes redirectAttributes, @AuthenticationPrincipal CustomUserDetails userDetails,
             Model model) {
-        if (dto.getId() != null && service.getTruckById(dto.getId()).getReviseStatus() == ReviseStatus.REVISED) {
-            redirectAttributes.addFlashAttribute("error", "Revised records cannot be edited or deleted");
-            return "redirect:/company-trucks";
+        if (dto.getId() != null) {
+            CompanyTruck existing = service.getTruckById(dto.getId());
+            if (existing == null || existing.getReviseStatus() == ReviseStatus.REVISED) {
+                redirectAttributes.addFlashAttribute("error", existing == null ? "Company truck report not found"
+                        : "Revised records cannot be edited or deleted");
+                return "redirect:/company-trucks";
+            }
         }
         User user = userDetails.getUser();
-        Truck truck = truckService.findById(dto.getTruckId()).orElse(null);
+        Truck truck = dto.getTruckId() == null ? null : truckService.findById(dto.getTruckId()).orElse(null);
         if (truck == null) {
             redirectAttributes.addFlashAttribute("error", "Truck not found!");
             return "redirect:/company-trucks";
         }
 
-        // // ✅ Only check for existing record if creating new OR editing to a different
-        // date
-        // boolean exists = service.isExistsByTruckAndDate(truck, dto.getDate());
-
-        // if (exists) {
-        // // ✅ Fetch existing record by truck and date
-        // CompanyTruck existing = service.findByTruckAndDate(truck, dto.getDate());
-        // // If it's not the same record being edited, block it
-        // if (dto.getId() == null || !existing.getId().equals(dto.getId())) {
-        // redirectAttributes.addFlashAttribute(
-        // "error",
-        // "ឡានលេខ " + truck.getLicensePlate() + " មានរបាយការណ៍សម្រាប់ថ្ងៃ " +
-        // dto.getDate() + " រួចហើយ!"
-        // );
-        // return "redirect:/company-trucks/create?truckId=" + truck.getId();
-        // }
-        // }
         dto.setLitreQuantity(dto.getLitreQuantity() != null ? Math.round(dto.getLitreQuantity()) : 0.0);
         dto.setTotalOilsChange(dto.getTotalOilsChange() != null ? Math.round(dto.getTotalOilsChange()) : 0.0);
-        if (dto.getId() == null) {
-            dto.setCreatedBy(user.getId());
-            service.createTruck(dto);
-        } else {
-            dto.setUpdatedBy(user.getId());
-            service.updateTruck(dto.getId(), dto);
-        }
-
-        String destinationCode = dto.getTotalDestination().trim();
-
-        DestinationSetting destinationSetting = destinationSettingService.findByName(destinationCode);
-
-        Optional<Destination> optionalDest = destinationService.findFirstByDateAndTruckIdAndSettingId(
-                dto.getDate(),
-                truck.getId(),
-                destinationSetting.getId());
-
-        if (optionalDest.isPresent()) {
-            Destination destination = optionalDest.get();
-            if (destination.getStatus() != Status.COMPLETED) {
-                destination.setStatus(Status.COMPLETED);
-                destinationService.save(destination);
-
+        try {
+            if (dto.getId() == null) {
+                dto.setCreatedBy(user.getId());
+                service.createTruck(dto);
+            } else {
+                dto.setUpdatedBy(user.getId());
+                service.updateTruck(dto.getId(), dto);
             }
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            model.addAttribute("error", ex.getMessage());
+            model.addAttribute("truckDto", dto);
+            model.addAttribute("selectedTruckId", dto.getTruckId());
+            model.addAttribute("trucks", truckService.getAll());
+            model.addAttribute("currentDate", dto.getDate());
+            model.addAttribute("measurements", Measurement.values());
+            return "company-trucks/form";
         }
 
         redirectAttributes.addFlashAttribute(
@@ -367,9 +345,8 @@ public class CompanyTruckController {
         try {
             Optional<CompanyTruck> truckOpt = service.findById(id);
             if (truckOpt.isEmpty()) {
-                CompanyTruck companyTruck = truckOpt.get();
                 redirectAttributes.addFlashAttribute("error", "Truck not found");
-                return "redirect:/company-trucks?licensePlate=" + companyTruck.getTruck().getLicensePlate();
+                return "redirect:/company-trucks";
             } else {
                 CompanyTruck companyTruck = truckOpt.get();
                 if (companyTruck.getReviseStatus() == ReviseStatus.REVISED) {
@@ -385,52 +362,6 @@ public class CompanyTruckController {
                             "error",
                             "Oops, This truck transaction " + companyTruck.getTruck().getLicensePlate() + " on "
                                     + dateString + " fuel has been filled, can not deletable!");
-
-                    return "redirect:/company-trucks?licensePlate=" + companyTruck.getTruck().getLicensePlate();
-                }
-
-                String destinationCode = companyTruck.getTotalDestination().trim();
-
-                DestinationSetting destinationSetting = destinationSettingService.findByName(destinationCode);
-
-                Truck truck = truckService.findByLicensePlate(companyTruck.getTruck().getLicensePlate().trim())
-                        .orElseThrow(() -> new RuntimeException(
-                                "Truck not found: " + companyTruck.getTruck().getLicensePlate()));
-
-                Optional<Destination> optionalDest = destinationService.findFirstByDateAndTruckIdAndSettingId(
-                        companyTruck.getDate(),
-                        truck.getId(),
-                        destinationSetting.getId());
-
-                if (optionalDest.isPresent()) {
-                    Destination destination = optionalDest.get();
-
-                    // // 🔥 NEW: Check if already completed → throw error
-                    // if (destination.getStatus() == Status.COMPLETED) {
-
-                    // redirectAttributes.addFlashAttribute(
-                    // "error",
-                    // "Destination already COMPLETED for date: " +
-                    // companyTruck.getDate().format(DateTimeFormatter.ofPattern("dd-MMM-yyyy")) +
-                    // ", truck: " + truck.getLicensePlate() +
-                    // ", destination: " + destinationCode
-                    // );
-
-                    // return
-                    // "redirect:/company-trucks?licensePlate="+companyTruck.getTruck().getLicensePlate();
-                    // }
-
-                    // 🔥 Update status (only if not completed)
-                    destination.setStatus(Status.PENDING);
-                    destinationService.save(destination);
-
-                } else {
-                    redirectAttributes.addFlashAttribute(
-                            "error",
-                            "No destination found for date: " +
-                                    companyTruck.getDate().format(DateTimeFormatter.ofPattern("dd-MMM-yyyy")) +
-                                    ", truck: " + truck.getLicensePlate() +
-                                    ", destination: " + destinationCode);
 
                     return "redirect:/company-trucks?licensePlate=" + companyTruck.getTruck().getLicensePlate();
                 }
@@ -466,38 +397,14 @@ public class CompanyTruckController {
         String username = userDetails != null ? userDetails.getUsername() : "System";
 
         try {
-            List<CompanyTruckRequestDTO> list = service.readExcel(file);
-
-            int successCount = 0;
-            int errorCount = 0;
-            List<String> errorMessages = new ArrayList<>();
-
-            for (int i = 0; i < list.size(); i++) {
-                CompanyTruckRequestDTO dto = list.get(i);
-                try {
-                    service.saveTruckFromExcel(dto, userDetails.getUser());
-                    successCount++;
-                } catch (Exception e) {
-                    errorCount++;
-                    errorMessages.add("Row " + (i + 1) + " (" + dto.getLicensePlate() + "): " + e.getMessage());
-                }
-            }
-            if (successCount > 0) {
-                redirectAttributes.addFlashAttribute("success",
-                        "Imported successfully: " + successCount + " rows");
-            }
-
-            if (!errorMessages.isEmpty()) {
-                redirectAttributes.addFlashAttribute("errorCount", errorMessages.size());
-                redirectAttributes.addFlashAttribute("errorDetails", errorMessages);
-            }
-
-            sendImportNotification(successCount, errorCount, fileName, username, "Import Notification",
+            int successCount = service.importExcel(file, userDetails.getUser());
+            redirectAttributes.addFlashAttribute("success", "Imported successfully: " + successCount + " rows");
+            sendImportNotification(successCount, 0, fileName, username, "Import Notification",
                     "Company Big Trucks Import Completed");
 
         } catch (Exception e) {
-            String errorMsg = "Import failed: " + e.getMessage();
-            redirectAttributes.addFlashAttribute("error", "Import failed: " + e.getMessage());
+            String errorMsg = "Import failed. No rows were imported: " + e.getMessage();
+            redirectAttributes.addFlashAttribute("error", errorMsg);
             sendErrorNotification(fileName, username, errorMsg);
         }
 
@@ -573,13 +480,38 @@ public class CompanyTruckController {
             datetimeStyle.setBorderRight(BorderStyle.THIN);
             datetimeStyle.setDataFormat(workbook.createDataFormat().getFormat("MMM dd, yyyy HH:mm AM/PM"));
 
+            String[] headers = {
+                    "កាលបរិច្ឆេទ",
+                    "លេខឡាន",
+                    "គោលដៅសរុប",
+                    "ចម្ងាយសរុប (គីឡូម៉ែត្រ)",
+                    "មធ្យមភាគ (Average)",
+                    "ប្រភេទវាស់វែង",
+                    "ចំនួនប្រេង",
+                    "ប្រេងផ្សេងៗ",
+                    "សរុបប្រេងចាក់អោយឡាន",
+                    "KHB",
+                    "General Cargo",
+                    "BL/SO",
+                    "EIR Out",
+                    "EIR In",
+                    "Delivery Note",
+                    "Receipt",
+                    "Other",
+                    "ស្ថានភាព",
+                    "បង្កើតនៅ",
+                    "កែប្រែចុងក្រោយ",
+                    "អ្នកបង្កើត",
+                    "លេខ DO"
+            };
+
             // Create title row
             Row titleRow = sheet.createRow(0);
             titleRow.setHeightInPoints(35);
             Cell titleCell = titleRow.createCell(0);
             titleCell.setCellValue("របាយការណ៏តួរលេខចាក់ប្រេងឡាន");
             titleCell.setCellStyle(titleStyle);
-            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 13));
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, headers.length - 1));
 
             // Create info row (date generated)
             Row infoRow = sheet.createRow(1);
@@ -593,35 +525,26 @@ public class CompanyTruckController {
             infoFont.setColor(IndexedColors.GREY_50_PERCENT.getIndex());
             infoStyle.setFont(infoFont);
             infoCell.setCellStyle(infoStyle);
-            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 13));
+            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, headers.length - 1));
 
-            // Create header row
-            Row headerRow = sheet.createRow(2);
+            // Create merged group header for the invoice verification columns
+            Row groupHeaderRow = sheet.createRow(2);
+            groupHeaderRow.setHeightInPoints(25);
+            for (int i = 9; i <= 16; i++) {
+                createCell(groupHeaderRow, i, i == 9 ? "Invoices Verify (ផ្ទៀងផ្ទាត់បុង)" : "", headerStyle);
+            }
+            sheet.addMergedRegion(new CellRangeAddress(2, 2, 9, 16));
+
+            // Create column header row
+            Row headerRow = sheet.createRow(3);
             headerRow.setHeightInPoints(25);
-
-            String[] headers = {
-                    "កាលបរិច្ឆេទ",
-                    "លេខឡាន",
-                    "គោលដៅសរុប",
-                    "ចម្ងាយសរុប (គីឡូម៉ែត្រ)",
-                    "មធ្យមភាគ (Average)",
-                    "ប្រភេទវាស់វែង",
-                    "ចំនួនប្រេង",
-                    "ប្រេងផ្សេងៗ",
-                    "សរុបប្រេងចាក់អោយឡាន",
-                    "ស្ថានភាព",
-                    "បង្កើតនៅ",
-                    "កែប្រែចុងក្រោយ",
-                    "អ្នកបង្កើត",
-                    "លេខ DO"
-            };
 
             for (int i = 0; i < headers.length; i++) {
                 createCell(headerRow, i, headers[i], headerStyle);
             }
 
             // Create data rows
-            int rowNum = 3;
+            int rowNum = 4;
             for (CompanyTruck truck : trucks) {
                 Row row = sheet.createRow(rowNum++);
                 row.setHeightInPoints(20);
@@ -658,24 +581,35 @@ public class CompanyTruckController {
                 // Total Oils Change
                 createCell(row, 8, truck.getTotalOilsChange() != null ? truck.getTotalOilsChangeFormat() : 0.0,
                         numberStyle);
+
+                // Invoice quantity and verification
+                createCell(row, 9, formatInvoiceVerification(truck, "khb"), dataStyle);
+                createCell(row, 10, formatInvoiceVerification(truck, "generalCargo"), dataStyle);
+                createCell(row, 11, formatInvoiceVerification(truck, "blSoNo"), dataStyle);
+                createCell(row, 12, formatInvoiceVerification(truck, "eirOut"), dataStyle);
+                createCell(row, 13, formatInvoiceVerification(truck, "eirIn"), dataStyle);
+                createCell(row, 14, formatInvoiceVerification(truck, "deliveryNote"), dataStyle);
+                createCell(row, 15, formatInvoiceVerification(truck, "receipt"), dataStyle);
+                createCell(row, 16, formatInvoiceVerification(truck, "other"), dataStyle);
+
                 // Status
-                createCell(row, 9, truck.getStatus() != null ? truck.getStatus().name() : "", dataStyle);
+                createCell(row, 17, truck.getStatus() != null ? truck.getStatus().name() : "", dataStyle);
                 // Created At
-                createCell(row, 10, truck.getCreatedAt() != null ? truck.getCreatedAt() : LocalDateTime.now(),
+                createCell(row, 18, truck.getCreatedAt() != null ? truck.getCreatedAt() : LocalDateTime.now(),
                         datetimeStyle);
 
                 // Updated At
-                createCell(row, 11, truck.getUpdatedAt() != null ? truck.getUpdatedAt() : "", datetimeStyle);
+                createCell(row, 19, truck.getUpdatedAt() != null ? truck.getUpdatedAt() : "", datetimeStyle);
 
                 // Created By
-                createCell(row, 12,
+                createCell(row, 20,
                         truck.getCreatedBy() != null && truck.getCreatedBy().fullName() != null
                                 ? truck.getCreatedBy().fullName()
                                 : "",
                         dataStyle);
 
                 // DO Number
-                createCell(row, 13,
+                createCell(row, 21,
                         truck.getDeliveryOrder() != null && truck.getDeliveryOrder().getNumber() != null
                                 ? truck.getDeliveryOrder().getNumber()
                                 : "",
@@ -689,14 +623,47 @@ public class CompanyTruckController {
                 sheet.setColumnWidth(i, Math.min(currentWidth + 1024, 256 * 256)); // Add padding but limit max width
             }
 
-            // Freeze header rows (title, info, and header)
-            sheet.createFreezePane(0, 3);
+            // Freeze title, info, group header, and column header rows
+            sheet.createFreezePane(0, 4);
 
             // Add auto-filter to header row
-            sheet.setAutoFilter(new CellRangeAddress(2, 2, 0, headers.length - 1));
+            sheet.setAutoFilter(new CellRangeAddress(3, 3, 0, headers.length - 1));
 
             workbook.write(response.getOutputStream());
         }
+    }
+
+    private String formatInvoiceVerification(CompanyTruck truck, String fieldName) {
+        Destination destination = truck.getDestination();
+        if (destination == null || destination.getInvoice() == null) {
+            return "—";
+        }
+
+        DestinationInvoice invoice = destination.getInvoice();
+        Integer quantity = switch (fieldName) {
+            case "khb" -> invoice.getKhb();
+            case "generalCargo" -> invoice.getGeneralCargo();
+            case "blSoNo" -> invoice.getBlSoNo();
+            case "eirOut" -> invoice.getEirOut();
+            case "eirIn" -> invoice.getEirIn();
+            case "deliveryNote" -> invoice.getDeliveryNote();
+            case "receipt" -> invoice.getReceipt();
+            case "other" -> invoice.getOther();
+            default -> null;
+        };
+
+        int value = quantity != null ? quantity : 0;
+        DestinationInvoiceVerify verify = invoice.getVerify();
+        if (verify == null || verify.getFieldVerified(fieldName) == null) {
+            return value + " | រង់ចាំ";
+        }
+        if (verify.isFieldVerified(fieldName)) {
+            return value + " | គ្រប់";
+        }
+
+        String reason = verify.getFieldReason(fieldName);
+        return value + " | មិនគ្រប់ | Reason: "
+                + (reason != null && !reason.isBlank() ? reason : "មិនមានមូលហេតុ");
     }
 
     private void createCell(Row row, int column, Object value, CellStyle style) {

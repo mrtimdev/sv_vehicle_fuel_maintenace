@@ -2,9 +2,7 @@ package sv.timdev.service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,7 +23,6 @@ import sv.timdev.entity.Destination;
 import sv.timdev.entity.DestinationSetting;
 import sv.timdev.entity.Truck;
 import sv.timdev.entity.User;
-import sv.timdev.enums.DuplicateStatus;
 import sv.timdev.enums.ReviseStatus;
 import sv.timdev.repository.CompanyTruckRepository;
 import sv.timdev.repository.DestinationRepository;
@@ -94,16 +91,15 @@ public class CompanyTruckService {
 
     @Transactional
     public CompanyTruck createTruck(CompanyTruckRequestDTO dto) {
+        requireTruckAndDate(dto);
         truckRepository.lockForFuelLoanCalculation(List.of(dto.getTruckId()));
+        Destination destination = validateDestination(dto, null);
         CompanyTruck truck = convertToEntity(dto);
         truck.setCreatedAt(LocalDateTime.now());
         truck.setOtherOils(dto.getOtherOils());
         truck.setTotalOilsChange(dto.getTotalOilsChange());
 
-        if (dto.getDestinationId() != null) {
-            Destination destination = destinationRepository.findById(dto.getDestinationId()).orElse(null);
-            truck.setDestination(destination);
-        }
+        truck.setDestination(destination);
         if (dto.getMeasurementId() != null) {
             sv.timdev.entity.Measurement measurementEntity = measurementRepository
                     .findById(dto.getMeasurementId())
@@ -122,6 +118,7 @@ public class CompanyTruckService {
         }
 
         CompanyTruck saved = repository.save(truck);
+        completeDestination(destination);
         temporaryMatchingService.synchronize(saved);
         fuelLoanService.calculateForTruck(dto.getTruckId(), loanCalculationUsername(truck.getCreatedBy()));
         return saved;
@@ -131,10 +128,13 @@ public class CompanyTruckService {
     public CompanyTruck updateTruck(Long id, CompanyTruckRequestDTO dto) {
         CompanyTruck existing = getTruckById(id);
         requireNotRevised(existing);
+        requireTruckAndDate(dto);
         Long previousTruckId = existing.getTruck().getId();
         truckRepository.lockForFuelLoanCalculation(java.util.stream.Stream.of(previousTruckId, dto.getTruckId())
                 .distinct().sorted().toList());
 
+        Destination destination = validateDestination(dto, existing);
+        Destination previousDestination = linkedOrLegacyDestination(existing);
         User userUpdate = userRepository.findById(dto.getUpdatedBy()).orElse(null);
         existing.setDate(dto.getDate());
         existing.setTruck(truckRepository.findById(dto.getTruckId()).orElseThrow());
@@ -148,10 +148,7 @@ public class CompanyTruckService {
         existing.setUpdatedAt(LocalDateTime.now());
         existing.setUpdatedBy(userUpdate != null ? userUpdate : null);
 
-        if (dto.getDestinationId() != null) {
-            Destination destination = destinationRepository.findById(dto.getDestinationId()).orElse(null);
-            existing.setDestination(destination);
-        }
+        existing.setDestination(destination);
         if (dto.getMeasurementId() != null) {
             sv.timdev.entity.Measurement measurementEntity = measurementRepository
                     .findById(dto.getMeasurementId())
@@ -170,6 +167,10 @@ public class CompanyTruckService {
         }
 
         CompanyTruck saved = repository.save(existing);
+        completeDestination(destination);
+        if (previousDestination != null && !previousDestination.getId().equals(destination.getId())) {
+            releaseUnusedDestination(previousDestination);
+        }
         temporaryMatchingService.synchronize(saved);
         String username = loanCalculationUsername(userUpdate);
         fuelLoanService.synchronizeCompanyTruckLoans(saved, previousTruckId, username);
@@ -203,6 +204,7 @@ public class CompanyTruckService {
         CompanyTruckRequestDTO dto = new CompanyTruckRequestDTO();
         dto.setId(entity.getId());
         dto.setDate(entity.getDate());
+        dto.setDestinationId(entity.getDestination() != null ? entity.getDestination().getId() : null);
         dto.setTruckId(entity.getTruck() != null ? entity.getTruck().getId() : null);
         dto.setTotalDestination(entity.getTotalDestination());
         dto.setTotalKm(entity.getTotalKm());
@@ -221,9 +223,7 @@ public class CompanyTruckService {
 
     @Transactional
     public void deleteTruck(Long id) {
-        validateDelete(id);
-        temporaryMatchingService.release(id);
-        repository.deleteById(id);
+        deleteById(id);
     }
 
     public void validateDelete(Long id) {
@@ -342,9 +342,12 @@ public class CompanyTruckService {
     public void deleteById(Long id) {
         validateDelete(id);
         var record = repository.findById(id).orElseThrow();
+        truckRepository.lockForFuelLoanCalculation(List.of(record.getTruck().getId()));
+        Destination destination = linkedOrLegacyDestination(record);
         String attachmentKey = record.getDeliveryOrder() != null ? record.getDeliveryOrder().getAttachmentKey() : null;
         temporaryMatchingService.release(id);
         repository.deleteById(id);
+        if (destination != null) releaseUnusedDestination(destination);
         if (attachmentKey != null) {
             String key = attachmentKey;
             org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
@@ -358,115 +361,170 @@ public class CompanyTruckService {
     }
 
     public List<CompanyTruckRequestDTO> readExcel(MultipartFile file) {
-        List<CompanyTruckRequestDTO> dataList = new ArrayList<>();
+        return readImportRows(file).stream().map(CompanyTruckExcelReader.ImportRow::dto).toList();
+    }
+
+    private List<CompanyTruckExcelReader.ImportRow> readImportRows(MultipartFile file) {
         try {
-            for (var row : CompanyTruckExcelReader.read(file)) {
-                if (row.error() != null) {
-                    throw new IllegalArgumentException("Error processing row " + row.number() + ": " + row.error());
+            var rows = CompanyTruckExcelReader.read(file);
+            for (var row : rows) {
+                String error = row.error();
+                if (error == null) {
+                    var dto = row.dto();
+                    if (dto.getDate() == null) error = "Date is required";
+                    else if (dto.getLicensePlate() == null || dto.getLicensePlate().isBlank()) error = "License plate is required";
+                    else if (dto.getLitreQuantity() == null) error = "Litre quantity is required";
                 }
-                CompanyTruckRequestDTO dto = row.dto();
-                if (dto.getDate() != null && dto.getLicensePlate() != null && dto.getLitreQuantity() != null) {
-                    dataList.add(dto);
-                }
+                if (error != null) throw new IllegalArgumentException("Row " + row.number() + ": " + error);
             }
-        } catch (Exception ex) {
-            throw new RuntimeException("Error reading Excel file: " + ex.getMessage(), ex);
+            return rows;
+        } catch (java.io.IOException ex) {
+            throw new IllegalArgumentException("Error reading Excel file: " + ex.getMessage(), ex);
         }
-        return dataList;
+    }
+
+    /** Validate the entire upload before saving; any failure rolls back the whole import. */
+    @Transactional
+    public int importExcel(MultipartFile file, User user) {
+        var rows = readImportRows(file);
+        if (rows.isEmpty()) throw new IllegalArgumentException("No records found. Enter data from row 6.");
+        for (var row : rows) {
+            try {
+                resolveImportTruck(row.dto());
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException("Row " + row.number() + ": " + ex.getMessage(), ex);
+            }
+        }
+        truckRepository.lockForFuelLoanCalculation(rows.stream().map(row -> row.dto().getTruckId())
+                .distinct().sorted().toList());
+        List<Destination> destinations = new ArrayList<>();
+        java.util.Map<Long, Integer> seen = new java.util.HashMap<>();
+        for (var row : rows) {
+            try {
+                Destination destination = validateDestination(row.dto(), null);
+                Integer earlierRow = seen.putIfAbsent(destination.getId(), row.number());
+                if (earlierRow != null) {
+                    throw new IllegalArgumentException("Duplicate data: same date, truck and destination as row " + earlierRow);
+                }
+                destinations.add(destination);
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException("Row " + row.number() + ": " + ex.getMessage(), ex);
+            }
+        }
+        for (int i = 0; i < rows.size(); i++) {
+            persistImportedTruck(rows.get(i).dto(), destinations.get(i), user);
+        }
+        return rows.size();
     }
 
     @Transactional
     public void saveTruckFromExcel(CompanyTruckRequestDTO dto, User user) {
-        // Validate required fields
-        if (dto.getLicensePlate() == null || dto.getLicensePlate().trim().isEmpty()) {
-            throw new RuntimeException("License plate is required");
-        }
+        resolveImportTruck(dto);
+        truckRepository.lockForFuelLoanCalculation(List.of(dto.getTruckId()));
+        Destination destination = validateDestination(dto, null);
+        persistImportedTruck(dto, destination, user);
+    }
 
-        if (dto.getDate() == null) {
-            throw new RuntimeException("Date is required");
+    private void resolveImportTruck(CompanyTruckRequestDTO dto) {
+        if (dto.getLicensePlate() == null || dto.getLicensePlate().isBlank()) {
+            throw new IllegalArgumentException("License plate is required");
         }
-
-        // Find truck
         Truck truck = truckRepository.findByLicensePlate(dto.getLicensePlate().trim())
-                .orElseThrow(() -> new RuntimeException("Truck not found: " + dto.getLicensePlate()));
-        truckRepository.lockForFuelLoanCalculation(List.of(truck.getId()));
+                .orElseThrow(() -> new IllegalArgumentException("Truck not found: " + dto.getLicensePlate()));
+        dto.setTruckId(truck.getId());
+    }
 
-        // Check if record already exists for this truck and date , but commented out to
-        // allow duplicates
-        // boolean exists = repository.existsByTruckAndDate(truck, dto.getDate());
-        // if (exists) {
-        // throw new RuntimeException("Record already exists for this truck and date");
-        // }
-
-        if (dto.getTotalDestination() == null || dto.getTotalDestination().trim().isEmpty()) {
-            throw new RuntimeException("Total destination is required");
-        }
-
-        String destinationCode = dto.getTotalDestination().trim();
-        dto.setTotalDestination(destinationCode);
-
+    private void persistImportedTruck(CompanyTruckRequestDTO dto, Destination destination, User user) {
         dto.setLitreQuantity(dto.getLitreQuantity() != null ? Math.round(dto.getLitreQuantity()) : 0.0);
         dto.setTotalOilsChange(dto.getTotalOilsChange() != null ? Math.round(dto.getTotalOilsChange()) : 0.0);
-
-        List<CompanyTruck> duplicates = repository
-                .findAllByDateAndTruck_IdAndTotalDestinationAndTotalKmAndStatus(
-                        dto.getDate(),
-                        truck.getId(),
-                        destinationCode,
-                        dto.getTotalKm(),
-                        Status.PENDING);
-
-        DestinationSetting destinationSetting = destinationSettingRepository.findByName(destinationCode);
-
-        Optional<Destination> optionalDest = destinationRepository.findFirstByDateAndTruckIdAndSettingId(
-                dto.getDate(),
-                truck.getId(),
-                destinationSetting.getId());
-
-        if (optionalDest.isPresent()) {
-            Destination destination = optionalDest.get();
-
-            // A duplicate import keeps both reports, so its already-completed
-            // destination must not prevent the replacement report from being saved.
-            if (destination.getStatus() == Status.COMPLETED && duplicates.isEmpty()) {
-                throw new RuntimeException(
-                        "Destination already COMPLETED for date: " +
-                                dto.getDate().format(DateTimeFormatter.ofPattern("dd-MMM-yyyy")) +
-                                ", truck: " + truck.getLicensePlate() +
-                                ", destination: " + destinationCode);
-            }
-
-            // 🔥 Update status (only if not completed)
-            destination.setStatus(Status.COMPLETED);
-            destinationRepository.save(destination);
-
-        } else {
-            // 🔥 No destination found → throw error
-            throw new RuntimeException(
-                    "No destination found for date: " +
-                            dto.getDate().format(DateTimeFormatter.ofPattern("dd-MMM-yyyy")) +
-                            ", truck: " + truck.getLicensePlate() +
-                            ", destination: " + destinationCode);
-        }
-
-        // Set additional data and save
-        dto.setTruckId(truck.getId());
         dto.setCreatedBy(user.getId());
-
         CompanyTruck companyTruck = convertToEntity(dto);
         companyTruck.setCreatedBy(user);
-        if (!duplicates.isEmpty()) {
-            duplicates.forEach(existing -> {
-                existing.setReviseStatus(ReviseStatus.PENDING);
-                existing.setDuplicateStatus(DuplicateStatus.DUPLICATED);
-            });
-            repository.saveAll(duplicates);
-            companyTruck.setReviseStatus(ReviseStatus.PENDING);
-            companyTruck.setDuplicateStatus(DuplicateStatus.DUPLICATED);
-        }
+        companyTruck.setDestination(destination);
         repository.save(companyTruck);
+        completeDestination(destination);
         temporaryMatchingService.synchronize(companyTruck);
-        fuelLoanService.calculateForTruck(truck.getId(), loanCalculationUsername(user));
+        fuelLoanService.calculateForTruck(dto.getTruckId(), loanCalculationUsername(user));
+    }
+
+    private void requireTruckAndDate(CompanyTruckRequestDTO dto) {
+        if (dto.getTruckId() == null) throw new IllegalArgumentException("Truck is required");
+        if (dto.getDate() == null) throw new IllegalArgumentException("Date is required");
+    }
+
+    private Destination validateDestination(CompanyTruckRequestDTO dto, CompanyTruck existing) {
+        requireTruckAndDate(dto);
+        if (dto.getTotalDestination() == null || dto.getTotalDestination().isBlank()) {
+            throw new IllegalArgumentException("Destination code or name is required");
+        }
+        String value = dto.getTotalDestination().trim();
+        List<DestinationSetting> settings = destinationSettingRepository.findByCodeOrName(value);
+        if (settings.isEmpty()) throw new IllegalArgumentException("Destination Setting not found for code or name: " + value);
+        if (settings.size() != 1) throw new IllegalArgumentException("Ambiguous Destination Setting code or name: " + value);
+        DestinationSetting setting = settings.get(0);
+        List<Destination> matches = destinationRepository.findByDateAndTruckIdAndSettingId(
+                dto.getDate(), dto.getTruckId(), setting.getId());
+        String description = "date: " + dto.getDate() + ", truck ID: " + dto.getTruckId()
+                + ", destination: " + setting.getCode() + " / " + setting.getName();
+        if (matches.isEmpty()) throw new IllegalArgumentException("No destination found for " + description);
+        if (matches.size() != 1) throw new IllegalArgumentException("Duplicate destinations found for " + description);
+        Destination destination = matches.get(0);
+        if (dto.getDestinationId() != null && !dto.getDestinationId().equals(destination.getId())) {
+            throw new IllegalArgumentException("Selected destination does not match " + description);
+        }
+        if (!sameText(destination.getCode(), setting.getCode()) || !sameText(destination.getName(), setting.getName())) {
+            throw new IllegalArgumentException("Destination code and name do not match Destination Settings for " + description);
+        }
+        boolean duplicate = repository.findAllByDateAndTruck_Id(dto.getDate(), dto.getTruckId()).stream()
+                .filter(record -> existing == null || !record.getId().equals(existing.getId()))
+                .anyMatch(record -> matchesDestination(record, setting));
+        if (duplicate) throw new IllegalArgumentException("Duplicate company truck report for " + description);
+        boolean sameExistingDestination = existing != null
+                && java.util.Objects.equals(existing.getDate(), dto.getDate())
+                && existing.getTruck() != null && existing.getTruck().getId().equals(dto.getTruckId())
+                && matchesDestination(existing, setting);
+        if (destination.getStatus() == Status.COMPLETED && !sameExistingDestination) {
+            throw new IllegalArgumentException("Destination already COMPLETED for " + description);
+        }
+        dto.setDestinationId(destination.getId());
+        dto.setTotalDestination(setting.getName());
+        return destination;
+    }
+
+    private boolean matchesDestination(CompanyTruck record, DestinationSetting setting) {
+        if (setting == null) return false;
+        Destination linked = record.getDestination();
+        return (linked != null && linked.getSetting() != null && setting.getId().equals(linked.getSetting().getId()))
+                || sameText(record.getTotalDestination(), setting.getCode())
+                || sameText(record.getTotalDestination(), setting.getName());
+    }
+
+    private boolean sameText(String left, String right) {
+        return left != null && right != null && left.trim().equalsIgnoreCase(right.trim());
+    }
+
+    private Destination linkedOrLegacyDestination(CompanyTruck record) {
+        if (record.getDestination() != null) return record.getDestination();
+        if (record.getDate() == null || record.getTruck() == null || record.getTotalDestination() == null
+                || record.getTotalDestination().isBlank()) return null;
+        List<DestinationSetting> settings = destinationSettingRepository.findByCodeOrName(record.getTotalDestination().trim());
+        if (settings.size() != 1) return null;
+        List<Destination> destinations = destinationRepository.findByDateAndTruckIdAndSettingId(
+                record.getDate(), record.getTruck().getId(), settings.get(0).getId());
+        return destinations.size() == 1 ? destinations.get(0) : null;
+    }
+
+    private void releaseUnusedDestination(Destination destination) {
+        if (repository.findAllByDateAndTruck_Id(destination.getDate(), destination.getTruck().getId()).stream()
+                .noneMatch(record -> matchesDestination(record, destination.getSetting()))) {
+            destination.setStatus(Status.PENDING);
+            destinationRepository.save(destination);
+        }
+    }
+
+    private void completeDestination(Destination destination) {
+        destination.setStatus(Status.COMPLETED);
+        destinationRepository.save(destination);
     }
 
     private String loanCalculationUsername(User user) {
@@ -474,6 +532,7 @@ public class CompanyTruckService {
     }
 
     private void requireNotRevised(CompanyTruck record) {
+        if (record == null) throw new IllegalArgumentException("Company truck report not found");
         if (record.getReviseStatus() == ReviseStatus.REVISED) {
             throw new IllegalStateException("Revised records cannot be edited or deleted");
         }

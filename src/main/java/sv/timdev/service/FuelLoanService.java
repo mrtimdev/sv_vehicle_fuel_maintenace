@@ -394,15 +394,13 @@ public class FuelLoanService {
     @Transactional(readOnly = true)
     public Map<Long, CompanyTruckFuelBalance> companyTruckBalances(List<CompanyTruck> records) {
         Map<Long, BigDecimal> used = usedQuantities(records);
-        Map<Long, BigDecimal> loanQuantities = new HashMap<>();
-        if (!records.isEmpty()) {
-            usageRepository.findLoanQuantitiesByCompanyTruckIds(records.stream().map(CompanyTruck::getId).toList())
-                    .forEach(loan -> loanQuantities.merge(loan.getCompanyTruckId(), loan.getQuantity(), BigDecimal::add));
-        }
         Map<Long, CompanyTruckFuelBalance> balances = new HashMap<>();
-        records.forEach(record -> balances.put(record.getId(), CompanyTruckFuelBalance.from(
-                record.getTotalOilsChange(), loanQuantities.getOrDefault(record.getId(), BigDecimal.ZERO),
-                used.getOrDefault(record.getId(), BigDecimal.ZERO))));
+        records.forEach(record -> {
+            // A loan can span several records; show only this record's applied quantity.
+            BigDecimal usedQuantity = used.getOrDefault(record.getId(), BigDecimal.ZERO);
+            balances.put(record.getId(), CompanyTruckFuelBalance.from(
+                    record.getTotalOilsChange(), usedQuantity, usedQuantity));
+        });
         return balances;
     }
 

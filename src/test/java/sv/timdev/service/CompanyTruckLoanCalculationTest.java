@@ -26,6 +26,8 @@ class CompanyTruckLoanCalculationTest {
     @Mock CompanyTruckRepository repository;
     @Mock TruckRepository trucks;
     @Mock UserRepository users;
+    @Mock sv.timdev.repository.DestinationRepository destinations;
+    @Mock sv.timdev.repository.DestinationSettingRepository settings;
     @Mock FuelLoanService loans;
     @Mock TemporaryCompanyTruckMatchingService temporaryMatching;
     @InjectMocks CompanyTruckService service;
@@ -64,6 +66,12 @@ class CompanyTruckLoanCalculationTest {
     }
 
     private void prepareTruckAndUser(Long truckId) {
+        var setting = new sv.timdev.entity.DestinationSetting(); setting.setId(8L); setting.setCode("D"); setting.setName("Depot");
+        var destination = new sv.timdev.entity.Destination(); destination.setId(9L); destination.setSetting(setting);
+        destination.setCode("D"); destination.setName("Depot");
+        when(settings.findByCodeOrName("D")).thenReturn(List.of(setting));
+        when(destinations.findByDateAndTruckIdAndSettingId(LocalDate.of(2026, 9, 10), truckId, 8L))
+                .thenReturn(List.of(destination));
         when(trucks.findById(truckId)).thenReturn(Optional.of(truck(truckId)));
         User user = new User(); user.setId(99L); user.setUsername("editor");
         when(users.findById(99L)).thenReturn(Optional.of(user));
@@ -75,6 +83,7 @@ class CompanyTruckLoanCalculationTest {
 
     private CompanyTruckRequestDTO request(Long truckId) {
         CompanyTruckRequestDTO dto = new CompanyTruckRequestDTO();
+        dto.setTotalDestination("D");
         dto.setTruckId(truckId); dto.setDate(LocalDate.of(2026, 9, 10)); dto.setTotalOilsChange(50.0);
         dto.setCreatedBy(99L); dto.setUpdatedBy(99L);
         return dto;

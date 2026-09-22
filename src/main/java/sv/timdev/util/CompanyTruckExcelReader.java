@@ -17,7 +17,10 @@ import org.springframework.web.multipart.MultipartFile;
 import sv.timdev.dto.CompanyTruckRequestDTO;
 import sv.timdev.dto.Measurement;
 
-/** Excel parsing shared by the company-truck and temporary company-truck imports. */
+/**
+ * Excel parsing shared by the company-truck and temporary company-truck
+ * imports.
+ */
 public final class CompanyTruckExcelReader {
     private CompanyTruckExcelReader() {
     }
@@ -32,9 +35,10 @@ public final class CompanyTruckExcelReader {
             FormulaEvaluator evaluator = workbook.getCreationHelper().createFormulaEvaluator();
             evaluator.setIgnoreMissingWorkbooks(true);
             evaluator.clearAllCachedResultValues();
-            for (int index = 5; index <= sheet.getLastRowNum(); index++) {
+            for (int index = 4; index <= sheet.getLastRowNum(); index++) {
                 Row row = sheet.getRow(index);
-                if (row == null) continue;
+                if (row == null)
+                    continue;
                 try {
                     String[] values = new String[11];
                     boolean empty = true;
@@ -42,7 +46,8 @@ public final class CompanyTruckExcelReader {
                         values[column] = getFormulaEvaluatedValue(row.getCell(column), evaluator);
                         empty &= values[column].isBlank();
                     }
-                    if (empty) continue;
+                    if (empty)
+                        continue;
                     CompanyTruckRequestDTO dto = new CompanyTruckRequestDTO();
                     for (int column = 0; column < values.length; column++) {
                         setCellValueToDTO(dto, column, values[column]);

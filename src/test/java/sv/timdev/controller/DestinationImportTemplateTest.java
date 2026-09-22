@@ -41,7 +41,7 @@ class DestinationImportTemplateTest {
         }).when(destinationService).generateImportTemplate(Mockito.any());
 
         mvc = MockMvcBuilders.standaloneSetup(
-                new DestinationController(destinationService, null, null, null, null)).build();
+                new DestinationController(destinationService, null, null, null, null, null)).build();
     }
 
     @Test

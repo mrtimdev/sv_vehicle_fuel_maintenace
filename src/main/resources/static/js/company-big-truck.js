@@ -93,6 +93,7 @@ $(function () {
 
         // Get the selected measurement from the hidden field (for edit mode)
         const selectedMeasurement = $('#selectedMeasurement').val();
+        const selectedMeasurementId = $('#selectedMeasurementId').val();
 
         $select.empty().append('<option value="">Select Measurement</option>');
 
@@ -106,7 +107,9 @@ $(function () {
             success: function (data) {
                 data.forEach(function (item) {
                     // Check if this item should be selected
-                    const isSelected = (selectedMeasurement && selectedMeasurement == item.name);
+                    const isSelected = selectedMeasurementId
+                        ? String(selectedMeasurementId) === String(item.id)
+                        : (selectedMeasurement && selectedMeasurement === item.name);
 
                     $select.append(
                         $('<option>', {

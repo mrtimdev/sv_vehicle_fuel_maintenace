@@ -27,8 +27,9 @@ import sv.timdev.entity.Truck;
 
 class CompanyTruckFuelLoanViewTest {
     @ParameterizedTest
-    @CsvSource({"50, 60, 50, 0 L, true", "50, 100, 60, 0 L, true", "50, 60, 20, 30.00 L, false"})
-    void rendersLoanColumnRemainingFuelAndDangerRow(double oil, String loanQuantity, String used, String remaining, boolean danger) {
+    @CsvSource({"50, 50, 0 L, true", "50, 60, 0 L, true", "50, 20, 30 L, false",
+            "419, 5, 414 L, false", "5, 5, 0 L, true"})
+    void rendersLoanColumnRemainingFuelAndDangerRow(double oil, String used, String remaining, boolean danger) {
         CompanyTruck record = new CompanyTruck();
         record.setId(1L); record.setDate(LocalDate.of(2026, 9, 10)); record.setLitreQuantity(oil);
         record.setTotalOilsChange(oil);
@@ -40,7 +41,7 @@ class CompanyTruckFuelLoanViewTest {
                 .buildExchange(request, new MockHttpServletResponse());
         var context = new WebContext(exchange, Locale.ENGLISH, Map.of(
                 "trucks", List.of(record), "fuelLoanBalances", Map.of(1L,
-                        CompanyTruckFuelBalance.from(oil, new BigDecimal(loanQuantity), new BigDecimal(used))),
+                        CompanyTruckFuelBalance.from(oil, new BigDecimal(used), new BigDecimal(used))),
                 "truckStatuses", Map.of(), "setting", setting, "currentPage", 0, "pageSizeNumber", 20,
                 "isDesktop", true, "requestPathWithParams", "/company-trucks"));
         var resolver = new ClassLoaderTemplateResolver();
@@ -52,7 +53,7 @@ class CompanyTruckFuelLoanViewTest {
         assertTrue(html.indexOf("ប្រេងផ្សេងៗ") < html.indexOf("ប្រេងខ្ចី (Loan)"));
         assertTrue(html.indexOf("ប្រេងខ្ចី (Loan)") < html.indexOf("សរុបប្រេងចាក់អោយឡាន"));
         assertTrue(html.contains(">" + remaining + "</td>"));
-        assertTrue(html.contains(">" + loanQuantity + ".00 L</td>"));
+        assertTrue(html.contains(">" + used + " L</td>"));
         assertEquals(danger, html.contains("fuel-loan-danger"));
     }
 }

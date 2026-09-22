@@ -23,10 +23,10 @@ public final class CompanyTruckImportTemplate {
         // CompanyTruckService.readExcel reads columns A-K starting at Excel row 6.
         write(output, "Company Big Trucks", new String[] {
                 "Enter records from row 6. Keep rows 1-5 and all columns in place. Leave column C blank.",
-                "Use dates in yyyy-MM-dd format, existing license plates, and destination codes assigned to the truck on that date.",
+                "Use yyyy-MM-dd dates, existing plates and a Destination Setting code or name assigned to the truck on that date. Duplicate date/truck/destination rows reject the whole file.",
                 "Measurement: SEVERE, MODERATE, MILD or TRANSFER. Enter numbers without units; fuel quantities are in litres."
         }, new String[] {
-                "Date", "License Plate", "Unused (leave blank)", "Destination Code", "Total KM", "Average",
+                "Date", "License Plate", "Unused (leave blank)", "Destination Code / Name", "Total KM", "Average",
                 "Measurement", "Litre Quantity", "Other Oils", "Total Fuel (L)", "Note"
         }, new int[] {4, 5, 7, 9});
     }

@@ -55,7 +55,7 @@ class CompanyTruckUserRecordLoanTest {
                 .thenReturn(new PageImpl<>(page));
         Map<Long, CompanyTruckFuelBalance> balances = new java.util.HashMap<>();
         displayed.forEach(record -> balances.put(record.getId(),
-                CompanyTruckFuelBalance.from(50.0, new BigDecimal("60"), new BigDecimal("20"))));
+                CompanyTruckFuelBalance.from(50.0, new BigDecimal("20"), new BigDecimal("20"))));
         when(loans.companyTruckBalances(displayed)).thenReturn(balances);
         var model = new ExtendedModelMap();
 
@@ -71,10 +71,10 @@ class CompanyTruckUserRecordLoanTest {
 
     @ParameterizedTest
     @CsvSource({
-            "true, 0, 0, 0 L, 50.00 L, false", "false, 0, 0, 0 L, 50.00 L, false",
-            "true, 60, 20, 60.00 L, 30.00 L, false", "false, 60, 20, 60.00 L, 30.00 L, false",
-            "true, 60, 50, 60.00 L, 0 L, true", "false, 60, 50, 60.00 L, 0 L, true",
-            "true, 100, 60, 100.00 L, 0 L, true", "false, 100, 60, 100.00 L, 0 L, true"
+            "true, 0, 0, 0 L, 50 L, false", "false, 0, 0, 0 L, 50 L, false",
+            "true, 20, 20, 20 L, 30 L, false", "false, 20, 20, 20 L, 30 L, false",
+            "true, 50, 50, 50 L, 0 L, true", "false, 50, 50, 50 L, 0 L, true",
+            "true, 60, 60, 60 L, 0 L, true", "false, 60, 60, 60 L, 0 L, true"
     })
     void rendersLoanAndRemainingFuelOnDesktopAndMobile(boolean desktop, String loan, String used,
             String expectedLoan, String expectedRemaining, boolean depleted) {

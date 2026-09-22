@@ -19,6 +19,7 @@ import sv.timdev.repository.CompanySmallTruckRepository;
 @ExtendWith(MockitoExtension.class)
 class RevisedTruckProtectionTest {
     @Mock CompanyTruckRepository bigRepository;
+    @Mock sv.timdev.repository.TruckRepository trucks;
     @Mock CompanySmallTruckRepository smallRepository;
     @Mock sv.timdev.repository.FuelLoanUsageRepository fuelLoanUsageRepository;
     @Mock TemporaryCompanyTruckMatchingService temporaryMatchingService;
@@ -46,6 +47,7 @@ class RevisedTruckProtectionTest {
     }
     @Test void nonRevisedRecordsCanStillBeDeleted() {
         CompanyTruck big = new CompanyTruck(); big.setReviseStatus(ReviseStatus.PENDING);
+        var truck = new sv.timdev.entity.Truck(); truck.setId(3L); big.setTruck(truck);
         CompanySmallTruck small = new CompanySmallTruck(); small.setReviseStatus(ReviseStatus.NONE);
         when(bigRepository.findById(1L)).thenReturn(Optional.of(big));
         when(smallRepository.findById(2L)).thenReturn(Optional.of(small));

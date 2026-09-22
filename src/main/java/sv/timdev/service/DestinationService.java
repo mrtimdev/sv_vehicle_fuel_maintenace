@@ -537,6 +537,14 @@ public class DestinationService {
             Destination destination = destinations.get(i);
             int rowNumber = i + 2;
 
+            int invoiceTotal = destination.calculateTotal();
+            if (invoiceTotal <= 0) {
+                dbErrors.add("Row " + rowNumber + ": Invoice total must be greater than 0 for truck " +
+                        destination.getTruck().getLicensePlate() +
+                        " and setting " + destination.getSetting().getCode());
+                continue;
+            }
+
             // Check for duplicates in the current batch
             String uniqueKey = destination.getDate() + "-" +
                     destination.getTruck().getId() + "-" +

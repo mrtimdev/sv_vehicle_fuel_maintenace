@@ -437,23 +437,19 @@ class FuelLoanServiceTest {
         verify(companyTrucks).findByTruck_IdAndStatusOrderByIdAsc(1L, Status.PENDING);
     }
 
-    @Test void companyTruckListShowsLinkedLoanQuantityEvenForDeductedRecords() {
+    @Test void companyTruckListShowsUsedLoanQuantityEvenForDeductedRecords() {
         FuelLoan loan = loan(1L, "60.00");
         CompanyTruck record = oilRecord(10L, 50.0);
         CompanyTruck unused = oilRecord(11L, 20.0);
         ledger(List.of(loan), List.of(record));
         service.calculateBalance(1L, "admin");
         record.setStatus(Status.DEDUCTED);
-        var linkedLoan = mock(FuelLoanUsageRepository.LinkedLoanQuantity.class);
-        when(linkedLoan.getCompanyTruckId()).thenReturn(10L);
-        when(linkedLoan.getQuantity()).thenReturn(new BigDecimal("60.00"));
-        when(usages.findLoanQuantitiesByCompanyTruckIds(List.of(10L, 11L))).thenReturn(List.of(linkedLoan));
         var balances = service.companyTruckBalances(List.of(record, unused));
-        assertEquals("60.00 L", balances.get(10L).getLoanQuantityFormat());
+        assertEquals("50 L", balances.get(10L).getLoanQuantityFormat());
         assertEquals("0 L", balances.get(10L).getRemainingQuantityFormat());
         assertTrue(balances.get(10L).isDepleted());
         assertEquals("0 L", balances.get(11L).getLoanQuantityFormat());
-        assertEquals("20.00 L", balances.get(11L).getRemainingQuantityFormat());
+        assertEquals("20 L", balances.get(11L).getRemainingQuantityFormat());
         assertFalse(balances.get(11L).isDepleted());
     }
 
@@ -461,7 +457,7 @@ class FuelLoanServiceTest {
         var balance = sv.timdev.dto.CompanyTruckFuelBalance.from(50.0, new BigDecimal("60.00"), new BigDecimal("60.00"));
         assertEquals("0 L", balance.getRemainingQuantityFormat());
         assertTrue(balance.isDepleted());
-        assertEquals("60.00 L", balance.getLoanQuantityFormat());
+        assertEquals("60 L", balance.getLoanQuantityFormat());
     }
 
     @Test void deductedLinkedCompanyTruckBlocksDeletionBeforeAnyWrites() {

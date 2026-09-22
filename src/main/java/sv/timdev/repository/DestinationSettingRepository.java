@@ -20,6 +20,9 @@ public interface DestinationSettingRepository extends JpaRepository<DestinationS
     DestinationSetting findByCode(String code);
     DestinationSetting findByName(String name);
 
+    @Query("SELECT s FROM DestinationSetting s WHERE LOWER(TRIM(s.code)) = LOWER(:value) OR LOWER(TRIM(s.name)) = LOWER(:value)")
+    List<DestinationSetting> findByCodeOrName(@Param("value") String value);
+
 
     // Pagination + Search
     @Query("""

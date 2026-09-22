@@ -17,7 +17,7 @@ import sv.timdev.service.DestinationService;
 class DestinationPaginationTest {
     @Test void secondPageIncludesMetadataAndMoreFlag() {
         DestinationService service = mock(DestinationService.class);
-        var controller = new DestinationController(service, null, null, null, null);
+        var controller = new DestinationController(service, null, null, null, null, null);
         Truck truck = new Truck(); truck.setId(7L); truck.setLicensePlate("ABC");
         DestinationSetting setting = new DestinationSetting(); setting.setCode("D1"); setting.setName("City"); setting.setDistance(50);
         Destination destination = new Destination(); destination.setId(11L); destination.setDate(LocalDate.of(2026, 9, 9)); destination.setTruck(truck); destination.setSetting(setting);
@@ -34,7 +34,7 @@ class DestinationPaginationTest {
 
     @Test void boundsPageAndLimitAndEndsPagination() {
         DestinationService service = mock(DestinationService.class);
-        var controller = new DestinationController(service, null, null, null, null);
+        var controller = new DestinationController(service, null, null, null, null, null);
         when(service.searchPending("", null, PageRequest.of(0, 100)))
                 .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 100), 0));
         var response = controller.pendingDestinations("", 0, 500, null);

@@ -24,14 +24,19 @@ public final class CompanyTruckRecordMatch {
                 && number(temporary.getTotalKm(), company.getTotalKm())
                 && number(temporary.getAverage(), company.getAverage())
                 && temporary.getMeasurement() == company.getMeasurement()
-                && Math.round(temporary.getLitreQuantity()) == Math.round(company.getLitreQuantity())
+                && roundedNumber(temporary.getLitreQuantity(), company.getLitreQuantity())
                 && text(temporary.getOtherOils()).equals(
                         text(company.getOtherOils()))
-                && Math.round(temporary.getTotalOilsChange()) == Math.round(company.getTotalOilsChange());
+                && roundedNumber(temporary.getTotalOilsChange(), company.getTotalOilsChange());
     }
 
     private static String text(String value) {
         return value == null ? "" : value.trim().replaceAll("\\s+", " ");
+    }
+
+    private static boolean roundedNumber(Double left, Double right) {
+        if (left == null || right == null) return left == null && right == null;
+        return Math.round(left) == Math.round(right);
     }
 
     private static boolean number(Double left, Double right) {

@@ -66,7 +66,7 @@ class CompanyTruckImportTemplateTest {
     @ValueSource(booleans = {false, true})
     void filledBigTruckTemplateMatchesImporter(boolean excelDate) throws Exception {
         byte[] bytes = fillTemplate("company-trucks", 5, new String[] {
-                "Date", "License Plate", "Unused (leave blank)", "Destination Code", "Total KM", "Average",
+                "Date", "License Plate", "Unused (leave blank)", "Destination Code / Name", "Total KM", "Average",
                 "Measurement", "Litre Quantity", "Other Oils", "Total Fuel (L)", "Note"
         }, new Object[] {
                 excelDate ? DATE : DATE.toString(), "00123", null, "DEST-01", 125.5, 32.25,

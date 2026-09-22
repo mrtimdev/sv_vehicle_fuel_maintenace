@@ -72,6 +72,7 @@ class TemporaryCompanyTruckPersistenceTest {
     @Autowired EntityManager entityManager;
     @MockBean AuditLogService audit;
     @MockBean FuelLoanService fuelLoans;
+    @MockBean DeliveryOrderAttachmentStorage deliveryOrderStorage;
 
     private Truck truck;
     private User user;
@@ -244,6 +245,7 @@ class TemporaryCompanyTruckPersistenceTest {
 
     @Test
     void companyFormSaveMatchesAllFieldsAndLinksBothDirections() {
+        destination();
         Long temporaryId = service.saveImport(dto(), user).getId();
         var request = companyDto();
         request.setMeasurement(Measurement.MILD); // The form's measurement ID resolves to MODERATE.
@@ -272,28 +274,24 @@ class TemporaryCompanyTruckPersistenceTest {
         assertEquals(Status.PENDING, repository.findById(secondId).orElseThrow().getStatus());
 
         var error = assertThrows(RuntimeException.class, () -> originalService.saveTruckFromExcel(companyDto(), user));
-        assertTrue(error.getMessage().contains("Destination already COMPLETED"));
+        assertTrue(error.getMessage().contains("Duplicate company truck report"));
         assertEquals(Status.PENDING, repository.findById(secondId).orElseThrow().getStatus());
         assertNull(repository.findById(secondId).orElseThrow().getCompanyTruck());
         assertEquals(1, companyTrucks.count());
     }
 
     @Test
-    void identicalCompanyFormSavesDeductSeparateTemporaryRecords() {
+    void duplicateCompanyFormSaveLeavesSecondTemporaryRecordUntouched() {
+        destination();
         Long firstId = service.saveImport(dto(), user).getId();
         Long secondId = service.saveImport(dto(), user).getId();
         Long firstCompanyId = originalService.createTruck(companyDto()).getId();
-        Long secondCompanyId = originalService.createTruck(companyDto()).getId();
+        assertThrows(IllegalArgumentException.class, () -> originalService.createTruck(companyDto()));
         entityManager.flush(); entityManager.clear();
-        var first = repository.findById(firstId).orElseThrow();
-        var second = repository.findById(secondId).orElseThrow();
-        assertEquals(Status.DEDUCTED, first.getStatus());
-        assertEquals(Status.DEDUCTED, second.getStatus());
-        assertEquals(firstCompanyId, first.getCompanyTruck().getId());
-        assertEquals(secondCompanyId, second.getCompanyTruck().getId());
-        assertEquals(Status.DEDUCTED, first.getCompanyTruck().getStatus());
-        assertEquals(Status.DEDUCTED, second.getCompanyTruck().getStatus());
-        assertEquals(2, companyTrucks.count());
+        assertEquals(firstCompanyId, repository.findById(firstId).orElseThrow().getCompanyTruck().getId());
+        assertEquals(Status.PENDING, repository.findById(secondId).orElseThrow().getStatus());
+        assertNull(repository.findById(secondId).orElseThrow().getCompanyTruck());
+        assertEquals(1, companyTrucks.count());
     }
 
     @Test
@@ -316,14 +314,22 @@ class TemporaryCompanyTruckPersistenceTest {
                 Truck other = new Truck(); other.setLicensePlate("OTHER-123"); trucks.saveAndFlush(other);
                 request.setTruckId(other.getId());
             }
-            case "destination" -> request.setTotalDestination("Different route");
+            case "destination" -> {
+                setting = new DestinationSetting(); setting.setCode("OTHER"); setting.setName("Different route");
+                settings.saveAndFlush(setting);
+                request.setTotalDestination(setting.getName());
+            }
             case "km" -> request.setTotalKm(101.0);
             case "average" -> request.setAverage(0.41);
             case "measurement" -> { request.setMeasurementId(null); request.setMeasurement(Measurement.MILD); }
-            case "litres" -> request.setLitreQuantity(40.26);
+            case "litres" -> request.setLitreQuantity(41.26);
             case "otherOils" -> request.setOtherOils("5");
-            case "totalFuel" -> request.setTotalOilsChange(45.76);
+            case "totalFuel" -> request.setTotalOilsChange(46.76);
         }
+        Destination assigned = destination();
+        assigned.setDate(request.getDate());
+        assigned.setTruck(trucks.findById(request.getTruckId()).orElseThrow());
+        destinations.saveAndFlush(assigned);
         Long companyId = originalService.createTruck(request).getId();
         entityManager.flush(); entityManager.clear();
         var temporary = repository.findById(temporaryId).orElseThrow();
@@ -335,6 +341,7 @@ class TemporaryCompanyTruckPersistenceTest {
 
     @Test
     void unchangedEditsKeepTheLinkAndChangedEditsReleaseAndRematch() {
+        destination();
         Long firstId = service.saveImport(dto(), user).getId();
         var next = dto(); next.setOtherOils("5"); next.setTotalOilsChange(50.75);
         Long secondId = service.saveImport(next, user).getId();
@@ -356,6 +363,7 @@ class TemporaryCompanyTruckPersistenceTest {
 
     @Test
     void nullableFieldsAndBlankOtherOilsMatchWithoutReplacingMissingValuesWithZero() {
+        destination();
         var temporary = dto(); temporary.setTotalKm(null); temporary.setAverage(null); temporary.setTotalOilsChange(null);
         Long temporaryId = service.saveImport(temporary, user).getId();
         var request = companyDto(); request.setTotalKm(null); request.setAverage(null);
@@ -372,6 +380,7 @@ class TemporaryCompanyTruckPersistenceTest {
 
     @Test
     void deletingEitherSidePreservesTheOtherRecordAndReleasesTheLink() {
+        destination();
         Long temporaryId = service.saveImport(dto(), user).getId();
         Long companyId = originalService.createTruck(companyDto()).getId();
         originalService.deleteById(companyId);
@@ -390,6 +399,7 @@ class TemporaryCompanyTruckPersistenceTest {
 
     @Test
     void databaseEnforcesOneTemporaryRecordPerCompanyRecord() {
+        destination();
         service.saveImport(dto(), user);
         var company = originalService.createTruck(companyDto());
         var duplicateLink = service.saveImport(dto(), user);
@@ -399,6 +409,7 @@ class TemporaryCompanyTruckPersistenceTest {
 
     @Test
     void editingMatchedTemporaryValuesReleasesTheCompanyLink() {
+        destination();
         Long temporaryId = service.saveImport(dto(), user).getId();
         Long companyId = originalService.createTruck(companyDto()).getId();
         var edit = service.getForm(temporaryId);
@@ -415,6 +426,7 @@ class TemporaryCompanyTruckPersistenceTest {
     @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     @org.springframework.test.annotation.DirtiesContext(methodMode = org.springframework.test.annotation.DirtiesContext.MethodMode.AFTER_METHOD)
     void failedCompanySaveRollsBackTheTemporaryStatusAndLink() {
+        destination();
         Long temporaryId = service.saveImport(dto(), user).getId();
         doThrow(new IllegalStateException("Fuel calculation failed")).when(fuelLoans).calculateForTruck(anyLong(), anyString());
         assertThrows(IllegalStateException.class, () -> originalService.createTruck(companyDto()));

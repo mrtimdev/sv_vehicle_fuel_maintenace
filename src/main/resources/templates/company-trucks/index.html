@@ -5,6 +5,13 @@
     <th:block th:insert="~{layouts/main :: head}"></th:block>
     <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.11.5/css/jquery.dataTables.css">
     <style>
+        table th,
+        table td {
+            padding: unset !important;
+            padding-left: 10px !important;
+            padding-right: 10px !important;
+        }
+
         .maintenance-details {
             display: none;
         }
@@ -54,8 +61,107 @@
             background: #e5e7eb;
         }
 
+        .sticky-table thead tr:first-child th {
+            height: 49px;
+            top: 0;
+        }
+
+        .sticky-table thead tr:nth-child(2) th {
+            top: 49px;
+        }
+
         .dark .sticky-table thead th {
             background: #374151;
+        }
+
+        .sticky-table thead .invoice-verify-group-heading,
+        .sticky-table thead .invoice-verify-subheading {
+            background: #ede9fe;
+            color: #4c1d95;
+        }
+
+        .dark .sticky-table thead .invoice-verify-group-heading,
+        .dark .sticky-table thead .invoice-verify-subheading {
+            background: #3b2766;
+            color: #ede9fe;
+        }
+
+        .invoice-verify-cell {
+            min-width: 118px;
+            background: rgba(245, 243, 255, 0.55);
+            /* white-space: normal !important; */
+            vertical-align: top;
+        }
+
+        .invoice-verify-content {
+            display: flex;
+            min-height: 3.6rem;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+        }
+
+        .invoice-verify-reason {
+            display: inline-flex;
+            flex: 0 0 auto;
+            align-items: center;
+            gap: 0.2rem;
+            color: #b91c1c;
+            font-size: 0.7rem;
+            line-height: 1rem;
+            white-space: nowrap;
+            text-align: left;
+        }
+
+        .dark .invoice-verify-reason {
+            color: #fca5a5;
+        }
+
+        .dark .invoice-verify-cell {
+            background: rgba(59, 39, 102, 0.3);
+        }
+
+        .invoice-verify-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            border-radius: 9999px;
+            padding: 0.25rem 0.55rem;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .invoice-verify-approved {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .invoice-verify-rejected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .invoice-verify-pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .dark .invoice-verify-approved {
+            background: rgba(20, 83, 45, 0.75);
+            color: #bbf7d0;
+        }
+
+        .dark .invoice-verify-rejected {
+            background: rgba(127, 29, 29, 0.75);
+            color: #fecaca;
+        }
+
+        .dark .invoice-verify-pending {
+            background: rgba(120, 53, 15, 0.75);
+            color: #fde68a;
         }
 
         /* Left sticky columns */
@@ -155,7 +261,7 @@
         }
 
         .scr-2 {
-            right: 233px;
+            right: 230px;
             min-width: 230px;
         }
 
@@ -367,60 +473,86 @@
                             <thead>
                                 <tr class="text-left transition-colors duration-300">
                                     <th class="p-3 text-center text-gray-700 dark:text-gray-300" th:text="#{no}"
-                                        style="width:10px">No</th>
-                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300 scl scl-0">កាលបរិច្ឆេទ
+                                        style="width:10px" rowspan="2">No</th>
+                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300 scl scl-0" rowspan="2">
+                                        កាលបរិច្ឆេទ
                                     </th>
-                                    <th
-                                        class="p-3 text-center text-gray-700 dark:text-gray-300 scl scl-1 license-plate">
+                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300 scl scl-1 license-plate"
+                                        rowspan="2">
                                         លេខឡាន</th>
-                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300">គោលដៅសរុប</th>
+                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300" rowspan="2">គោលដៅសរុប
+                                    </th>
                                     <th class="p-3 text-center text-gray-700 dark:text-gray-300" style="width:120px"
-                                        th:text="#{total_distance}">Total Distance</th>
-                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300" th:text="#{average}">
+                                        th:text="#{total_distance}" rowspan="2">Total Distance</th>
+                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300" th:text="#{average}"
+                                        rowspan="2">
                                         Average</th>
                                     <th class="p-3 text-center text-gray-700 dark:text-gray-300"
-                                        th:text="#{measurement}">Measurement</th>
+                                        th:text="#{measurement}" rowspan="2">Measurement</th>
                                     <th class="p-3 text-center text-gray-700 dark:text-gray-300" style="width:120px"
-                                        th:text="#{fuel_quantity}">Fuel Qty</th>
-                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300" style="width:100px">
+                                        th:text="#{fuel_quantity}" rowspan="2">Fuel Qty</th>
+                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300" style="width:100px"
+                                        rowspan="2">
                                         ប្រេងផ្សេងៗ</th>
-                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300" style="width:140px">
+                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300" style="width:140px"
+                                        rowspan="2">
                                         ប្រេងខ្ចី (Loan)</th>
-                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300" style="width:150px">
+                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300" style="width:150px"
+                                        rowspan="2">
                                         សរុបប្រេងចាក់អោយឡាន</th>
+
+                                    <th class="invoice-verify-group-heading p-3 text-center font-bold" colspan="8">
+                                        Invoices Verify (ផ្ទៀងផ្ទាត់បុង)
+                                    </th>
 
                                     <!-- SCROLLABLE MIDDLE COLUMNS -->
                                     <th th:if="${setting.showFatsAndOilMaintenance}"
-                                        class="p-3 text-center text-gray-700 dark:text-gray-300">ស្ថានភាពបាញ់ខ្លាញ់</th>
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300" rowspan="2">
+                                        ស្ថានភាពបាញ់ខ្លាញ់</th>
                                     <th th:if="${setting.showFatsAndOilMaintenance}"
-                                        class="p-3 text-center text-gray-700 dark:text-gray-300">ស្ថានភាពប្តូរប្រេង</th>
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300" rowspan="2">
+                                        ស្ថានភាពប្តូរប្រេង</th>
                                     <th th:if="${setting.showFatsAndOilMaintenance}"
-                                        class="p-3 text-center text-gray-700 dark:text-gray-300">ព័ត៌មានគីឡូ</th>
-                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300"
-                                        style="min-width:160px">បង្កើតនៅ</th>
-                                    <th class="p-3 text-center text-gray-700 bg-yellow-500" style="min-width:120px">
+                                        class="p-3 text-center text-gray-700 dark:text-gray-300" rowspan="2">ព័ត៌មានគីឡូ
+                                    </th>
+                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300" style="min-width:160px"
+                                        rowspan="2">បង្កើតនៅ</th>
+                                    <th class="p-3 text-center text-gray-700 bg-yellow-500" style="min-width:120px"
+                                        rowspan="2">
                                         ស្ថានភាពចាក់ប្រេង</th>
-                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300"
-                                        style="min-width:130px">Revise Status</th>
+                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300" style="min-width:130px"
+                                        rowspan="2">Revise Status</th>
                                     <th class="p-3 text-center text-gray-700 dark:text-gray-300 do-table-heading"
-                                        style="min-width:140px">DO Number</th>
-                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300"
-                                        style="min-width:150px">អ្នកចាក់</th>
-                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300"
-                                        style="min-width:160px">ចាក់នៅម៉ោង</th>
+                                        style="min-width:140px" rowspan="2">DO Number</th>
+                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300" style="min-width:150px"
+                                        rowspan="2">អ្នកចាក់</th>
+                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300" style="min-width:160px"
+                                        rowspan="2">ចាក់នៅម៉ោង</th>
 
                                     <!-- RIGHT STICKY COLUMNS -->
                                     <th class="p-3 text-center text-gray-700 dark:text-gray-300 scr scr-2"
-                                        th:text="#{fuel_actions}">Fuel Actions</th>
-                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300 scr scr-1">DO Action
+                                        th:text="#{fuel_actions}" rowspan="2">Fuel Actions</th>
+                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300 scr scr-1" rowspan="2">
+                                        DO Action
                                     </th>
-                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300 scr scr-0">សកម្មភាព</th>
+                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300 scr scr-0" rowspan="2">
+                                        សកម្មភាព</th>
+                                </tr>
+                                <tr class="text-left transition-colors duration-300">
+                                    <th class="invoice-verify-subheading p-3 text-center">KHB</th>
+                                    <th class="invoice-verify-subheading p-3 text-center">General Cargo</th>
+                                    <th class="invoice-verify-subheading p-3 text-center">BL/SO</th>
+                                    <th class="invoice-verify-subheading p-3 text-center">EIR Out</th>
+                                    <th class="invoice-verify-subheading p-3 text-center">EIR In</th>
+                                    <th class="invoice-verify-subheading p-3 text-center">Delivery Note</th>
+                                    <th class="invoice-verify-subheading p-3 text-center">Receipt</th>
+                                    <th class="invoice-verify-subheading p-3 text-center">Other</th>
                                 </tr>
                             </thead>
 
                             <tbody>
                                 <tr th:each="data, iterStat : ${trucks}"
-                                    th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}"
+                                    th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}, invoice=${data.destination?.invoice}, invoiceVerify=${data.destination?.invoice?.verify}"
                                     th:classappend="${fuelBalance.depleted ? 'fuel-loan-danger' : ''}"
                                     class="do-record hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300">
 
@@ -446,6 +578,40 @@
                                         th:text="${fuelBalance.loanQuantityFormat}"></td>
                                     <td class="text-center p-3 text-gray-600 dark:text-gray-400"
                                         th:text="${fuelBalance.remainingQuantityFormat}"></td>
+
+                                    <!-- Destination invoice quantity and verification (one field per column) -->
+                                    <td th:each="field : ${ {'khb','generalCargo','blSoNo','eirOut','eirIn','deliveryNote','receipt','other'} }"
+                                        th:with="fieldValue=${invoice == null ? null : (field == 'khb' ? (invoice.khb ?: 0) : (field == 'generalCargo' ? (invoice.generalCargo ?: 0) : (field == 'blSoNo' ? (invoice.blSoNo ?: 0) : (field == 'eirOut' ? (invoice.eirOut ?: 0) : (field == 'eirIn' ? (invoice.eirIn ?: 0) : (field == 'deliveryNote' ? (invoice.deliveryNote ?: 0) : (field == 'receipt' ? (invoice.receipt ?: 0) : (invoice.other ?: 0))))))))}"
+                                        class="invoice-verify-cell p-3 text-center"
+                                        th:title="${invoiceVerify != null and invoiceVerify.isFieldRejected(field) ? (invoiceVerify.getFieldReason(field) ?: 'មិនមានមូលហេតុ') : ''}">
+                                        <span th:if="${invoice == null}" class="text-gray-400">—</span>
+                                        <div th:if="${invoice != null}" class="invoice-verify-content">
+                                            <strong class="text-base text-gray-900 dark:text-white"
+                                                th:text="${fieldValue}"></strong>
+                                            <span
+                                                th:if="${invoiceVerify != null and invoiceVerify.isFieldVerified(field)}"
+                                                class="invoice-verify-badge invoice-verify-approved">
+                                                <i class="fas fa-check-circle"></i> គ្រប់
+                                            </span>
+                                            <span
+                                                th:if="${invoiceVerify != null and invoiceVerify.isFieldRejected(field)}"
+                                                class="invoice-verify-badge invoice-verify-rejected">
+                                                <i class="fas fa-times-circle"></i> មិនគ្រប់
+                                            </span>
+                                            <small
+                                                th:if="${invoiceVerify != null and invoiceVerify.isFieldRejected(field)}"
+                                                class="invoice-verify-reason">
+                                                <span class="font-bold">Reason:</span>
+                                                <span
+                                                    th:text="${invoiceVerify.getFieldReason(field) ?: 'មិនមានមូលហេតុ'}"></span>
+                                            </small>
+                                            <span
+                                                th:if="${invoiceVerify == null or invoiceVerify.getFieldVerified(field) == null}"
+                                                class="invoice-verify-badge invoice-verify-pending">
+                                                <i class="fas fa-clock"></i> រង់ចាំ
+                                            </span>
+                                        </div>
+                                    </td>
 
                                     <!-- SCROLLABLE MIDDLE COLUMNS -->
                                     <td th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}"
@@ -550,8 +716,11 @@
                                     </td>
 
                                     <!-- DO Number + Image icon merged -->
-                                    <td class="do-table-cell p-3 text-center"><th:block
-                                            th:replace="~{partials/delivery-order :: number-with-image(${data}, '/company-trucks')}"></th:block></td>
+                                    <td class="do-table-cell p-3 text-center">
+                                        <th:block
+                                            th:replace="~{partials/delivery-order :: number-with-image(${data}, '/company-trucks')}">
+                                        </th:block>
+                                    </td>
 
                                     <td class="text-center p-3 text-gray-600 dark:text-gray-400"
                                         th:text="${data.deductedBy?.fullName}"></td>
@@ -625,7 +794,7 @@
 
                     <div th:if="${!isDesktop}" class="space-y-4">
                         <article th:each="data, iterStat : ${trucks}"
-                            th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}"
+                            th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}, invoice=${data.destination?.invoice}, invoiceVerify=${data.destination?.invoice?.verify}"
                             th:classappend="${fuelBalance.depleted ? 'fuel-loan-danger' : ''}"
                             class="do-record rounded-xl border border-gray-200 bg-white p-4 shadow dark:border-gray-700 dark:bg-gray-800">
                             <div class="mb-3 flex items-center justify-between">
@@ -748,6 +917,49 @@
                                 </div>
                                 <div><span class="text-gray-400">សរុបប្រេងចាក់អោយឡាន</span>
                                     <p th:text="${fuelBalance.remainingQuantityFormat}"></p>
+                                </div>
+                                <div th:if="${invoice != null}"
+                                    class="col-span-2 overflow-hidden rounded-xl border border-blue-200 bg-blue-50/60 dark:border-blue-800 dark:bg-blue-900/20">
+                                    <div
+                                        class="flex items-center justify-between bg-blue-100 px-3 py-2 dark:bg-blue-900/50">
+                                        <span class="font-semibold text-blue-900 dark:text-blue-100">
+                                            <i class="fas fa-receipt mr-1"></i> Invoices Verify (ផ្ទៀងផ្ទាត់បុង)
+                                        </span>
+                                        <span
+                                            class="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-blue-800 dark:bg-gray-800 dark:text-blue-200"
+                                            th:text="${'Total: ' + (invoice.total ?: invoice.calculateTotal())}"></span>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-2 p-3">
+                                        <div th:each="field : ${ {'khb','generalCargo','blSoNo','eirOut','eirIn','deliveryNote','receipt','other'} }"
+                                            class="rounded-lg border border-gray-200 bg-white p-2 dark:border-gray-600 dark:bg-gray-700/70"
+                                            th:title="${invoiceVerify != null and invoiceVerify.isFieldRejected(field) ? (invoiceVerify.getFieldReason(field) ?: 'មិនមានមូលហេតុ') : ''}">
+                                            <div class="mb-1 flex items-center justify-between gap-2">
+                                                <span class="text-xs font-semibold text-gray-500 dark:text-gray-300"
+                                                    th:text="${field == 'khb' ? 'KHB' : (field == 'generalCargo' ? 'General Cargo' : (field == 'blSoNo' ? 'BL/SO' : (field == 'eirOut' ? 'EIR Out' : (field == 'eirIn' ? 'EIR In' : (field == 'deliveryNote' ? 'Delivery Note' : (field == 'receipt' ? 'Receipt' : 'Other'))))))}"></span>
+                                                <strong
+                                                    th:text="${field == 'khb' ? (invoice.khb ?: 0) : (field == 'generalCargo' ? (invoice.generalCargo ?: 0) : (field == 'blSoNo' ? (invoice.blSoNo ?: 0) : (field == 'eirOut' ? (invoice.eirOut ?: 0) : (field == 'eirIn' ? (invoice.eirIn ?: 0) : (field == 'deliveryNote' ? (invoice.deliveryNote ?: 0) : (field == 'receipt' ? (invoice.receipt ?: 0) : (invoice.other ?: 0)))))))}"></strong>
+                                            </div>
+                                            <span
+                                                th:if="${invoiceVerify != null and invoiceVerify.isFieldVerified(field)}"
+                                                class="invoice-verify-badge invoice-verify-approved"><i
+                                                    class="fas fa-check-circle"></i> គ្រប់</span>
+                                            <span
+                                                th:if="${invoiceVerify != null and invoiceVerify.isFieldRejected(field)}"
+                                                class="invoice-verify-badge invoice-verify-rejected"><i
+                                                    class="fas fa-times-circle"></i> មិនគ្រប់</span>
+                                            <small
+                                                th:if="${invoiceVerify != null and invoiceVerify.isFieldRejected(field)}"
+                                                class="invoice-verify-reason">
+                                                <span class="font-bold">Reason:</span>
+                                                <span
+                                                    th:text="${invoiceVerify.getFieldReason(field) ?: 'មិនមានមូលហេតុ'}"></span>
+                                            </small>
+                                            <span
+                                                th:if="${invoiceVerify == null or invoiceVerify.getFieldVerified(field) == null}"
+                                                class="invoice-verify-badge invoice-verify-pending"><i
+                                                    class="fas fa-clock"></i> រង់ចាំ</span>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div><span class="text-gray-400">បង្កើតនៅ</span>
                                     <p th:text="${#temporals.format(data.createdAt, 'MMM dd, yyyy HH:mm a')}"></p>
