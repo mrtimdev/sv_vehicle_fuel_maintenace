@@ -1,6 +1,7 @@
 package sv.timdev.service;
 
 import java.time.LocalDate;
+import sv.timdev.dto.TemporaryTruckSyncMatch;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -10,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import sv.timdev.dto.Measurement;
-import sv.timdev.dto.Status;
 import sv.timdev.dto.TemporaryCompanyTruckRequestDTO;
 import sv.timdev.entity.Average;
 import sv.timdev.entity.DestinationSetting;
@@ -22,12 +22,12 @@ import sv.timdev.repository.DestinationSettingRepository;
 import sv.timdev.repository.MeasurementRepository;
 import sv.timdev.repository.TemporaryCompanyTruckRepository;
 import sv.timdev.repository.TruckRepository;
-import sv.timdev.util.CompanyTruckRecordMatch;
 
 @Service
 @Transactional(readOnly = true)
 public class TemporaryCompanyTruckService {
     private final TemporaryCompanyTruckRepository repository;
+    private final TemporaryCompanyTruckMatchingService matchingService;
     private final TruckRepository truckRepository;
     private final DestinationSettingRepository settingRepository;
     private final AverageRepository averageRepository;
@@ -35,12 +35,22 @@ public class TemporaryCompanyTruckService {
 
     public TemporaryCompanyTruckService(TemporaryCompanyTruckRepository repository, TruckRepository truckRepository,
             DestinationSettingRepository settingRepository, AverageRepository averageRepository,
-            MeasurementRepository measurementRepository) {
+            MeasurementRepository measurementRepository, TemporaryCompanyTruckMatchingService matchingService) {
         this.repository = repository;
+        this.matchingService = matchingService;
         this.truckRepository = truckRepository;
         this.settingRepository = settingRepository;
         this.averageRepository = averageRepository;
         this.measurementRepository = measurementRepository;
+    }
+
+    public TemporaryTruckSyncMatch.Preview previewPendingSync() {
+        return matchingService.previewPending();
+    }
+
+    @Transactional
+    public TemporaryTruckSyncMatch deductPendingMatch(Long temporaryId, Long companyId, User user) {
+        return matchingService.deductPendingMatch(temporaryId, companyId, user);
     }
 
     public Page<TemporaryCompanyTruck> search(LocalDate start, LocalDate end, String query, Pageable pageable) {
@@ -96,15 +106,9 @@ public class TemporaryCompanyTruckService {
         }
         apply(record, dto, truck, setting, user);
         record.setStatus(dto.getStatus());
-        if (record.getCompanyTruck() != null
-                && (!CompanyTruckRecordMatch.matches(record, record.getCompanyTruck())
-                    || record.getStatus() != Status.DEDUCTED)) {
-            record.setCompanyTruck(null);
-            if (record.getStatus() == Status.DEDUCTED) {
-                record.setStatus(Status.PENDING);
-            }
-        }
-        return repository.save(record);
+        TemporaryCompanyTruck saved = repository.save(record);
+        matchingService.synchronize(saved, user);
+        return saved;
     }
 
     @Transactional
@@ -130,6 +134,8 @@ public class TemporaryCompanyTruckService {
         // Imported figures may be historical, so retain their supplied distances and quantities.
         TemporaryCompanyTruck record = new TemporaryCompanyTruck();
         apply(record, dto, truck, setting, user);
+        repository.save(record);
+        matchingService.synchronize(record, user);
         return repository.saveAndFlush(record);
     }
 

@@ -171,7 +171,18 @@
                             <div th:if="${inv != null}" class="invoice-verify-section"
                                 th:attr="data-invoice-id=${inv.id}">
                                 <div class="grid grid-cols-2 gap-1">
-                                    <div th:each="field : ${ {'khb','generalCargo','blSoNo','eirOut','eirIn','deliveryNote','receipt','other'} }"
+                                    <div th:if="${inv.positiveFields.isEmpty()}"
+                                        class="invoice-field-card col-span-2 rounded-lg p-3 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700/50"
+                                        data-field="other" data-reason-only="true"
+                                        th:attr="data-verified=${invoiceOk ? 'false' : ''}, data-reason=${vfy != null ? vfy.otherReason : ''}">
+                                        <label class="block text-sm font-semibold text-gray-700 dark:text-gray-200">
+                                            <span>មូលហេតុគ្មានបុងដឹកទំនិញ (បុងផ្សេងៗ)</span>
+                                            <textarea name="otherReason" class="invoice-zero-reason mt-2 block w-full rounded-lg border border-gray-300 p-2 text-sm dark:bg-gray-800 dark:border-gray-600"
+                                                rows="3" required placeholder="សូមបញ្ចូលមូលហេតុមុនពេលបន្ត"
+                                                th:text="${vfy != null ? vfy.otherReason : ''}"></textarea>
+                                        </label>
+                                    </div>
+                                    <div th:each="field : ${inv.positiveFields}"
                                         class="invoice-field-card rounded-md px-2 py-1.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700/50"
                                         th:classappend="${(vfy != null and vfy.isFieldVerified(field)) ? 'verified' : ((vfy != null and vfy.isFieldRejected(field)) ? 'rejected' : '')}"
                                         th:attr="data-field=${field}, data-verified=${(vfy != null and vfy.isFieldVerified(field)) ? 'true' : ((vfy != null and vfy.isFieldRejected(field)) ? 'false' : '')}, data-reason=${(vfy != null and vfy.getFieldReason(field) != null) ? vfy.getFieldReason(field) : ''}">
@@ -200,16 +211,16 @@
                                 </div>
                                 <div class="mt-1.5 flex items-center justify-between">
                                     <span class="text-[10px] font-bold text-blue-700 dark:text-blue-300"
-                                        th:text="'Total: ' + (${inv.total ?: inv.calculateTotal()})"></span>
+                                        th:if="${!inv.positiveFields.isEmpty()}" th:text="'Total: ' + (${inv.total ?: inv.calculateTotal()})"></span>
                                     <div class="flex items-center gap-1.5">
                                         <div class="w-14 h-1.5 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden">
                                             <div class="invoice-progress-bar h-full rounded-full"
                                                 th:classappend="${vfy != null and vfy.allActioned} ? 'bg-green-500' : 'bg-amber-400'"
-                                                th:style="'width:' + ${(vfy != null ? vfy.actionedCount : 0) * 12.5} + '%'"></div>
+                                                th:style="'width:' + ${(vfy != null ? vfy.actionedCount : 0) * 100.0 / inv.requiredVerificationCount} + '%'"></div>
                                         </div>
                                         <span class="invoice-action-counter text-[9px] font-bold"
                                             th:classappend="${vfy != null and vfy.allActioned} ? 'text-green-600' : 'text-amber-600'"
-                                            th:text="${(vfy != null ? vfy.actionedCount : 0) + '/8'}">0/8</span>
+                                            th:text="${(vfy != null ? vfy.actionedCount : 0) + '/' + inv.requiredVerificationCount}">0/1</span>
                                     </div>
                                 </div>
                             </div>

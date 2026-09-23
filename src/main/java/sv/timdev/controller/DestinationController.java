@@ -382,9 +382,9 @@ public class DestinationController {
             return "redirect:/destinations/form";
         }
         int invoiceTotal = (destination.getTotal() != null ? destination.getTotal() : destination.calculateTotal());
-        if (invoiceTotal <= 0) {
+        if (invoiceTotal < 0) {
             redirectAttributes.addFlashAttribute("error",
-                    "Invoice total must be greater than 0. Please enter at least one invoice quantity.");
+                    "Invoice total cannot be negative.");
             redirectAttributes.addFlashAttribute("destination", destination);
             model.addAttribute("trucks", truckService.getAll());
             return "redirect:/destinations/form";
@@ -460,11 +460,6 @@ public class DestinationController {
         long total = 0;
         for (int value : invoiceValues) {
             total += value;
-        }
-        if (total <= 0) {
-            redirectAttributes.addFlashAttribute("error",
-                    "Invoice total must be greater than 0. Please enter at least one invoice quantity.");
-            return "redirect:/destinations";
         }
         if (total > Integer.MAX_VALUE) {
             redirectAttributes.addFlashAttribute("error", "Invoice total is too large.");

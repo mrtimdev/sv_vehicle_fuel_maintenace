@@ -48,6 +48,12 @@ public final class CompanyTruckExcelReader {
                     }
                     if (empty)
                         continue;
+                    // Current templates have their header on row 5; legacy files may
+                    // already contain data there, so only skip a recognized header.
+                    if (index == 4 && ("Date".equalsIgnoreCase(values[0])
+                            || "កាលបរិច្ឆេទ".equals(values[0]))) {
+                        continue;
+                    }
                     CompanyTruckRequestDTO dto = new CompanyTruckRequestDTO();
                     for (int column = 0; column < values.length; column++) {
                         setCellValueToDTO(dto, column, values[column]);

@@ -1,0 +1,133 @@
+package sv.timdev.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.web.server.ResponseStatusException;
+
+import sv.timdev.entity.DestinationInvoice;
+import sv.timdev.entity.DestinationInvoiceVerify;
+import sv.timdev.repository.DestinationInvoiceRepository;
+import sv.timdev.repository.DestinationInvoiceVerifyRepository;
+
+class DestinationInvoiceVerificationTest {
+    private final DestinationInvoiceRepository invoices = mock(DestinationInvoiceRepository.class);
+    private final DestinationInvoiceVerifyRepository verifications = mock(DestinationInvoiceVerifyRepository.class);
+    private final DestinationInvoiceService service = new DestinationInvoiceService(invoices, verifications);
+    private final DestinationInvoice invoice = new DestinationInvoice();
+
+    @BeforeEach
+    void setup() {
+        invoice.setId(1L);
+        when(invoices.findById(1L)).thenReturn(Optional.of(invoice));
+        when(verifications.save(any())).thenAnswer(call -> call.getArgument(0));
+    }
+
+    @Test
+    void savesOnlyOtherReasonWhenAllQuantitiesAreZeroOrEmpty() {
+        invoice.setKhb(0);
+        invoice.setTotal(0);
+        var result = service.verifyAllFields(1L, List.of(field("other", false, "  No slips issued  ")), null);
+
+        assertEquals("No slips issued", result.getOtherReason());
+        assertTrue(result.isAllActioned());
+        assertEquals(1, result.getActionedCount());
+        assertEquals(1, invoice.getRequiredVerificationCount());
+        assertFalse(result.isAllVerified());
+        assertNull(result.getKhbVerified());
+        verify(verifications).save(result);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = { "  " })
+    void rejectsEmptyOtherReasonInBulkAndSingleFieldSubmissions(String reason) {
+        assertThrows(ResponseStatusException.class,
+                () -> service.verifyAllFields(1L, List.of(field("other", false, reason)), null));
+        assertThrows(ResponseStatusException.class,
+                () -> service.toggleFieldVerification(1L, "other", false, reason, null));
+        verify(verifications, never()).save(any());
+    }
+
+    @Test
+    void cannotApproveZeroInvoicesWithoutTheOtherReason() {
+        assertThrows(ResponseStatusException.class,
+                () -> service.verifyAllFields(1L, List.of(field("other", true, null)), null));
+        verify(verifications, never()).save(any());
+    }
+
+    @Test
+    void requiresOnlyPositiveQuantitiesAndKeepsMissingInvoiceReason() {
+        invoice.setKhb(2);
+        invoice.setReceipt(1);
+        invoice.setOther(0);
+        var result = service.verifyAllFields(1L,
+                List.of(field("khb", true, null), field("receipt", false, "Missing receipt")), null);
+
+        assertEquals(List.of("khb", "receipt"), invoice.getPositiveFields());
+        assertTrue(result.isAllActioned());
+        assertEquals(2, result.getActionedCount());
+        assertEquals(1, result.getVerifiedCount());
+        assertFalse(result.isAllVerified());
+        assertEquals("Missing receipt", result.getReceiptReason());
+        assertNull(result.getOtherVerified());
+    }
+
+    @Test
+    void rejectsIncompleteOrDuplicateActionsAndMissingRejectionReasons() {
+        invoice.setKhb(2);
+        invoice.setReceipt(1);
+        for (var fields : List.of(
+                List.of(field("khb", true, null)),
+                List.of(field("khb", true, null), field("khb", true, null)),
+                List.of(field("khb", true, null), field("receipt", false, " ")),
+                List.of(field("khb", true, null), field("other", true, null)))) {
+            assertThrows(ResponseStatusException.class, () -> service.verifyAllFields(1L, fields, null));
+        }
+        verify(verifications, never()).save(any());
+    }
+
+    @Test
+    void recalculatesCompletionUsingCurrentQuantitiesAndIgnoresOldZeroFieldActions() {
+        var result = new DestinationInvoiceVerify();
+        result.setInvoice(invoice);
+        result.setKhbVerified(true);
+        invoice.setKhb(1);
+        assertTrue(result.isAllActioned());
+        assertTrue(result.isAllVerified());
+
+        invoice.setReceipt(1);
+        assertFalse(result.isAllActioned());
+        result.setReceiptVerified(false);
+        assertFalse(result.isAllActioned());
+        result.setReceiptReason("Missing");
+        assertTrue(result.isAllActioned());
+
+        invoice.setKhb(0);
+        invoice.setReceipt(0);
+        result.setOtherVerified(true);
+        assertFalse(result.isAllActioned());
+        assertEquals(0, result.getActionedCount());
+        result.setOtherReason("No invoices");
+        assertTrue(result.isAllActioned());
+    }
+
+    private Map<String, Object> field(String name, boolean verified, String reason) {
+        Map<String, Object> field = new HashMap<>();
+        field.put("field", name);
+        field.put("verified", verified);
+        field.put("reason", reason);
+        return field;
+    }
+}

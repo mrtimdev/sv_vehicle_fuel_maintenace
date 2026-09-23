@@ -1,5 +1,7 @@
 package sv.timdev.entity;
 
+import java.util.List;
+
 import jakarta.persistence.*;
 import org.hibernate.envers.Audited;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -52,6 +54,32 @@ public class DestinationInvoice extends AuditableUser {
 
     @OneToOne(mappedBy = "invoice", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     private DestinationInvoiceVerify verify;
+
+    @Transient
+    public List<String> getPositiveFields() {
+        return List.of("khb", "generalCargo", "blSoNo", "eirOut", "eirIn", "deliveryNote", "receipt", "other")
+                .stream().filter(field -> getFieldQuantity(field) > 0).toList();
+    }
+
+    @Transient
+    public int getRequiredVerificationCount() {
+        return Math.max(1, getPositiveFields().size());
+    }
+
+    public int getFieldQuantity(String field) {
+        Integer quantity = switch (field) {
+            case "khb" -> khb;
+            case "generalCargo" -> generalCargo;
+            case "blSoNo" -> blSoNo;
+            case "eirOut" -> eirOut;
+            case "eirIn" -> eirIn;
+            case "deliveryNote" -> deliveryNote;
+            case "receipt" -> receipt;
+            case "other" -> other;
+            default -> null;
+        };
+        return quantity == null ? 0 : quantity;
+    }
 
     public int calculateTotal() {
         int sum = 0;

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<th:block th:fragment="modal(base)">
+    <link rel="stylesheet" th:href="@{/css/temporary-truck-sync.css}">
+    <dialog id="temporary-sync-dialog" class="ts-dialog" aria-labelledby="ts-title" aria-describedby="ts-description"
+        th:attr="data-sync-base=${base}">
+        <header class="ts-header">
+            <span class="ts-heading-icon" aria-hidden="true"><i class="fas fa-sync-alt"></i></span>
+            <div class="ts-heading">
+                <p class="ts-eyebrow">RECORD MATCHING</p>
+                <h2 id="ts-title">Sync pending records</h2>
+                <p id="ts-description">Review matching records, then mark each pair as deducted.</p>
+            </div>
+            <button type="button" id="ts-close" class="ts-close" aria-label="Close sync window">&times;</button>
+        </header>
+        <div class="ts-summary" id="ts-summary" hidden>
+            <div><strong id="ts-pending-count">0</strong><span>Pending records</span></div>
+            <div><strong id="ts-match-count">0</strong><span>Ready to sync</span></div>
+            <div><strong id="ts-done-count">0</strong><span>Synced this session</span></div>
+        </div>
+        <div class="ts-body" id="ts-body" aria-busy="false">
+            <div id="ts-loading" class="ts-state" role="status" hidden>
+                <span class="ts-spinner" aria-hidden="true"></span>
+                <h3>Finding matching records…</h3><p>Checking all pending entries against company records.</p>
+            </div>
+            <div id="ts-empty" class="ts-state" hidden>
+                <span class="ts-empty-icon" aria-hidden="true"><i class="fas fa-check-circle"></i></span>
+                <h3>No matching pending records</h3><p>Unmatched entries stay pending. You can refresh after adding or updating company records.</p>
+            </div>
+            <div id="ts-error" class="ts-error" role="alert" hidden></div>
+            <p id="ts-limit" class="ts-notice" hidden>Showing the first 100 matches. Sync these, then refresh to find more.</p>
+            <div id="ts-results" class="ts-results"></div>
+        </div>
+        <footer class="ts-footer">
+            <p id="ts-live" role="status" aria-live="polite">All pending entries are checked, including other pages.</p>
+            <button type="button" id="ts-refresh" class="ts-secondary"><i class="fas fa-sync-alt" aria-hidden="true"></i> Refresh matches</button>
+        </footer>
+    </dialog>
+    <script th:src="@{/js/temporary-truck-sync.js}" defer></script>
+</th:block>
+</html>

@@ -22,7 +22,8 @@
                             th:class="${data.status.name == 'PENDING' ? 'fa fa-hourglass-half mr-1' : 'fa fa-check-circle mr-1'}"></i>
                         <span th:text="#{${#strings.capitalize(data.status.name.toLowerCase())}}"></span>
                     </div>
-                    <button type="button"
+                    <button type="button" aria-label="ព័ត៌មានលម្អិត" aria-expanded="false"
+                        th:attr="aria-controls='destination-details-' + ${data.id}"
                         class="toggle-details text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 ml-2">
                         <i class="fa fa-chevron-down"></i>
                     </button>
@@ -172,7 +173,7 @@
                             <span th:text="${invoiceOk} ? 'ផ្ទៀងផ្ទាត់រួចរាល់!' : 'ចំនួនបុងដឹកទំនិញ'"></span>
                         </span>
                         <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/90 text-gray-800"
-                            th:text="'Total: ' + (${inv.total ?: inv.calculateTotal()})"></span>
+                            th:if="${!inv.positiveFields.isEmpty()}" th:text="'Total: ' + (${inv.total ?: inv.calculateTotal()})"></span>
                     </div>
 
                     <!-- Progress Bar -->
@@ -181,18 +182,29 @@
                             <span class="text-[11px] font-medium text-gray-600 dark:text-gray-300">ការផ្ទៀងផ្ទាត់</span>
                             <span class="invoice-action-counter text-[11px] font-bold"
                                 th:classappend="${vfy != null and vfy.allActioned} ? 'text-green-600' : 'text-amber-600'"
-                                th:text="${(vfy != null ? vfy.actionedCount : 0) + '/8'}">0/8</span>
+                                th:text="${(vfy != null ? vfy.actionedCount : 0) + '/' + inv.requiredVerificationCount}">0/1</span>
                         </div>
                         <div class="w-full h-2 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden">
                             <div class="invoice-progress-bar h-full rounded-full"
                                 th:classappend="${vfy != null and vfy.allActioned} ? 'bg-green-500' : 'bg-amber-400'"
-                                th:style="'width:' + ${(vfy != null ? vfy.actionedCount : 0) * 12.5} + '%'"></div>
+                                th:style="'width:' + ${(vfy != null ? vfy.actionedCount : 0) * 100.0 / inv.requiredVerificationCount} + '%'"></div>
                         </div>
                     </div>
 
                     <!-- Field Grid (2-col mobile) -->
                     <div class="invoice-verify-section p-3 grid grid-cols-2 gap-2" th:attr="data-invoice-id=${inv.id}">
-                        <div th:each="field : ${ {'khb','generalCargo','blSoNo','eirOut','eirIn','deliveryNote','receipt','other'} }"
+                        <div th:if="${inv.positiveFields.isEmpty()}"
+                            class="invoice-field-card col-span-2 rounded-lg p-3 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700/50"
+                            data-field="other" data-reason-only="true"
+                            th:attr="data-verified=${invoiceOk ? 'false' : ''}, data-reason=${vfy != null ? vfy.otherReason : ''}">
+                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-200">
+                                <span>មូលហេតុគ្មានបុងដឹកទំនិញ (បុងផ្សេងៗ)</span>
+                                <textarea name="otherReason" class="invoice-zero-reason mt-2 block w-full rounded-lg border border-gray-300 p-2 text-sm dark:bg-gray-800 dark:border-gray-600"
+                                    rows="3" required placeholder="សូមបញ្ចូលមូលហេតុមុនពេលបន្ត"
+                                    th:text="${vfy != null ? vfy.otherReason : ''}"></textarea>
+                            </label>
+                        </div>
+                        <div th:each="field : ${inv.positiveFields}"
                             class="invoice-field-card rounded-lg p-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700/50"
                             th:classappend="${(vfy != null and vfy.isFieldVerified(field)) ? 'verified' : ((vfy != null and vfy.isFieldRejected(field)) ? 'rejected' : '')}"
                             th:attr="data-field=${field}, data-verified=${(vfy != null and vfy.isFieldVerified(field)) ? 'true' : ((vfy != null and vfy.isFieldRejected(field)) ? 'false' : '')}, data-reason=${(vfy != null and vfy.getFieldReason(field) != null) ? vfy.getFieldReason(field) : ''}">
@@ -232,7 +244,7 @@
                         <div class="invoice-status-pending flex items-center gap-2 text-amber-600 dark:text-amber-400"
                             th:classappend="${invoiceOk} ? 'hidden' : ''">
                             <i class="fas fa-exclamation-circle"></i>
-                            <span class="text-xs font-semibold">សូមផ្ទៀងផ្ទាត់វាលទាំងអស់មុនពេលបន្ត</span>
+                            <span class="text-xs font-semibold">សូមបំពេញព័ត៌មានបុងដឹកទំនិញមុនពេលបន្ត</span>
                         </div>
                     </div>
                 </div>
@@ -247,8 +259,8 @@
                     class="rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-600 p-6 text-center bg-gray-50/50 dark:bg-gray-800/50">
                     <i class="fas fa-lock text-3xl text-gray-300 dark:text-gray-600 mb-2"></i>
                     <p class="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-1">
-                        ផ្ទៀងផ្ទាត់បុងដឹកទំនិញទាំងអស់ជាមុន</p>
-                    <p class="text-xs text-gray-400 dark:text-gray-500">Complete all invoice fields to proceed</p>
+                        សូមបំពេញព័ត៌មានបុងដឹកទំនិញជាមុន</p>
+                    <p class="text-xs text-gray-400 dark:text-gray-500">Complete the required invoice information to proceed</p>
                 </div>
             </div>
 
@@ -258,73 +270,73 @@
             <div class="invoice-gated"
                 th:classappend="${data.destination?.invoice != null and !invoiceOk} ? 'hidden' : ''">
 
-                <!-- Step 2 Badge -->
-                <div th:if="${data.destination?.invoice != null}" class="flex items-center gap-2 mb-2">
-                    <span
-                        class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold bg-blue-500 text-white">2</span>
-                    <span class="text-xs font-semibold text-gray-600 dark:text-gray-300">ព័ត៌មានគោលដៅ</span>
-                    <button type="button"
-                        class="toggle-details text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 ml-2">
-                        <i class="fa fa-chevron-down"></i>
+                <section class="destination-step" th:attr="aria-labelledby='destination-heading-' + ${data.id}">
+                    <div class="destination-step-header">
+                        <div class="destination-step-title">
+                            <span th:if="${data.destination?.invoice != null}" class="destination-step-number">2</span>
+                            <h3 th:id="'destination-heading-' + ${data.id}">ព័ត៌មានគោលដៅ</h3>
+                        </div>
+                        <div class="destination-truck-badge">
+                            <span th:text="#{truck_no}">Truck No.</span>
+                            <strong><i class="fas fa-truck" aria-hidden="true"></i>
+                                <span th:text="${data.truck.licensePlate}"></span>
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="destination-route">
+                        <span class="destination-route-icon"><i class="fas fa-map-marker-alt" aria-hidden="true"></i></span>
+                        <div>
+                            <p class="destination-label" th:text="#{destination}">Destination</p>
+                            <p class="destination-route-name" th:text="${data.totalDestination}"></p>
+                        </div>
+                    </div>
+
+                    <button type="button" class="toggle-details destination-details-toggle" aria-expanded="false"
+                        th:attr="aria-controls='destination-details-' + ${data.id}">
+                        <span><i class="fas fa-list-ul" aria-hidden="true"></i> ព័ត៌មានលម្អិត</span>
+                        <i class="fa fa-chevron-down" aria-hidden="true"></i>
                     </button>
-                </div>
 
-                <!-- Destination -->
-                <div class="mb-4">
-                    <p class="text-gray-400 dark:text-gray-400 text-sm" th:text="#{destination}">Destination</p>
-                    <p class="font-semibold text-gray-800 dark:text-gray-100 text-sm"
-                        th:text="${data.totalDestination}"></p>
-                </div>
-
-                <!-- Toggleable Sections -->
-                <div class="toggle-section space-y-4 mb-4">
-                    <div class="grid grid-cols-3 gap-3 text-center text-sm">
-                        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-2">
-                            <p class="text-gray-400 dark:text-gray-400" th:text="#{distance}">Distance</p>
-                            <p class="font-bold text-gray-800 dark:text-gray-100" th:text="${data.getTotalKmFormat()}">
-                            </p>
+                    <div class="toggle-section destination-details" th:id="'destination-details-' + ${data.id}">
+                        <div class="destination-metrics">
+                            <div>
+                                <p class="destination-label" th:text="#{distance}">Distance</p>
+                                <p class="destination-metric-value" th:text="${data.getTotalKmFormat()}"></p>
+                            </div>
+                            <div>
+                                <p class="destination-label" th:text="#{average}">Average</p>
+                                <p class="destination-metric-value" th:text="${data.getAverageFormat()}"></p>
+                            </div>
+                            <div>
+                                <p class="destination-label" th:text="#{measurement}">Measurement</p>
+                                <p class="destination-metric-value"
+                                    th:text="#{${#strings.capitalize(data.measurement.name.toLowerCase())}}"></p>
+                            </div>
                         </div>
-                        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-2">
-                            <p class="text-gray-400 dark:text-gray-400" th:text="#{average}">Average</p>
-                            <p class="font-bold text-gray-800 dark:text-gray-100" th:text="${data.getAverageFormat()}">
-                            </p>
-                        </div>
-                        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-2">
-                            <p class="text-gray-400 dark:text-gray-400" th:text="#{measurement}">Measurement</p>
-                            <p class="font-semibold text-gray-800 dark:text-gray-100"
-                                th:text="#{${#strings.capitalize(data.measurement.name.toLowerCase())}}"></p>
+                        <div class="destination-fuel-details">
+                            <div>
+                                <p class="destination-label" th:text="#{fuel_quantity}">Fuel Quantity</p>
+                                <p class="destination-metric-value" th:text="${data.getLitreQuantityFormat()}"></p>
+                            </div>
+                            <div>
+                                <p class="destination-label" th:text="#{other_fuel}">Other Oils</p>
+                                <p class="destination-metric-value" th:text="${data.otherOils}"></p>
+                            </div>
                         </div>
                     </div>
-                    <div class="grid grid-cols-2 gap-4 text-sm">
-                        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-2 text-center">
-                            <p class="text-gray-400 dark:text-gray-400" th:text="#{fuel_quantity}">Fuel Quantity</p>
-                            <p class="font-bold text-blue-600 dark:text-blue-400"
-                                th:text="${data.getLitreQuantityFormat()}"></p>
-                        </div>
-                        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-2 text-center">
-                            <p class="text-gray-400 dark:text-gray-400" th:text="#{other_fuel}">Other Oils</p>
-                            <p class="font-bold text-blue-600 dark:text-blue-400" th:text="${data.otherOils}"></p>
-                        </div>
-                    </div>
-                </div>
 
-                <!-- Loan and remaining fuel -->
-                <div class="grid grid-cols-2 gap-3 mb-4 text-center">
-                    <div class="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                        <p class="text-gray-500 dark:text-gray-300 text-sm mb-1">ប្រេងខ្ចី (Loan)</p>
-                        <p class="text-lg font-bold text-gray-800 dark:text-gray-100"
-                            th:text="${fuelBalance.loanQuantityFormat}"></p>
+                    <div class="destination-fuel-summary">
+                        <div>
+                            <p class="destination-label">ប្រេងខ្ចី (Loan)</p>
+                            <p class="destination-loan-value" th:text="${fuelBalance.loanQuantityFormat}"></p>
+                        </div>
+                        <div class="destination-fuel-remaining">
+                            <p class="destination-label" th:text="#{total_fuel_fill_for_truck}">Total Fuel for Truck</p>
+                            <p th:text="${fuelBalance.remainingQuantityFormat}"></p>
+                        </div>
                     </div>
-                    <div class="p-3 bg-blue-50 dark:bg-blue-900 rounded-lg">
-                        <p class="text-gray-500 dark:text-gray-300 text-sm mb-1" th:text="#{total_fuel_fill_for_truck}">
-                            Total Fuel for Truck</p>
-                        <p class="text-lg font-bold text-blue-600 dark:text-blue-400"
-                            th:text="${fuelBalance.remainingQuantityFormat}"></p>
-                    </div>
-                </div>
-
-                <!-- <div th:replace="~{partials/delivery-order :: mobile-details(${data}, '/company-trucks/user-record')}">
-                </div> -->
+                </section>
 
                 <!-- Step 3 Badge -->
                 <div th:if="${data.destination?.invoice != null and data.status.name == 'PENDING'}"

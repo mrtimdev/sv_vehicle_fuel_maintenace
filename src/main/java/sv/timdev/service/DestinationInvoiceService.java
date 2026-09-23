@@ -7,6 +7,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.AllArgsConstructor;
@@ -74,7 +76,8 @@ public class DestinationInvoiceService {
             verify.setInvoice(invoice);
         }
 
-        verify.setFieldVerified(fieldName, verified, verified ? null : reason);
+        validateVerificationField(invoice, fieldName, verified, reason);
+        verify.setFieldVerified(fieldName, verified, verified ? null : reason.trim());
         verify.setVerifiedBy(user);
         verify.setVerifiedAt(LocalDateTime.now());
 
@@ -99,17 +102,43 @@ public class DestinationInvoiceService {
             verify.setInvoice(invoice);
         }
 
-        for (Map<String, Object> f : fields) {
-            String fieldName = (String) f.get("field");
-            boolean verified = Boolean.parseBoolean(f.get("verified").toString());
-            String reason = verified ? null : (String) f.get("reason");
-            verify.setFieldVerified(fieldName, verified, reason);
+        List<String> requiredFields = invoice.getPositiveFields().isEmpty()
+                ? List.of("other") : invoice.getPositiveFields();
+        if (fields == null || fields.size() != requiredFields.size()
+                || !fields.stream().map(f -> f.get("field")).collect(java.util.stream.Collectors.toSet())
+                        .equals(new java.util.HashSet<>(requiredFields))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Complete all required invoice fields.");
+        }
+        // Validate the entire submission before changing any saved verification.
+        for (Map<String, Object> field : fields) {
+            if (!(field.get("verified") instanceof Boolean)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose an invoice verification action.");
+            }
+            validateVerificationField(invoice, (String) field.get("field"),
+                    (Boolean) field.get("verified"), (String) field.get("reason"));
+        }
+        for (Map<String, Object> field : fields) {
+            boolean verified = (Boolean) field.get("verified");
+            verify.setFieldVerified((String) field.get("field"), verified,
+                    verified ? null : ((String) field.get("reason")).trim());
         }
 
         verify.setVerifiedBy(user);
         verify.setVerifiedAt(LocalDateTime.now());
 
         return verifyRepository.save(verify);
+    }
+
+    private void validateVerificationField(DestinationInvoice invoice, String field,
+            boolean verified, String reason) {
+        boolean noInvoices = invoice.getPositiveFields().isEmpty();
+        if (noInvoices ? !"other".equals(field) : !invoice.getPositiveFields().contains(field)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This invoice field does not require verification.");
+        }
+        if ((noInvoices && verified) || ((!verified || noInvoices) && (reason == null || reason.isBlank()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    noInvoices ? "Enter the reason in Other Invoice." : "A reason is required for missing invoices.");
+        }
     }
 
     public Map<Long, DestinationInvoiceVerify> getVerifyMapByInvoiceIds(List<Long> invoiceIds) {

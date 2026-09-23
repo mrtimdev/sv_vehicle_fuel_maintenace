@@ -8,6 +8,9 @@
             <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
                 <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200">Temporary Company Trucks</h1>
                 <div class="flex flex-wrap gap-2">
+                    <button type="button" class="ts-open" data-sync-open aria-haspopup="dialog" aria-controls="temporary-sync-dialog">
+                        <i class="fas fa-sync-alt" aria-hidden="true"></i> Sync pending
+                    </button>
                     <a th:href="@{/temporary/company-trucks/create}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md">
                         <i class="fa fa-plus mr-1"></i> <span th:text="#{add_new_entry}">Add New Entry</span>
                     </a>
@@ -64,7 +67,7 @@
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700 text-gray-800 dark:text-gray-200">
                         <tr th:if="${#lists.isEmpty(trucks)}"><td colspan="13" class="border border-gray-300 dark:border-gray-600 px-4 py-8 text-center">No temporary company truck entries found.</td></tr>
-                        <tr th:each="entry, loop : ${trucks}">
+                        <tr th:each="entry, loop : ${trucks}" th:attr="data-temporary-row=${entry.id}">
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="${startIndex + loop.index}"></td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3 whitespace-nowrap" th:text="${#temporals.format(entry.date, 'MMM dd, yyyy')}"></td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3 whitespace-nowrap" th:text="${entry.truck.licensePlate}"></td>
@@ -77,12 +80,12 @@
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3 whitespace-nowrap" th:text="${entry.totalOilsChange != null ? #numbers.formatDecimal(entry.totalOilsChange, 1, 'COMMA', 2, 'POINT') + ' L' : '—'}"></td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="${entry.note}"></td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3">
-                                <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap"
+                                <span data-sync-status class="inline-flex rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap"
                                     th:classappend="${entry.status.name() == 'PENDING' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' : (entry.status.name() == 'DEDUCTED' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200' : 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200')}"
                                     th:text="${entry.status}"></span>
                             </td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3">
-                                <div class="flex items-center gap-2 whitespace-nowrap" th:with="deducted=${entry.status.name() == 'DEDUCTED'}">
+                                <div data-sync-actions class="flex items-center gap-2 whitespace-nowrap" th:with="deducted=${entry.status.name() == 'DEDUCTED'}">
                                     <a th:unless="${deducted}" th:href="@{/temporary/company-trucks/edit/{id}(id=${entry.id})}"
                                         class="inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
                                         <i class="fas fa-edit mr-1" aria-hidden="true"></i><span th:text="#{edit}">Edit</span>
@@ -116,6 +119,7 @@
                 </div>
             </div>
         </div>
+        <th:block th:replace="~{partials/temporary-truck-sync :: modal('/temporary/company-trucks')}"></th:block>
     </th:block>
 </th:block>
 </html>

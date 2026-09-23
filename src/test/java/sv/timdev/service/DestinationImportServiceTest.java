@@ -4,11 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import org.apache.poi.ss.usermodel.Row;
@@ -17,9 +19,13 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockMultipartFile;
 
 import sv.timdev.dto.ExcelImportResult;
+import sv.timdev.dto.CustomUserDetails;
 import sv.timdev.entity.Destination;
 import sv.timdev.entity.DestinationSetting;
 import sv.timdev.entity.Truck;
@@ -169,6 +175,44 @@ class DestinationImportServiceTest {
 
         Destination d = result.getDestinations().get(0);
         assertEquals(120.0, d.getDistance());
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(ints = { 0 })
+    void importsAndSavesZeroInvoiceQuantities(Integer total) throws IOException {
+        Truck truck = new Truck();
+        truck.setId(1L);
+        truck.setLicensePlate("3H-0134");
+        DestinationSetting setting = new DestinationSetting();
+        setting.setId(10L);
+        setting.setCode("D-0002");
+        setting.setName("Warehouse");
+        setting.setDistance(65.0);
+        when(truckService.findByLicensePlate("3H-0134")).thenReturn(Optional.of(truck));
+        when(destinationSettingService.findByCode("D-0002")).thenReturn(setting);
+
+        byte[] excelBytes = createExcel(
+                new String[] { "Date", "License Plate", "Code", "Name",
+                        "KHB", "General Cargo", "BL/SO No", "EIR Out", "EIR In",
+                        "Delivery Note", "Receipt", "Other", "Total" },
+                new Object[] { "2026-09-23", "3H-0134", "D-0002", "Warehouse",
+                        0, 0, 0, 0, 0, 0, 0, 0, total });
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "destinations.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", excelBytes);
+
+        ExcelImportResult result = destinationService.readExcelFile(file);
+        assertTrue(result.getErrorMessages().isEmpty());
+        assertEquals(1, result.getDestinations().size());
+        Destination destination = result.getDestinations().get(0);
+        assertEquals(0, destination.getTotal());
+
+        List<String> errors = destinationService.validateAndSaveDestinations(
+                result, mock(CustomUserDetails.class));
+
+        assertTrue(errors.isEmpty(), "Errors: " + errors);
+        verify(destinationRepository).saveAll(List.of(destination));
     }
 
     private byte[] createExcel(String[] headers, Object[] rowValues) throws IOException {

@@ -17,11 +17,22 @@ import org.springframework.data.repository.query.Param;
 import sv.timdev.entity.TemporaryCompanySmallTruck;
 
 public interface TemporaryCompanySmallTruckRepository extends JpaRepository<TemporaryCompanySmallTruck, Long> {
+    @EntityGraph(attributePaths = "truck")
+    List<TemporaryCompanySmallTruck> findByStatusAndCompanySmallTruckIsNullOrderByIdAsc(sv.timdev.dto.Status status);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<TemporaryCompanySmallTruck> findByCompanySmallTruck_Id(Long companySmallTruckId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    List<TemporaryCompanySmallTruck> findByTruck_IdAndDateAndCompanySmallTruckIsNullOrderByIdAsc(Long truckId, LocalDate date);
+    @Query("""
+            SELECT t FROM TemporaryCompanySmallTruck t
+            WHERE t.date = :date
+              AND COALESCE(t.truck.licensePlate, '') = COALESCE(:licensePlate, '')
+              AND t.companySmallTruck IS NULL
+            ORDER BY t.id
+            """)
+    List<TemporaryCompanySmallTruck> findUnlinkedByLicensePlateAndDate(
+            @Param("licensePlate") String licensePlate, @Param("date") LocalDate date);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM TemporaryCompanySmallTruck t WHERE t.id = :id")

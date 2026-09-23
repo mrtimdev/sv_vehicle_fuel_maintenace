@@ -2,6 +2,7 @@ package sv.timdev.controller;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import sv.timdev.dto.TemporaryTruckSyncMatch;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -84,6 +85,19 @@ public class TemporaryCompanySmallTruckController {
         model.addAttribute("startDate", startDate);
         model.addAttribute("endDate", endDate);
         return "temporary/company-small-trucks/index";
+    }
+
+    @GetMapping("/sync/matches")
+    @ResponseBody
+    public TemporaryTruckSyncMatch.Preview previewSync() {
+        return service.previewPendingSync();
+    }
+
+    @PostMapping("/sync/{temporaryId}/deduct")
+    @ResponseBody
+    public TemporaryTruckSyncMatch deductSync(@PathVariable Long temporaryId,
+            @RequestParam Long companyId, @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return service.deductPendingMatch(temporaryId, companyId, userDetails.getUser());
     }
 
     @GetMapping("/create")

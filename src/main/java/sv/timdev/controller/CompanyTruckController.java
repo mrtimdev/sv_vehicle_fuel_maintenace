@@ -731,6 +731,15 @@ public class CompanyTruckController {
 
         switch (action.toUpperCase()) {
             case "DEDUCTED" -> {
+                DestinationInvoice invoice = truck.getDestination() != null
+                        ? truck.getDestination().getInvoice() : null;
+                if (isByAdmin == null && invoice != null
+                        && (invoice.getVerify() == null || !invoice.getVerify().isAllActioned())) {
+                    redirectAttributes.addFlashAttribute("error", invoice.getPositiveFields().isEmpty()
+                            ? "សូមបញ្ចូលមូលហេតុក្នុងបុងផ្សេងៗមុនពេលបន្ត"
+                            : "សូមផ្ទៀងផ្ទាត់បុងដឹកទំនិញមុនពេលបន្ត");
+                    return "redirect:" + backUrl;
+                }
                 truck.setStatus(Status.DEDUCTED);
 
                 if (isByAdmin == null) {

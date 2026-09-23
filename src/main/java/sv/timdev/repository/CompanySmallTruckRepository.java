@@ -23,6 +23,28 @@ import sv.timdev.enums.ReviseStatus;
 @Repository
 public interface CompanySmallTruckRepository extends JpaRepository<CompanySmallTruck, Long> {
 
+        @Query("""
+                SELECT c FROM CompanySmallTruck c JOIN FETCH c.truck
+                WHERE c.date = :date
+                  AND COALESCE(c.truck.licensePlate, '') = COALESCE(:licensePlate, '')
+                  AND NOT EXISTS (SELECT t.id FROM TemporaryCompanySmallTruck t WHERE t.companySmallTruck = c)
+                ORDER BY c.id
+                """)
+        List<CompanySmallTruck> findSyncPreviewCandidates(
+                @Param("licensePlate") String licensePlate, @Param("date") LocalDate date);
+
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("""
+                SELECT c FROM CompanySmallTruck c
+                WHERE c.date = :date
+                  AND COALESCE(c.truck.licensePlate, '') = COALESCE(:licensePlate, '')
+                  AND NOT EXISTS (SELECT t.id FROM TemporaryCompanySmallTruck t WHERE t.companySmallTruck = c)
+                ORDER BY c.id
+                """)
+        List<CompanySmallTruck> findUnlinkedByLicensePlateAndDate(
+                @Param("licensePlate") String licensePlate, @Param("date") LocalDate date);
+
+
         @Lock(LockModeType.PESSIMISTIC_WRITE)
         @Query("SELECT c FROM CompanySmallTruck c WHERE c.id = :id")
         Optional<CompanySmallTruck> findForDeliveryOrderUpdate(@Param("id") Long id);

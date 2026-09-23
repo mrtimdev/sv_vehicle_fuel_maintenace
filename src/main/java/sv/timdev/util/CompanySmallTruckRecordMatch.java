@@ -6,8 +6,7 @@ import sv.timdev.entity.CompanySmallTruck;
 import sv.timdev.entity.TemporaryCompanySmallTruck;
 
 /**
- * Match the same truck and the seven requested fields, including the status
- * before deduction.
+ * Match the seven business fields, independent of status, notes and audit fields.
  */
 public final class CompanySmallTruckRecordMatch {
     private CompanySmallTruckRecordMatch() {
@@ -24,14 +23,17 @@ public final class CompanySmallTruckRecordMatch {
                 && number(temporary.getTotalKm(), company.getTotalKm())
                 && text(temporary.getMeasurement()).equals(
                         text(company.getMeasurement()))
-                && Math.round(temporary.getLitreQuantity()) == Math.round(company.getLitreQuantity())
-                && Math.round(temporary.getTotalOilsChange()) == Math.round(company.getTotalOilsChange())
-                && temporary.getStatus() != null
-                && temporary.getStatus() == company.getStatus();
+                && roundedNumber(temporary.getLitreQuantity(), company.getLitreQuantity())
+                && roundedNumber(temporary.getTotalOilsChange(), company.getTotalOilsChange());
     }
 
     private static String text(String value) {
         return value == null ? "" : value.trim().replaceAll("\\s+", " ");
+    }
+
+    private static boolean roundedNumber(Double left, Double right) {
+        if (left == null || right == null) return left == null && right == null;
+        return Math.round(left) == Math.round(right);
     }
 
     private static boolean number(Double left, Double right) {

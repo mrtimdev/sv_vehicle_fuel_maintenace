@@ -39,6 +39,24 @@ class DestinationInvoiceUpdateTest {
     }
 
     @Test
+    void allowsClearingAllInvoiceQuantitiesToZero() {
+        Destination destination = destination(Status.PENDING);
+        destination.setKhb(5);
+        destination.setTotal(5);
+        when(destinationService.findById(42L)).thenReturn(destination);
+        RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
+
+        String view = controller.updateInvoice(
+                42L, 0, 0, 0, 0, 0, 0, 0, 0, redirectAttributes);
+
+        assertEquals("redirect:/destinations", view);
+        assertEquals("Invoice updated successfully for 3H-1234.",
+                redirectAttributes.getFlashAttributes().get("success"));
+        verify(invoiceService).createOrUpdateInvoice(
+                destination, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    }
+
+    @Test
     void rejectsInvoiceUpdateWhenDestinationIsNotPending() {
         Destination destination = destination(Status.COMPLETED);
         when(destinationService.findById(42L)).thenReturn(destination);

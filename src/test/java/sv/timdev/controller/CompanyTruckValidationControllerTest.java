@@ -11,6 +11,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -20,7 +22,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
 import sv.timdev.dto.CompanyTruckRequestDTO;
 import sv.timdev.dto.CustomUserDetails;
+import sv.timdev.dto.Status;
 import sv.timdev.entity.CompanyTruck;
+import sv.timdev.entity.Destination;
+import sv.timdev.entity.DestinationInvoiceVerify;
 import sv.timdev.entity.Truck;
 import sv.timdev.entity.User;
 import sv.timdev.service.*;
@@ -30,6 +35,7 @@ class CompanyTruckValidationControllerTest {
     @Mock CompanyTruckService service;
     @Mock TruckService truckService;
     @Mock NotificationService notifications;
+    @Mock FuelLoanService fuelLoanService;
     @Mock CustomUserDetails principal;
     @InjectMocks CompanyTruckController controller;
     private User user;
@@ -70,6 +76,39 @@ class CompanyTruckValidationControllerTest {
         assertEquals("Import failed. No rows were imported: Row 8: Duplicate data", redirect.getFlashAttributes().get("error"));
         assertFalse(redirect.getFlashAttributes().containsKey("success"));
         verify(service, never()).saveTruckFromExcel(any(), any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false, false", "false, true", "true, false", "true, true"})
+    void userCanDeductOnlyAfterRequiredInvoiceInformationIsSaved(boolean positiveQuantity, boolean complete) {
+        var destination = new Destination();
+        destination.setKhb(positiveQuantity ? 2 : 0);
+        var verification = new DestinationInvoiceVerify();
+        verification.setInvoice(destination.getInvoice());
+        if (complete) {
+            if (positiveQuantity) {
+                verification.setKhbVerified(true);
+            } else {
+                verification.setOtherVerified(false);
+                verification.setOtherReason("No slips issued");
+            }
+        }
+        destination.getInvoice().setVerify(verification);
+        var truck = new Truck(); truck.setLicensePlate("TEST-1");
+        var record = new CompanyTruck(); record.setId(1L); record.setTruck(truck);
+        record.setDate(LocalDate.of(2026, 9, 23)); record.setStatus(Status.PENDING);
+        record.setDestination(destination);
+        when(service.findById(1L)).thenReturn(Optional.of(record));
+        var redirect = new RedirectAttributesModelMap();
+
+        String view = controller.changeOilStatus(1L, "DEDUCTED", "/company-trucks/user-record",
+                null, null, null, null, redirect, principal);
+
+        assertEquals("redirect:/company-trucks/user-record", view);
+        assertEquals(complete ? Status.DEDUCTED : Status.PENDING, record.getStatus());
+        assertEquals(!complete, redirect.getFlashAttributes().containsKey("error"));
+        if (complete) verify(service).saveTruck(record);
+        else verify(service, never()).saveTruck(any());
     }
 
     private CompanyTruckRequestDTO request() {

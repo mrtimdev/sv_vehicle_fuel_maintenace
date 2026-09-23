@@ -538,8 +538,8 @@ public class DestinationService {
             int rowNumber = i + 2;
 
             int invoiceTotal = destination.calculateTotal();
-            if (invoiceTotal <= 0) {
-                dbErrors.add("Row " + rowNumber + ": Invoice total must be greater than 0 for truck " +
+            if (invoiceTotal < 0) {
+                dbErrors.add("Row " + rowNumber + ": Invoice total cannot be negative for truck " +
                         destination.getTruck().getLicensePlate() +
                         " and setting " + destination.getSetting().getCode());
                 continue;

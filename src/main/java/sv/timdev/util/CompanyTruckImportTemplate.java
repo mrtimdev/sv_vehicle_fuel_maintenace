@@ -56,7 +56,7 @@ public final class CompanyTruckImportTemplate {
     public static void writeTemporarySmallTrucks(OutputStream output) throws IOException {
         write(output, "Temporary Company Small Trucks", new String[] {
                 "Enter records from row 4; keep rows 1-3 and all columns in place. Dates: yyyy-MM-dd. "
-                        + "Use existing license plates. Destinations and measurements accept text. Status starts as PENDING."
+                        + "Use existing license plates. Destinations and measurements accept text. Matches are linked and deducted automatically; unmatched records start as PENDING."
         }, new String[] {
                 "Date", "License Plate", "Truck Size", "Total Destination", "Total KM", "Measurement",
                 "Fuel Quantity", "Total Fuel (L)"

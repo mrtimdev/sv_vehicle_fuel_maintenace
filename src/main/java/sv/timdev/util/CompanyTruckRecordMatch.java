@@ -25,17 +25,17 @@ public final class CompanyTruckRecordMatch {
                 && number(temporary.getAverage(), company.getAverage())
                 && temporary.getMeasurement() == company.getMeasurement()
                 && roundedNumber(temporary.getLitreQuantity(), company.getLitreQuantity())
-                && text(temporary.getOtherOils()).equals(
-                        text(company.getOtherOils()))
+                && Objects.equals(temporary.getOtherOils(), company.getOtherOils())
                 && roundedNumber(temporary.getTotalOilsChange(), company.getTotalOilsChange());
     }
 
     private static String text(String value) {
-        return value == null ? "" : value.trim().replaceAll("\\s+", " ");
+        return value == null ? "" : value;
     }
 
     private static boolean roundedNumber(Double left, Double right) {
-        if (left == null || right == null) return left == null && right == null;
+        if (left == null || right == null)
+            return left == null && right == null;
         return Math.round(left) == Math.round(right);
     }
 

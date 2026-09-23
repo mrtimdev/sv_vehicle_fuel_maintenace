@@ -94,51 +94,35 @@ public class DestinationInvoiceVerify {
 
     @Transient
     public boolean isAllActioned() {
-        return khbVerified != null && generalCargoVerified != null
-                && blSoNoVerified != null && eirOutVerified != null
-                && eirInVerified != null && deliveryNoteVerified != null
-                && receiptVerified != null && otherVerified != null;
+        return invoice != null && getActionedCount() == invoice.getRequiredVerificationCount();
     }
 
     @Transient
     public int getActionedCount() {
-        int count = 0;
-        if (khbVerified != null) count++;
-        if (generalCargoVerified != null) count++;
-        if (blSoNoVerified != null) count++;
-        if (eirOutVerified != null) count++;
-        if (eirInVerified != null) count++;
-        if (deliveryNoteVerified != null) count++;
-        if (receiptVerified != null) count++;
-        if (otherVerified != null) count++;
-        return count;
+        if (invoice == null) return 0;
+        if (invoice.getPositiveFields().isEmpty()) {
+            return hasReason(otherReason) ? 1 : 0;
+        }
+        return (int) invoice.getPositiveFields().stream()
+                .filter(field -> Boolean.TRUE.equals(getFieldVerified(field))
+                        || (Boolean.FALSE.equals(getFieldVerified(field)) && hasReason(getFieldReason(field))))
+                .count();
+    }
+
+    private boolean hasReason(String reason) {
+        return reason != null && !reason.isBlank();
     }
 
     @Transient
     public boolean isAllVerified() {
-        return isAllActioned()
-                && Boolean.TRUE.equals(khbVerified)
-                && Boolean.TRUE.equals(generalCargoVerified)
-                && Boolean.TRUE.equals(blSoNoVerified)
-                && Boolean.TRUE.equals(eirOutVerified)
-                && Boolean.TRUE.equals(eirInVerified)
-                && Boolean.TRUE.equals(deliveryNoteVerified)
-                && Boolean.TRUE.equals(receiptVerified)
-                && Boolean.TRUE.equals(otherVerified);
+        return invoice != null && !invoice.getPositiveFields().isEmpty()
+                && getVerifiedCount() == invoice.getPositiveFields().size();
     }
 
     @Transient
     public int getVerifiedCount() {
-        int count = 0;
-        if (Boolean.TRUE.equals(khbVerified)) count++;
-        if (Boolean.TRUE.equals(generalCargoVerified)) count++;
-        if (Boolean.TRUE.equals(blSoNoVerified)) count++;
-        if (Boolean.TRUE.equals(eirOutVerified)) count++;
-        if (Boolean.TRUE.equals(eirInVerified)) count++;
-        if (Boolean.TRUE.equals(deliveryNoteVerified)) count++;
-        if (Boolean.TRUE.equals(receiptVerified)) count++;
-        if (Boolean.TRUE.equals(otherVerified)) count++;
-        return count;
+        if (invoice == null) return 0;
+        return (int) invoice.getPositiveFields().stream().filter(this::isFieldVerified).count();
     }
 
     public Boolean getFieldVerified(String fieldName) {

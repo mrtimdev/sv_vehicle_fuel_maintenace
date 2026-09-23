@@ -70,6 +70,7 @@ class TemporaryCompanyTruckPersistenceTest {
     @Autowired DestinationRepository destinations;
     @Autowired CompanyTruckRepository companyTrucks;
     @Autowired EntityManager entityManager;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactionManager;
     @MockBean AuditLogService audit;
     @MockBean FuelLoanService fuelLoans;
     @MockBean DeliveryOrderAttachmentStorage deliveryOrderStorage;
@@ -362,12 +363,12 @@ class TemporaryCompanyTruckPersistenceTest {
     }
 
     @Test
-    void nullableFieldsAndBlankOtherOilsMatchWithoutReplacingMissingValuesWithZero() {
+    void nullableFieldsMatchWithoutReplacingMissingValuesWithZero() {
         destination();
         var temporary = dto(); temporary.setTotalKm(null); temporary.setAverage(null); temporary.setTotalOilsChange(null);
         Long temporaryId = service.saveImport(temporary, user).getId();
         var request = companyDto(); request.setTotalKm(null); request.setAverage(null);
-        request.setTotalOilsChange(null); request.setOtherOils("  ");
+        request.setTotalOilsChange(null); request.setOtherOils(null);
         Long companyId = originalService.createTruck(request).getId();
         entityManager.flush(); entityManager.clear();
         assertEquals(temporaryId, companyTrucks.findById(companyId).orElseThrow().getTemporaryCompanyTruck().getId());
@@ -434,6 +435,84 @@ class TemporaryCompanyTruckPersistenceTest {
         assertEquals(Status.PENDING, temporary.getStatus());
         assertNull(temporary.getCompanyTruck());
         assertEquals(0, companyTrucks.count());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"form", "import"})
+    void temporaryCreateAndImportFindExistingCompanyRecord(String flow) {
+        destination();
+        var request = companyDto();
+        if (flow.equals("form")) {
+            request.setTotalKm(125.5); request.setLitreQuantity(50.2); request.setTotalOilsChange(50.2);
+        }
+        Long companyId = originalService.createTruck(request).getId();
+        entityManager.flush(); entityManager.clear();
+        var temporary = flow.equals("form") ? service.saveForm(dto(), user) : service.saveImport(dto(), user);
+        Long temporaryId = temporary.getId();
+        entityManager.flush(); entityManager.clear();
+        assertPair(companyId, temporaryId);
+        assertEquals(user.getId(), companyTrucks.findById(companyId).orElseThrow().getDeductedBy().getId());
+        assertNotNull(companyTrucks.findById(companyId).orElseThrow().getDeductedAt());
+
+        // Another matching temporary must not steal the existing one-to-one link.
+        var duplicate = flow.equals("form") ? service.saveForm(dto(), user) : service.saveImport(dto(), user);
+        assertNull(duplicate.getCompanyTruck());
+        assertEquals(Status.PENDING, duplicate.getStatus());
+        entityManager.flush(); entityManager.clear();
+        assertPair(companyId, temporaryId);
+    }
+
+    @Test
+    void temporaryEditFindsAndThenReplacesItsCompanyMatch() {
+        destination();
+        var request = companyDto();
+        request.setTotalKm(125.5); request.setLitreQuantity(50.2); request.setTotalOilsChange(50.2);
+        Long firstCompanyId = originalService.createTruck(request).getId();
+        var tomorrowDestination = destination();
+        tomorrowDestination.setDate(request.getDate().plusDays(1)); destinations.saveAndFlush(tomorrowDestination);
+        request.setDate(request.getDate().plusDays(1));
+        request.setDestinationId(tomorrowDestination.getId());
+        Long nextCompanyId = originalService.createTruck(request).getId();
+        var temporary = dto(); temporary.setOtherOils("10");
+        Long temporaryId = service.saveForm(temporary, user).getId();
+        assertNull(repository.findById(temporaryId).orElseThrow().getCompanyTruck());
+
+        var edit = service.getForm(temporaryId); edit.setOtherOils(null);
+        service.saveForm(edit, user);
+        entityManager.flush(); entityManager.clear();
+        assertPair(firstCompanyId, temporaryId);
+        edit = service.getForm(temporaryId); edit.setDate(request.getDate());
+        service.saveForm(edit, user);
+        entityManager.flush(); entityManager.clear();
+        assertPair(nextCompanyId, temporaryId);
+        assertNull(companyTrucks.findById(firstCompanyId).orElseThrow().getTemporaryCompanyTruck());
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+    @org.springframework.test.annotation.DirtiesContext(methodMode = org.springframework.test.annotation.DirtiesContext.MethodMode.AFTER_METHOD)
+    void reverseMatchingRollsBackBothRecordsOnFailure() {
+        destination();
+        Long companyId = originalService.createTruck(companyDto()).getId();
+        var transaction = new org.springframework.transaction.support.TransactionTemplate(
+                transactionManager);
+        assertThrows(IllegalStateException.class, () -> transaction.executeWithoutResult(status -> {
+            service.saveImport(dto(), user);
+            entityManager.flush();
+            throw new IllegalStateException("Abort temporary import");
+        }));
+        assertEquals(0, repository.count());
+        assertEquals(Status.PENDING, companyTrucks.findById(companyId).orElseThrow().getStatus());
+        assertNull(companyTrucks.findById(companyId).orElseThrow().getTemporaryCompanyTruck());
+    }
+
+    private void assertPair(Long companyId, Long temporaryId) {
+        var company = companyTrucks.findById(companyId).orElseThrow();
+        var temporary = repository.findById(temporaryId).orElseThrow();
+        assertEquals(Status.DEDUCTED, company.getStatus());
+        assertEquals(Status.DEDUCTED, temporary.getStatus());
+        assertEquals(companyId, temporary.getCompanyTruck().getId());
+        assertEquals(temporaryId, company.getTemporaryCompanyTruck().getId());
     }
 
     private Destination destination() {

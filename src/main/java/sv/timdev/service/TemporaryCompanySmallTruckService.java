@@ -1,6 +1,7 @@
 package sv.timdev.service;
 
 import java.time.LocalDate;
+import sv.timdev.dto.TemporaryTruckSyncMatch;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -15,19 +16,28 @@ import sv.timdev.entity.Truck;
 import sv.timdev.entity.User;
 import sv.timdev.repository.TemporaryCompanySmallTruckRepository;
 import sv.timdev.repository.TruckRepository;
-import sv.timdev.dto.Status;
-import sv.timdev.util.CompanySmallTruckRecordMatch;
 
 @Service
 @Transactional(readOnly = true)
 public class TemporaryCompanySmallTruckService {
     private final TemporaryCompanySmallTruckRepository repository;
+    private final TemporaryCompanySmallTruckMatchingService matchingService;
     private final TruckRepository truckRepository;
 
     public TemporaryCompanySmallTruckService(TemporaryCompanySmallTruckRepository repository,
-            TruckRepository truckRepository) {
+            TruckRepository truckRepository, TemporaryCompanySmallTruckMatchingService matchingService) {
         this.repository = repository;
+        this.matchingService = matchingService;
         this.truckRepository = truckRepository;
+    }
+
+    public TemporaryTruckSyncMatch.Preview previewPendingSync() {
+        return matchingService.previewPending();
+    }
+
+    @Transactional
+    public TemporaryTruckSyncMatch deductPendingMatch(Long temporaryId, Long companyId, User user) {
+        return matchingService.deductPendingMatch(temporaryId, companyId, user);
     }
 
     public Page<TemporaryCompanySmallTruck> search(LocalDate start, LocalDate end, String query, Pageable pageable) {
@@ -63,12 +73,9 @@ public class TemporaryCompanySmallTruckService {
         if (dto.getStatus() == null) throw new IllegalArgumentException("Status is required");
         apply(record, dto, truck, user);
         record.setStatus(dto.getStatus());
-        if (record.getCompanySmallTruck() != null
-                && !CompanySmallTruckRecordMatch.matches(record, record.getCompanySmallTruck())) {
-            record.setCompanySmallTruck(null);
-            if (record.getStatus() == Status.DEDUCTED) record.setStatus(Status.PENDING);
-        }
-        return repository.save(record);
+        TemporaryCompanySmallTruck saved = repository.save(record);
+        matchingService.synchronize(saved, user);
+        return saved;
     }
 
     @Transactional
@@ -80,6 +87,8 @@ public class TemporaryCompanySmallTruckService {
                 .orElseThrow(() -> new IllegalArgumentException("Truck not found: " + dto.getLicensePlate()));
         var record = new TemporaryCompanySmallTruck();
         apply(record, dto, truck, user);
+        repository.save(record);
+        matchingService.synchronize(record, user);
         return repository.saveAndFlush(record);
     }
 

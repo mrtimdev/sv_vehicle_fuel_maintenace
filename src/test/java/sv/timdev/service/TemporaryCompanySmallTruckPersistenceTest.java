@@ -62,6 +62,7 @@ class TemporaryCompanySmallTruckPersistenceTest {
     @Autowired EntityManager entityManager;
     @Autowired org.springframework.transaction.PlatformTransactionManager transactionManager;
     @MockBean AuditLogService audit;
+    @MockBean DeliveryOrderAttachmentStorage deliveryOrderStorage;
 
     private Truck truck;
     private User user;
@@ -162,10 +163,9 @@ class TemporaryCompanySmallTruckPersistenceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"date", "plate", "destination", "km", "measurement", "fuel", "totalFuel", "status"})
+    @ValueSource(strings = {"date", "plate", "destination", "km", "measurement", "fuel", "totalFuel"})
     void differingMatchFieldOrTruckLeavesBothUnlinked(String field) {
         var temp = dto();
-        if (field.equals("status")) temp.setStatus(Status.COMPLETED);
         Long tempId = service.saveForm(temp, user).getId();
         var request = companyDto();
         switch (field) {
@@ -177,8 +177,8 @@ class TemporaryCompanySmallTruckPersistenceTest {
             case "destination" -> request.setTotalDestination("Other route");
             case "km" -> request.setTotalKm(101.0);
             case "measurement" -> request.setMeasurement("Different measurement");
-            case "fuel" -> request.setLitreQuantity(40.26);
-            case "totalFuel" -> request.setTotalOilsChange(45.76);
+            case "fuel" -> request.setLitreQuantity(41.25);
+            case "totalFuel" -> request.setTotalOilsChange(46.75);
         }
         Long mainId = originalService.createTruck(request).getId();
         entityManager.flush(); entityManager.clear();
@@ -277,6 +277,52 @@ class TemporaryCompanySmallTruckPersistenceTest {
         assertEquals(Status.PENDING, saved.getStatus());
         assertNull(saved.getCompanySmallTruck());
         assertEquals(0, originals.count());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"form", "import"})
+    void temporaryCreateAndImportFindExistingCompanyRecord(String flow) {
+        Long mainId = originalService.createTruck(companyDto()).getId();
+        entityManager.flush(); entityManager.clear();
+        var temporary = flow.equals("form") ? service.saveForm(dto(), user) : service.saveImport(dto(), user);
+        Long tempId = temporary.getId();
+        entityManager.flush(); entityManager.clear();
+        assertPair(mainId, tempId);
+        assertEquals(user.getId(), originals.findById(mainId).orElseThrow().getDeductedBy().getId());
+        var duplicate = flow.equals("form") ? service.saveForm(dto(), user) : service.saveImport(dto(), user);
+        assertNull(duplicate.getCompanySmallTruck());
+        assertEquals(Status.PENDING, duplicate.getStatus());
+        entityManager.flush(); entityManager.clear();
+        assertPair(mainId, tempId);
+    }
+
+    @Test
+    void temporaryEditFindsAndThenReplacesItsCompanyMatch() {
+        Long firstMainId = originalService.createTruck(companyDto()).getId();
+        var next = companyDto(); next.setDate(next.getDate().plusDays(1));
+        Long nextMainId = originalService.createTruck(next).getId();
+        var temporary = dto(); temporary.setLitreQuantity(99.0);
+        Long tempId = service.saveForm(temporary, user).getId();
+        assertNull(repository.findById(tempId).orElseThrow().getCompanySmallTruck());
+        var edit = service.getForm(tempId); edit.setLitreQuantity(40.25);
+        service.saveForm(edit, user);
+        entityManager.flush(); entityManager.clear();
+        assertPair(firstMainId, tempId);
+        edit = service.getForm(tempId); edit.setDate(next.getDate());
+        service.saveForm(edit, user);
+        entityManager.flush(); entityManager.clear();
+        assertPair(nextMainId, tempId);
+        assertNull(originals.findById(firstMainId).orElseThrow().getTemporaryCompanySmallTruck());
+    }
+
+    @Test
+    void statusIsNotAMatchFieldAndFuelQuantitiesAreRounded() {
+        var temporary = dto(); temporary.setStatus(Status.COMPLETED);
+        Long tempId = service.saveForm(temporary, user).getId();
+        var request = companyDto(); request.setLitreQuantity(40.26); request.setTotalOilsChange(45.76);
+        Long mainId = originalService.createTruck(request).getId();
+        entityManager.flush(); entityManager.clear();
+        assertPair(mainId, tempId);
     }
 
     private void assertPair(Long mainId, Long tempId) {
