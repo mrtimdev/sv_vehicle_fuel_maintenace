@@ -347,7 +347,8 @@ public class CompanyTruckService {
         String attachmentKey = record.getDeliveryOrder() != null ? record.getDeliveryOrder().getAttachmentKey() : null;
         temporaryMatchingService.release(id);
         repository.deleteById(id);
-        if (destination != null) releaseUnusedDestination(destination);
+        if (destination != null)
+            releaseUnusedDestination(destination);
         if (attachmentKey != null) {
             String key = attachmentKey;
             org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
@@ -371,11 +372,15 @@ public class CompanyTruckService {
                 String error = row.error();
                 if (error == null) {
                     var dto = row.dto();
-                    if (dto.getDate() == null) error = "Date is required";
-                    else if (dto.getLicensePlate() == null || dto.getLicensePlate().isBlank()) error = "License plate is required";
-                    else if (dto.getLitreQuantity() == null) error = "Litre quantity is required";
+                    if (dto.getDate() == null)
+                        error = "Date is required";
+                    else if (dto.getLicensePlate() == null || dto.getLicensePlate().isBlank())
+                        error = "License plate is required";
+                    else if (dto.getLitreQuantity() == null)
+                        error = "Litre quantity is required";
                 }
-                if (error != null) throw new IllegalArgumentException("Row " + row.number() + ": " + error);
+                if (error != null)
+                    throw new IllegalArgumentException("Row " + row.number() + ": " + error);
             }
             return rows;
         } catch (java.io.IOException ex) {
@@ -383,11 +388,15 @@ public class CompanyTruckService {
         }
     }
 
-    /** Validate the entire upload before saving; any failure rolls back the whole import. */
+    /**
+     * Validate the entire upload before saving; any failure rolls back the whole
+     * import.
+     */
     @Transactional
     public int importExcel(MultipartFile file, User user) {
         var rows = readImportRows(file);
-        if (rows.isEmpty()) throw new IllegalArgumentException("No records found. Enter data from row 6.");
+        if (rows.isEmpty())
+            throw new IllegalArgumentException("No records found. Enter data from row 6.");
         for (var row : rows) {
             try {
                 resolveImportTruck(row.dto());
@@ -404,7 +413,8 @@ public class CompanyTruckService {
                 Destination destination = validateDestination(row.dto(), null);
                 Integer earlierRow = seen.putIfAbsent(destination.getId(), row.number());
                 if (earlierRow != null) {
-                    throw new IllegalArgumentException("Duplicate data: same date, truck and destination as row " + earlierRow);
+                    throw new IllegalArgumentException(
+                            "Duplicate data: same date, truck and destination as row " + earlierRow);
                 }
                 destinations.add(destination);
             } catch (IllegalArgumentException ex) {
@@ -448,8 +458,10 @@ public class CompanyTruckService {
     }
 
     private void requireTruckAndDate(CompanyTruckRequestDTO dto) {
-        if (dto.getTruckId() == null) throw new IllegalArgumentException("Truck is required");
-        if (dto.getDate() == null) throw new IllegalArgumentException("Date is required");
+        if (dto.getTruckId() == null)
+            throw new IllegalArgumentException("Truck is required");
+        if (dto.getDate() == null)
+            throw new IllegalArgumentException("Date is required");
     }
 
     private Destination validateDestination(CompanyTruckRequestDTO dto, CompanyTruck existing) {
@@ -459,26 +471,33 @@ public class CompanyTruckService {
         }
         String value = dto.getTotalDestination().trim();
         List<DestinationSetting> settings = destinationSettingRepository.findByCodeOrName(value);
-        if (settings.isEmpty()) throw new IllegalArgumentException("Destination Setting not found for code or name: " + value);
-        if (settings.size() != 1) throw new IllegalArgumentException("Ambiguous Destination Setting code or name: " + value);
+        if (settings.isEmpty())
+            throw new IllegalArgumentException("Destination Setting not found for code or name: " + value);
+        if (settings.size() != 1)
+            throw new IllegalArgumentException("Ambiguous Destination Setting code or name: " + value);
         DestinationSetting setting = settings.get(0);
         List<Destination> matches = destinationRepository.findByDateAndTruckIdAndSettingId(
                 dto.getDate(), dto.getTruckId(), setting.getId());
         String description = "date: " + dto.getDate() + ", truck ID: " + dto.getTruckId()
                 + ", destination: " + setting.getCode() + " / " + setting.getName();
-        if (matches.isEmpty()) throw new IllegalArgumentException("No destination found for " + description);
-        if (matches.size() != 1) throw new IllegalArgumentException("Duplicate destinations found for " + description);
+        if (matches.isEmpty())
+            throw new IllegalArgumentException("No destination found for " + description);
+        if (matches.size() != 1)
+            throw new IllegalArgumentException("Duplicate destinations found for " + description);
         Destination destination = matches.get(0);
         if (dto.getDestinationId() != null && !dto.getDestinationId().equals(destination.getId())) {
             throw new IllegalArgumentException("Selected destination does not match " + description);
         }
-        if (!sameText(destination.getCode(), setting.getCode()) || !sameText(destination.getName(), setting.getName())) {
-            throw new IllegalArgumentException("Destination code and name do not match Destination Settings for " + description);
+        if (!sameText(destination.getCode(), setting.getCode())
+                || !sameText(destination.getName(), setting.getName())) {
+            throw new IllegalArgumentException(
+                    "Destination code and name do not match Destination Settings for " + description);
         }
         boolean duplicate = repository.findAllByDateAndTruck_Id(dto.getDate(), dto.getTruckId()).stream()
                 .filter(record -> existing == null || !record.getId().equals(existing.getId()))
                 .anyMatch(record -> matchesDestination(record, setting));
-        if (duplicate) throw new IllegalArgumentException("Duplicate company truck report for " + description);
+        // if (duplicate) throw new IllegalArgumentException("Duplicate company truck
+        // report for " + description);
         boolean sameExistingDestination = existing != null
                 && java.util.Objects.equals(existing.getDate(), dto.getDate())
                 && existing.getTruck() != null && existing.getTruck().getId().equals(dto.getTruckId())
@@ -492,7 +511,8 @@ public class CompanyTruckService {
     }
 
     private boolean matchesDestination(CompanyTruck record, DestinationSetting setting) {
-        if (setting == null) return false;
+        if (setting == null)
+            return false;
         Destination linked = record.getDestination();
         return (linked != null && linked.getSetting() != null && setting.getId().equals(linked.getSetting().getId()))
                 || sameText(record.getTotalDestination(), setting.getCode())
@@ -504,11 +524,15 @@ public class CompanyTruckService {
     }
 
     private Destination linkedOrLegacyDestination(CompanyTruck record) {
-        if (record.getDestination() != null) return record.getDestination();
+        if (record.getDestination() != null)
+            return record.getDestination();
         if (record.getDate() == null || record.getTruck() == null || record.getTotalDestination() == null
-                || record.getTotalDestination().isBlank()) return null;
-        List<DestinationSetting> settings = destinationSettingRepository.findByCodeOrName(record.getTotalDestination().trim());
-        if (settings.size() != 1) return null;
+                || record.getTotalDestination().isBlank())
+            return null;
+        List<DestinationSetting> settings = destinationSettingRepository
+                .findByCodeOrName(record.getTotalDestination().trim());
+        if (settings.size() != 1)
+            return null;
         List<Destination> destinations = destinationRepository.findByDateAndTruckIdAndSettingId(
                 record.getDate(), record.getTruck().getId(), settings.get(0).getId());
         return destinations.size() == 1 ? destinations.get(0) : null;
@@ -532,7 +556,8 @@ public class CompanyTruckService {
     }
 
     private void requireNotRevised(CompanyTruck record) {
-        if (record == null) throw new IllegalArgumentException("Company truck report not found");
+        if (record == null)
+            throw new IllegalArgumentException("Company truck report not found");
         if (record.getReviseStatus() == ReviseStatus.REVISED) {
             throw new IllegalStateException("Revised records cannot be edited or deleted");
         }

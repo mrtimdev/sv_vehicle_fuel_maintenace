@@ -54,7 +54,7 @@ class MenuPermissionPersistenceTest {
         var user = new User(); user.setUsername("permission-test"); user.setRole(RoleType.USER); users.saveAndFlush(user);
         initializer.run(null); initializer.run(null);
         entityManager.flush(); entityManager.clear();
-        assertEquals(3, permissions.count());
+        assertEquals(MenuPermission.values().length, permissions.count());
         var saved = permissions.findFirstByName(MenuPermission.TRUCK_REVISION_ACCESS.name()).orElseThrow();
         assertEquals(originalId, saved.getId()); assertEquals("Custom revision label", saved.getDisplayName());
         assertTrue(users.findById(user.getId()).orElseThrow().getPermissions().isEmpty());
@@ -72,6 +72,6 @@ class MenuPermissionPersistenceTest {
                 .anyMatch(authority -> authority.getAuthority().equals(MenuPermission.TEMPORARY_COMPANY_TRUCK_ACCESS.name())));
         user.setPermissions(service.findByIds(null)); users.saveAndFlush(user); entityManager.clear();
         assertEquals(Set.of(), users.findById(user.getId()).orElseThrow().getPermissions());
-        assertEquals(3, permissions.count());
+        assertEquals(MenuPermission.values().length, permissions.count());
     }
 }

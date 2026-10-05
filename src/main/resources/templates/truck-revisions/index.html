@@ -667,9 +667,9 @@
                 const totalKm = parseFloat($('#total-km').val()) || 0;
                 const avg = currentRecord.average || 0;
                 const otherOils = parseFloat(currentRecord.otherOils) || 0;
-                const litreQty = ((totalKm * avg) - otherOils - 10).toFixed(2);
+                const litreQty = (Math.round(totalKm * avg * 100) / 100).toFixed(2);
                 $('#display-litre-quantity').text(litreQty);
-                const totalFuelFilling = (parseFloat(litreQty) + otherOils).toFixed(2);
+                const totalFuelFilling = (Math.round((Number(litreQty) + otherOils) * 100) / 100).toFixed(2);
                 $('#display-total-fuel-filling').text(totalFuelFilling);
             }
 

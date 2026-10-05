@@ -214,7 +214,7 @@ public class TruckRevisionService {
             try { otherOils = Double.parseDouble(otherOilsStr.trim()); } catch (NumberFormatException ignored) {}
         }
         double km = totalKm != null ? totalKm : 0;
-        double litreQuantity = Math.round(((km * avg) - otherOils - 10) * 100.0) / 100.0;
+        double litreQuantity = Math.round(km * avg * 100.0) / 100.0;
         double totalFuelFilling = Math.round((litreQuantity + otherOils) * 100.0) / 100.0;
         setLitreQuantity.accept(litreQuantity);
         setTotalOilsChange.accept(totalFuelFilling);

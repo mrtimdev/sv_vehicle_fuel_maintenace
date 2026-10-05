@@ -514,20 +514,42 @@ public class DestinationController {
 
     @GetMapping("/delete/{id}")
     public String delete(@PathVariable("id") Long id, RedirectAttributes redirectAttributes) {
-        Truck truck = truckService.findById(id).orElse(null);
+        Destination destination = service.findById(id);
+        if (destination == null) {
+            redirectAttributes.addFlashAttribute("error", "Destination not found.");
+            return "redirect:/destinations";
+        }
+        String plate = destination.getTruck() != null ? destination.getTruck().getLicensePlate() : "Unknown";
         service.deleteById(id);
         redirectAttributes.addFlashAttribute("success",
-                truck.getLicensePlate() + ": Destination deleted successfully!");
+                plate + ": Destination deleted successfully!");
         return "redirect:/destinations";
     }
 
     @GetMapping("/u/delete/{id}")
     public String deleteByUser(@PathVariable("id") Long id, RedirectAttributes redirectAttributes) {
-        Truck truck = truckService.findById(id).orElse(null);
+        Destination destination = service.findById(id);
+        if (destination == null) {
+            redirectAttributes.addFlashAttribute("error", "Destination not found.");
+            return "redirect:/destinations/u";
+        }
+        String plate = destination.getTruck() != null ? destination.getTruck().getLicensePlate() : "Unknown";
         service.deleteById(id);
         redirectAttributes.addFlashAttribute("success",
-                truck.getLicensePlate() + ": Destination deleted successfully!");
+                plate + ": Destination deleted successfully!");
         return "redirect:/destinations/u";
+    }
+
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('DESTINATION_DELETE')")
+    @PostMapping("/delete-batch")
+    public String deleteBatch(@RequestParam("ids") List<Long> ids, RedirectAttributes redirectAttributes) {
+        if (ids == null || ids.isEmpty()) {
+            redirectAttributes.addFlashAttribute("error", "No destinations selected for deletion.");
+            return "redirect:/destinations";
+        }
+        int count = service.deleteAllByIds(ids);
+        redirectAttributes.addFlashAttribute("success", count + " destination(s) deleted successfully!");
+        return "redirect:/destinations";
     }
 
     @GetMapping("/import")

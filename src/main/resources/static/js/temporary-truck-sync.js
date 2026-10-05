@@ -50,7 +50,7 @@
                 status.className = 'ts-status-deducted';
             }
             const actions = row.querySelector('[data-sync-actions]');
-            if (actions) {
+            if (actions && actions.dataset.preserveActions !== 'true') {
                 const disabledActions = ['Edit', 'Delete'].map(label => {
                     const button = element('button', 'ts-disabled-action', label);
                     button.type = 'button'; button.disabled = true;

@@ -11,6 +11,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.ArgumentCaptor;
 import sv.timdev.entity.TruckRevisionHistory;
@@ -115,6 +117,31 @@ class TruckRevisionServiceTest {
         verify(companySmallTruckRepository).save(selected);
         verify(companySmallTruckRepository).findById(selected.getId());
         verifyNoMoreInteractions(companySmallTruckRepository);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"15, 75.13", "-10, 50.13", "0, 60.13", "'', 60.13", ", 60.13"})
+    void recalculatesFuelForBothTruckTypes(String otherOils, double expectedTotal) {
+        CompanyTruck big = bigRecord(2L, truck(10L, "BIG"));
+        CompanySmallTruck small = smallRecord(3L, truck(11L, "SMALL"));
+        big.setAverage(0.5);
+        small.setAverage(0.5);
+        big.setOtherOils(otherOils);
+        small.setOtherOils(otherOils);
+        when(companyTruckRepository.findById(2L)).thenReturn(Optional.of(big));
+        when(companySmallTruckRepository.findById(3L)).thenReturn(Optional.of(small));
+
+        var bigResult = service.completeRevision("BIG", 2L, request("DEST", 120.25), user(20L));
+        var smallResult = service.completeRevision("SMALL", 3L, request("DEST", 120.25), user(20L));
+
+        assertEquals(60.13, bigResult.litreQuantity());
+        assertEquals(60.13, smallResult.litreQuantity());
+        assertEquals(expectedTotal, bigResult.totalOilsChange());
+        assertEquals(expectedTotal, smallResult.totalOilsChange());
+        assertEquals(expectedTotal, big.getTotalOilsChange());
+        assertEquals(expectedTotal, small.getTotalOilsChange());
+        verify(companyTruckRepository).save(big);
+        verify(companySmallTruckRepository).save(small);
     }
 
     @Test

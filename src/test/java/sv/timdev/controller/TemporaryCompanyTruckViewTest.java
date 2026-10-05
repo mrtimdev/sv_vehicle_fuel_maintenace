@@ -10,6 +10,13 @@ import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.access.expression.DefaultWebSecurityExpressionHandler;
+import org.thymeleaf.extras.springsecurity6.dialect.SpringSecurityDialect;
 import org.springframework.format.support.DefaultFormattingConversionService;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -35,6 +42,37 @@ import sv.timdev.entity.TemporaryCompanyTruck;
 import sv.timdev.entity.Truck;
 
 class TemporaryCompanyTruckViewTest {
+    @BeforeEach void authenticateAdmin() { authenticate("ROLE_ADMIN"); }
+    @AfterEach void clearAuthentication() { SecurityContextHolder.clearContext(); }
+
+    private void authenticate(String... authorities) {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("tester", null,
+                java.util.Arrays.stream(authorities).filter(authority -> !authority.isBlank()).map(SimpleGrantedAuthority::new).toList()));
+    }
+
+    @Test
+    void actionsDependOnPermissionsInEveryStatus() {
+        var entry = new TemporaryCompanyTruck(); entry.setId(7L); entry.setTruck(truck());
+        entry.setDate(LocalDate.of(2026, 9, 11)); entry.setMeasurement(Measurement.MODERATE);
+        entry.setLitreQuantity(50.0);
+        var model = new HashMap<String, Object>(Map.of("trucks", List.of(entry), "pageSize", "20",
+                "startIndex", 1, "endIndex", 1, "totalElements", 1, "currentPage", 0, "totalPages", 1));
+        for (Status status : Status.values()) {
+            entry.setStatus(status);
+            for (String permission : List.of("", "TEMPORARY_COMPANY_TRUCK_UPDATE", "TEMPORARY_COMPANY_TRUCK_DELETE", "ROLE_ADMIN")) {
+                authenticate("ROLE_USER", "TEMPORARY_COMPANY_TRUCK_ACCESS", permission);
+                String html = render("index", model);
+                boolean edit = permission.equals("ROLE_ADMIN") || permission.endsWith("_UPDATE");
+                boolean delete = permission.equals("ROLE_ADMIN") || permission.endsWith("_DELETE");
+                assertEquals(edit, html.contains("href=\"/temporary/company-trucks/edit/7\""));
+                assertEquals(delete, html.contains("action=\"/temporary/company-trucks/delete/7\""));
+                assertEquals(!edit, html.contains("title=\"Edit permission is required\""));
+                assertEquals(!delete, html.contains("title=\"Delete permission is required\""));
+                assertTrue(html.contains("data-preserve-actions=\"true\""));
+            }
+        }
+    }
+
     @Test
     void rendersListAndPaginationWithOnlyTemporaryActions() {
         var entry = new TemporaryCompanyTruck(); entry.setId(7L); entry.setDate(LocalDate.of(2026, 9, 11));
@@ -123,10 +161,13 @@ class TemporaryCompanyTruckViewTest {
     private String render(String template, Map<String, Object> model) {
         var servletContext = new MockServletContext();
         var applicationContext = new StaticWebApplicationContext();
-        applicationContext.setServletContext(servletContext); applicationContext.refresh();
+        applicationContext.setServletContext(servletContext);
+        applicationContext.getBeanFactory().registerSingleton("webSecurityExpressionHandler", new DefaultWebSecurityExpressionHandler());
+        applicationContext.refresh();
         servletContext.setAttribute(WebApplicationContext.ROOT_WEB_APPLICATION_CONTEXT_ATTRIBUTE, applicationContext);
         var request = new MockHttpServletRequest(servletContext);
         request.setRequestURI("/temporary/company-trucks"); request.addPreferredLocale(Locale.ENGLISH);
+        request.setUserPrincipal(SecurityContextHolder.getContext().getAuthentication());
         var response = new MockHttpServletResponse();
         var exchange = JakartaServletWebApplication.buildApplication(servletContext).buildExchange(request, response);
         var context = new WebContext(exchange, Locale.ENGLISH, model);
@@ -137,6 +178,7 @@ class TemporaryCompanyTruckViewTest {
         var resolver = new ClassLoaderTemplateResolver();
         resolver.setPrefix("templates/"); resolver.setSuffix(".html"); resolver.setTemplateMode(TemplateMode.HTML);
         var engine = new SpringTemplateEngine(); engine.setTemplateResolver(resolver);
+        engine.addDialect(new SpringSecurityDialect());
         try {
             return engine.process(new TemplateSpec("temporary/company-trucks/" + template,
                     Set.of("content"), TemplateMode.HTML, null), context);

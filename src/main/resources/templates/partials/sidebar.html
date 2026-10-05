@@ -1,8 +1,7 @@
-
-
 <th:block th:fragment="sidebar">
     <!-- Sidebar -->
-    <aside style="height: 100vh;" class="w-64 bg-gray-600 text-white min-h-screen p-4 flex flex-col dark:bg-gray-800 dark:text-gray-200 transition-all duration-300 overflow-y-auto scrollbar-hide">
+    <aside style="height: 100vh;"
+        class="w-64 bg-gray-600 text-white min-h-screen p-4 flex flex-col dark:bg-gray-800 dark:text-gray-200 transition-all duration-300 overflow-y-auto scrollbar-hide">
         <!-- Menu Header -->
         <div class="mb-6 pt-[72px]" id="custom-padding-top_">
             <h2 class="text-sm uppercase tracking-wide text-gray-200 dark:text-gray-400">
@@ -30,9 +29,8 @@
             <div class="mb-4">
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Transactions</h3>
                 <ul sec:authorize="!hasRole('USER') and hasRole('ADMIN')">
-                    <li >
-                        <a href="/destinations"
-                            th:classappend="${
+                    <li>
+                        <a href="/destinations" th:classappend="${
                                     #strings.startsWith(requestURI, '/destinations') 
                                     && !#strings.startsWith(requestURI, '/fuel-requests/reports')
                                     && !#strings.startsWith(requestURI, '/destinations/u/report')
@@ -76,8 +74,7 @@
                         </a>
                     </li>
                     <li>
-                        <a href="/sub-trucks"
-                            th:classappend="${
+                        <a href="/sub-trucks" th:classappend="${
                                     #strings.startsWith(requestURI, '/sub-trucks') 
                                     && !#strings.startsWith(requestURI, '/sub-trucks/reports')
                                 } ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
@@ -87,13 +84,11 @@
                         </a>
                     </li>
                     <li>
-                        <a href="/fuel-requests"
-                            th:classappend="${
+                        <a href="/fuel-requests" th:classappend="${
                                     #strings.startsWith(requestURI, '/fuel-requests') 
                                     && !#strings.startsWith(requestURI, '/fuel-requests/reports')
                                     && !#strings.startsWith(requestURI, '/fuel-requests/user/fill-km/report')
                                 } ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
-
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-random"></i>
                             <span th:text="#{fuel_requests}">Fuel Requests</span>
@@ -123,7 +118,7 @@
                     </li>
                 </ul>
 
-            <!-- Group: User Dashboard -->
+                <!-- Group: User Dashboard -->
                 <ul sec:authorize="hasRole('USER')">
                     <li sec:authorize="hasAuthority('DESTINATION_VIEW')">
                         <a href="/destinations/u"
@@ -180,8 +175,7 @@
 
                     <!-- for user fill fuel -->
                     <li sec:authorize="hasAuthority('FUEL_REQUEST_VIEW')">
-                        <a href="/fuel-requests/user-record"
-                            th:classappend="${
+                        <a href="/fuel-requests/user-record" th:classappend="${
                                     #strings.startsWith(requestURI, '/fuel-requests/user-record') 
                                     && !#strings.startsWith(requestURI, '/fuel-requests/reports')
                                     && !#strings.startsWith(requestURI, '/fuel-requests/user-record/report')
@@ -193,14 +187,12 @@
                     </li>
                     <!-- for user Create fuel request and fill km -->
                     <li sec:authorize="hasAuthority('FUEL_REQUEST_USER_RECORD')">
-                        <a href="/fuel-requests"
-                            th:classappend="${
+                        <a href="/fuel-requests" th:classappend="${
                                     #strings.startsWith(requestURI, '/fuel-requests') 
                                     && !#strings.startsWith(requestURI, '/fuel-requests/reports')
                                     && !#strings.startsWith(requestURI, '/fuel-requests/user-record/report')
                                     && !#strings.startsWith(requestURI, '/fuel-requests/user/fill-km/report')
                                 } ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
-
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-random"></i>
                             <span th:text="#{fuel_requests}">Fuel Requests</span>
@@ -212,7 +204,8 @@
             </div>
 
             <!-- Group: Temporary -->
-            <div class="mb-4" sec:authorize="hasRole('ADMIN') or hasAnyAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS', 'TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS')">
+            <div class="mb-4"
+                sec:authorize="hasRole('ADMIN') or hasAnyAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS', 'TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS')">
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Temporary</h3>
                 <ul>
                     <li sec:authorize="hasRole('ADMIN') or hasAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS')">
@@ -235,7 +228,8 @@
             </div>
 
             <!-- Fuel Group -->
-            <div class="mb-4" sec:authorize="hasRole('USER') && (hasAuthority('COMPANY_TRUCK_VIEW') || hasAuthority('SUB_TRUCK_Fill') || hasAuthority('FUEL_REQUEST_VIEW') || hasAuthority('FUEL_REQUEST_USER_RECORD'))">
+            <div class="mb-4"
+                sec:authorize="hasRole('USER') && (hasAuthority('COMPANY_TRUCK_VIEW') || hasAuthority('SUB_TRUCK_Fill') || hasAuthority('FUEL_REQUEST_VIEW') || hasAuthority('FUEL_REQUEST_USER_RECORD'))">
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1" th:text="#{reports}">Reports</h3>
                 <ul>
                     <li sec:authorize="hasAuthority('COMPANY_TRUCK_VIEW')">
@@ -265,8 +259,7 @@
                         </a>
                     </li>
                     <li sec:authorize="hasAuthority('FUEL_REQUEST_VIEW')">
-                        <a href="/fuel-requests/user-record/report"
-                            th:classappend="${
+                        <a href="/fuel-requests/user-record/report" th:classappend="${
                                     #strings.startsWith(requestURI, '/fuel-requests/user-record/report') 
                                     && !#strings.startsWith(requestURI, '/fuel-requests/reports')
                                 } ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
@@ -291,6 +284,15 @@
                             </span>
                         </a>
                     </li>
+
+                    <li sec:authorize="hasAuthority('BIG_AND_SMALL_TRUCK_REPORTS')">
+                        <a href="/company-trucks/main/reports"
+                            th:classappend="${requestURI == '/company-trucks/main/reports'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
+                            <i class="menu-icon fas fa-th"></i>
+                            <span th:text="#{big_and_small_trucks_reports}"></span>
+                        </a>
+                    </li>
                 </ul>
             </div>
 
@@ -299,7 +301,7 @@
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1" th:text="#{reports}">Reports</h3>
                 <ul>
 
-                    
+
 
                     <li sec:authorize="hasAuthority('DESTINATION_VIEW')">
                         <a href="/destinations/u/report"
@@ -338,7 +340,7 @@
                 </ul>
             </div>
 
-            
+
 
             <!-- Destinations settings Group -->
             <div class="mb-4" sec:authorize="hasRole('USER') && (hasAuthority('DESTINATION_SETTINGS'))">
@@ -398,7 +400,7 @@
                             th:classappend="${requestURI.startsWith('/admin/sessions')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
                             class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200">
                             <i class="menu-icon fas fa-user-clock"></i>
-                            <span >Session Management</span>
+                            <span>Session Management</span>
                         </a>
                     </li>
 
@@ -410,7 +412,7 @@
                             <span th:text="#{telegram_bot_settings}"></span>
                         </a>
                     </li>
-                    
+
                 </ul>
             </div>
 
@@ -435,12 +437,15 @@
 
         <!-- Theme Toggle -->
         <div th:if="${isDesktop}" class="mt-auto pt-4 border-t border-gray-500 dark:border-gray-700">
-            <button id="theme-toggle" class="flex items-center space-x-2 w-full p-2 rounded-lg text-gray-300 hover:bg-gray-700 transition-colors">
+            <button id="theme-toggle"
+                class="flex items-center space-x-2 w-full p-2 rounded-lg text-gray-300 hover:bg-gray-700 transition-colors">
                 <svg id="theme-toggle-dark-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20">
                     <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
                 </svg>
                 <svg id="theme-toggle-light-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" clip-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"></path>
+                    <path fill-rule="evenodd" clip-rule="evenodd"
+                        d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z">
+                    </path>
                 </svg>
                 <span id="theme-toggle-text" class="text-sm">Toggle theme</span>
             </button>
@@ -450,7 +455,7 @@
 
 
 <script>
-    $(function() {
+    $(function () {
         $('[is-show="true"]').removeAtt('style');
     })
 

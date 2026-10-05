@@ -89,6 +89,12 @@ public class DestinationService {
         repository.deleteById(id);
     }
 
+    public int deleteAllByIds(List<Long> ids) {
+        List<Destination> existing = repository.findAllById(ids);
+        repository.deleteAll(existing);
+        return existing.size();
+    }
+
     public Destination findById(Long id) {
         return repository.findById(id).orElse(null);
     }

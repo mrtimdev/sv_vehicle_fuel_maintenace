@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Temporary Company Trucks')}">
     <th:block th:fragment="content">
         <div class="mx-auto sm:px-6 lg:px-8">
@@ -85,22 +85,22 @@
                                     th:text="${entry.status}"></span>
                             </td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3">
-                                <div data-sync-actions class="flex items-center gap-2 whitespace-nowrap" th:with="deducted=${entry.status.name() == 'DEDUCTED'}">
-                                    <a th:unless="${deducted}" th:href="@{/temporary/company-trucks/edit/{id}(id=${entry.id})}"
+                                <div data-sync-actions data-preserve-actions="true" class="flex items-center gap-2 whitespace-nowrap">
+                                    <a sec:authorize="hasRole('ADMIN') or (hasAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_TRUCK_UPDATE'))" th:href="@{/temporary/company-trucks/edit/{id}(id=${entry.id})}"
                                         class="inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
                                         <i class="fas fa-edit mr-1" aria-hidden="true"></i><span th:text="#{edit}">Edit</span>
                                     </a>
-                                    <button th:if="${deducted}" type="button" disabled aria-disabled="true" title="Edit is disabled for deducted entries"
+                                    <button sec:authorize="!hasRole('ADMIN') and !(hasAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_TRUCK_UPDATE'))" type="button" disabled aria-disabled="true" title="Edit permission is required"
                                         class="inline-flex items-center bg-blue-600 text-white px-3 py-2 rounded-md opacity-50 cursor-not-allowed">
                                         <i class="fas fa-edit mr-1" aria-hidden="true"></i><span th:text="#{edit}">Edit</span>
                                     </button>
-                                    <form th:unless="${deducted}" th:action="@{/temporary/company-trucks/delete/{id}(id=${entry.id})}" method="post"
+                                    <form sec:authorize="hasRole('ADMIN') or (hasAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_TRUCK_DELETE'))" th:action="@{/temporary/company-trucks/delete/{id}(id=${entry.id})}" method="post"
                                         onsubmit="return confirm('Delete this temporary company truck entry?');">
                                         <button type="submit" class="inline-flex items-center bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500">
                                             <i class="fas fa-trash mr-1" aria-hidden="true"></i><span th:text="#{delete}">Delete</span>
                                         </button>
                                     </form>
-                                    <button th:if="${deducted}" type="button" disabled aria-disabled="true" title="Delete is disabled for deducted entries"
+                                    <button sec:authorize="!hasRole('ADMIN') and !(hasAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_TRUCK_DELETE'))" type="button" disabled aria-disabled="true" title="Delete permission is required"
                                         class="inline-flex items-center bg-red-600 text-white px-3 py-2 rounded-md opacity-50 cursor-not-allowed">
                                         <i class="fas fa-trash mr-1" aria-hidden="true"></i><span th:text="#{delete}">Delete</span>
                                     </button>

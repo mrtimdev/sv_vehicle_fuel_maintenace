@@ -164,9 +164,11 @@ class TemporaryCompanyTruckPersistenceTest {
         assertEquals(0, repository.count());
     }
 
-    @Test
-    void deletesOnlyTheSelectedTemporaryRecord() {
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(Status.class)
+    void deletesOnlyTheSelectedTemporaryRecordInEveryStatus(Status status) {
         Long deletedId = service.saveImport(dto(), user).getId();
+        repository.findById(deletedId).orElseThrow().setStatus(status);
         Long retainedId = service.saveImport(dto(), user).getId();
         var original = new sv.timdev.entity.CompanyTruck();
         original.setTruck(truck); original.setDate(LocalDate.of(2026, 9, 10));

@@ -24,8 +24,9 @@ class TruckMenuPermissionSecurityTest {
     @Configuration @EnableMethodSecurity
     static class Config {
         @Bean TruckRevisionController revisions() { return new TruckRevisionController(mock(TruckRevisionService.class)); }
+        @Bean TemporaryCompanyTruckService temporaryService() { return mock(TemporaryCompanyTruckService.class); }
         @Bean TemporaryCompanyTruckController big() {
-            return new TemporaryCompanyTruckController(mock(TemporaryCompanyTruckService.class), mock(TruckService.class), mock(DestinationSettingRepository.class));
+            return new TemporaryCompanyTruckController(temporaryService(), mock(TruckService.class), mock(DestinationSettingRepository.class));
         }
         @Bean TemporaryCompanySmallTruckController small() {
             return new TemporaryCompanySmallTruckController(mock(TemporaryCompanySmallTruckService.class), mock(TruckService.class));
@@ -71,6 +72,59 @@ class TruckMenuPermissionSecurityTest {
         assertEquals("truck-revisions/index", context.getBean(TruckRevisionController.class).index());
         assertEquals("temporary/company-trucks/import", context.getBean(TemporaryCompanyTruckController.class).importForm());
         assertEquals("temporary/company-small-trucks/import", context.getBean(TemporaryCompanySmallTruckController.class).importForm());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ROLE_ADMIN", "TEMPORARY_COMPANY_TRUCK_UPDATE", "TEMPORARY_COMPANY_TRUCK_DELETE", "TEMPORARY_COMPANY_TRUCK_ACCESS"})
+    void temporaryActionsRequireTheirOwnPermissionInEveryStatus(String permission) {
+        var controller = context.getBean(TemporaryCompanyTruckController.class);
+        var service = context.getBean(TemporaryCompanyTruckService.class);
+        if (permission.equals("ROLE_ADMIN")) authenticate("ROLE_ADMIN");
+        else authenticate("ROLE_USER", "TEMPORARY_COMPANY_TRUCK_ACCESS", permission);
+        var model = new org.springframework.ui.ExtendedModelMap();
+        var redirect = new org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap();
+        var user = new sv.timdev.dto.CustomUserDetails(new sv.timdev.entity.User());
+        boolean canEdit = permission.equals("ROLE_ADMIN") || permission.endsWith("_UPDATE");
+        boolean canDelete = permission.equals("ROLE_ADMIN") || permission.endsWith("_DELETE");
+        for (var status : sv.timdev.dto.Status.values()) {
+            var dto = new sv.timdev.dto.TemporaryCompanyTruckRequestDTO(); dto.setId(7L); dto.setStatus(status);
+            var errors = new org.springframework.validation.BeanPropertyBindingResult(dto, "truckDto");
+            when(service.getForm(7L)).thenReturn(dto);
+            if (canEdit) {
+                assertEquals("temporary/company-trucks/form", controller.edit(7L, model));
+                assertEquals("redirect:/temporary/company-trucks", controller.save(dto, errors, user, model, redirect));
+                verify(service).saveForm(dto, user.getUser());
+            } else {
+                assertThrows(AccessDeniedException.class, () -> controller.edit(7L, model));
+                assertThrows(AccessDeniedException.class, () -> controller.save(dto, errors, user, model, redirect));
+                verify(service, never()).saveForm(any(), any());
+            }
+            if (canDelete) {
+                assertEquals("redirect:/temporary/company-trucks", controller.delete(7L, redirect));
+                verify(service).delete(7L);
+            } else {
+                assertThrows(AccessDeniedException.class, () -> controller.delete(7L, redirect));
+                verify(service, never()).delete(any());
+            }
+            clearInvocations(service);
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    void actionPermissionsDoNotBypassModuleAccessAndCreatingStillNeedsOnlyAccess() {
+        var controller = context.getBean(TemporaryCompanyTruckController.class);
+        var dto = new sv.timdev.dto.TemporaryCompanyTruckRequestDTO(); dto.setId(7L);
+        var model = new org.springframework.ui.ExtendedModelMap();
+        var redirect = new org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap();
+        var errors = new org.springframework.validation.BeanPropertyBindingResult(dto, "truckDto");
+        var user = new sv.timdev.dto.CustomUserDetails(new sv.timdev.entity.User());
+        authenticate("ROLE_USER", "TEMPORARY_COMPANY_TRUCK_UPDATE", "TEMPORARY_COMPANY_TRUCK_DELETE");
+        assertThrows(AccessDeniedException.class, () -> controller.edit(7L, model));
+        assertThrows(AccessDeniedException.class, () -> controller.save(dto, errors, user, model, redirect));
+        assertThrows(AccessDeniedException.class, () -> controller.delete(7L, redirect));
+        dto.setId(null);
+        authenticate("ROLE_USER", "TEMPORARY_COMPANY_TRUCK_ACCESS");
+        assertEquals("redirect:/temporary/company-trucks", controller.save(dto, errors, user, model, redirect));
     }
 
     private void authenticate(String... authorities) {
