@@ -1,0 +1,21 @@
+-- Apply after the other Fuel Shift migrations, with the application stopped. Safe to rerun.
+SET @fuel_shift_ddl = IF(EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='application_settings' AND COLUMN_NAME='require_fuel_cabinet_setup'), 'SELECT 1', 'ALTER TABLE application_settings ADD COLUMN require_fuel_cabinet_setup BOOLEAN NOT NULL DEFAULT FALSE');
+PREPARE fuel_shift_stmt FROM @fuel_shift_ddl;
+EXECUTE fuel_shift_stmt;
+DEALLOCATE PREPARE fuel_shift_stmt;
+SET @fuel_shift_ddl = IF(EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='fuel_shifts' AND COLUMN_NAME='deleted_at'), 'SELECT 1', 'ALTER TABLE fuel_shifts ADD COLUMN deleted_at DATETIME(6) NULL');
+PREPARE fuel_shift_stmt FROM @fuel_shift_ddl;
+EXECUTE fuel_shift_stmt;
+DEALLOCATE PREPARE fuel_shift_stmt;
+SET @fuel_shift_ddl = IF(EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='fuel_shifts' AND COLUMN_NAME='deleted_by'), 'SELECT 1', 'ALTER TABLE fuel_shifts ADD COLUMN deleted_by VARCHAR(255) NULL');
+PREPARE fuel_shift_stmt FROM @fuel_shift_ddl;
+EXECUTE fuel_shift_stmt;
+DEALLOCATE PREPARE fuel_shift_stmt;
+SET @fuel_shift_ddl = IF(EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='fuel_shifts_aud' AND COLUMN_NAME='deleted_at'), 'SELECT 1', 'ALTER TABLE fuel_shifts_aud ADD COLUMN deleted_at DATETIME(6) NULL');
+PREPARE fuel_shift_stmt FROM @fuel_shift_ddl;
+EXECUTE fuel_shift_stmt;
+DEALLOCATE PREPARE fuel_shift_stmt;
+SET @fuel_shift_ddl = IF(EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='fuel_shifts_aud' AND COLUMN_NAME='deleted_by'), 'SELECT 1', 'ALTER TABLE fuel_shifts_aud ADD COLUMN deleted_by VARCHAR(255) NULL');
+PREPARE fuel_shift_stmt FROM @fuel_shift_ddl;
+EXECUTE fuel_shift_stmt;
+DEALLOCATE PREPARE fuel_shift_stmt;

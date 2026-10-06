@@ -1,0 +1,33 @@
+<html xmlns:th="http://www.thymeleaf.org">
+<th:block th:fragment="litres(value)"><strong class="fs-detail-number" th:text="${value == null ? '—' : #numbers.formatDecimal(value,1,'COMMA',3,'POINT')} + ' ' + #{fuel_shift.litre}"></strong></th:block>
+<section th:fragment="records(group,title,kind)" class="fs-panel">
+    <div class="fs-list-heading"><h2 th:text="${title}"></h2><span class="fs-badge" th:text="${group.rows.size()}"></span></div>
+    <div class="fs-detail-totals">
+        <div><span class="fs-label" th:text="#{fuel_shift.detail.record_fuel}"></span><strong th:replace="~{fuel-shifts/admin-detail-parts :: litres(${group.fuel})}"></strong></div>
+        <div><span class="fs-label" th:text="#{fuel_shift.detail.loan}"></span><strong th:replace="~{fuel-shifts/admin-detail-parts :: litres(${group.loan})}"></strong></div>
+        <div><span class="fs-label" th:text="#{fuel_shift.detail.net}"></span><strong th:replace="~{fuel-shifts/admin-detail-parts :: litres(${group.remaining})}"></strong></div>
+    </div>
+    <p th:if="${group.rows.empty}" class="fs-empty fs-muted" th:text="#{fuel_shift.detail.empty}"></p>
+    <div class="fs-detail-table" th:if="${!group.rows.empty}">
+        <table class="fs-table">
+            <thead><tr><th th:text="#{actions}"></th><th th:text="#{fuel_shift.detail.date}"></th><th th:text="#{fuel_shift.detail.truck}"></th><th th:text="#{status}"></th><th th:text="#{fuel_shift.detail.record_fuel}"></th><th th:text="#{fuel_shift.detail.loan}"></th><th th:text="#{fuel_shift.detail.net}"></th></tr></thead>
+            <tbody><tr th:each="row : ${group.rows}"><td><button type="button" class="fs-button fs-record-view" th:attr="data-record-dialog=${'fs-record-'+kind+'-'+row.id}" th:text="#{view}"></button></td><td th:text="${row.date}"></td><td th:text="${row.plate}"></td><td><span th:replace="~{fuel-shifts/admin-detail-parts :: status(${row.status})}"></span></td><td th:each="value : ${ {row.fuel,row.loan,row.remaining} }"><strong th:replace="~{fuel-shifts/admin-detail-parts :: litres(${value})}"></strong></td></tr></tbody>
+        </table>
+    </div>
+    <dialog class="fs-record-dialog" th:each="row : ${group.rows}" th:id="${'fs-record-'+kind+'-'+row.id}" th:attr="aria-labelledby=${'fs-record-title-'+kind+'-'+row.id}">
+        <header class="fs-head"><div><p class="fs-label" th:text="${title}"></p><h2 th:id="${'fs-record-title-'+kind+'-'+row.id}" th:text="${row.plate}"></h2></div><form method="dialog"><button class="fs-button" th:text="#{fuel_shift.detail.close_modal}"></button></form></header>
+        <dl class="fs-summary-grid">
+            <div><dt class="fs-label" th:text="#{fuel_shift.detail.truck}"></dt><dd th:text="${row.plate}"></dd></div>
+            <div><dt class="fs-label" th:text="#{fuel_shift.detail.date}"></dt><dd th:text="${row.date}"></dd></div>
+            <div><dt class="fs-label" th:text="#{status}"></dt><dd><span th:replace="~{fuel-shifts/admin-detail-parts :: status(${row.status})}"></span></dd></div>
+            <div><dt class="fs-label" th:text="#{fuel_shift.detail.destination}"></dt><dd th:text="${row.destination} ?: '—'"></dd></div>
+            <div><dt class="fs-label" th:text="#{fuel_shift.detail.kilometres}"></dt><dd th:text="${row.kilometres} ?: '—'"></dd></div>
+            <div><dt class="fs-label" th:text="#{fuel_shift.detail.record_fuel}"></dt><dd th:insert="~{fuel-shifts/admin-detail-parts :: litres(${row.fuel})}"></dd></div>
+            <div><dt class="fs-label" th:text="#{fuel_shift.detail.loan}"></dt><dd th:insert="~{fuel-shifts/admin-detail-parts :: litres(${row.loan})}"></dd></div>
+            <div><dt class="fs-label" th:text="#{fuel_shift.detail.net}"></dt><dd th:insert="~{fuel-shifts/admin-detail-parts :: litres(${row.remaining})}"></dd></div>
+            <div class="fs-record-note"><dt class="fs-label" th:text="#{fuel_shift.detail.note}"></dt><dd th:text="${row.note} ?: '—'"></dd></div>
+        </dl>
+    </dialog>
+</section>
+<span th:fragment="status(value)" class="fs-status-badge" th:classappend="${value == null ? '' : 'fs-status-'+#strings.toLowerCase(value.name())}" th:text="${value == null} ? '—' : #{${'fuel_shift.detail.status.'+value.name()}}"></span>
+</html>

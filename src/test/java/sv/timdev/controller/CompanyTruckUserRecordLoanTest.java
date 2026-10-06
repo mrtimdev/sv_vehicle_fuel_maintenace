@@ -43,7 +43,7 @@ class CompanyTruckUserRecordLoanTest {
         var service = mock(CompanyTruckService.class);
         var loans = mock(FuelLoanService.class);
         var maintenance = mock(TruckMaintenanceStatusService.class);
-        var controller = new CompanyTruckController(service, null, null, null, null, null, maintenance, loans);
+        var controller = new CompanyTruckController(null, service, null, null, null, null, null, maintenance, loans);
         var first = record(1L);
         var second = record(2L);
         List<CompanyTruck> all = empty ? List.of() : List.of(first, second);

@@ -100,12 +100,11 @@ public class DestinationInvoiceVerify {
     @Transient
     public int getActionedCount() {
         if (invoice == null) return 0;
-        if (invoice.getPositiveFields().isEmpty()) {
-            return hasReason(otherReason) ? 1 : 0;
-        }
-        return (int) invoice.getPositiveFields().stream()
-                .filter(field -> Boolean.TRUE.equals(getFieldVerified(field))
-                        || (Boolean.FALSE.equals(getFieldVerified(field)) && hasReason(getFieldReason(field))))
+        return (int) invoice.getRequiredFields().stream()
+                .filter(field -> "other".equals(field) && invoice.isCustomReasonRequired()
+                        ? hasReason(otherReason)
+                        : Boolean.TRUE.equals(getFieldVerified(field))
+                            || (Boolean.FALSE.equals(getFieldVerified(field)) && hasReason(getFieldReason(field))))
                 .count();
     }
 
@@ -115,7 +114,7 @@ public class DestinationInvoiceVerify {
 
     @Transient
     public boolean isAllVerified() {
-        return invoice != null && !invoice.getPositiveFields().isEmpty()
+        return invoice != null && !invoice.isCustomReasonRequired() && !invoice.getPositiveFields().isEmpty()
                 && getVerifiedCount() == invoice.getPositiveFields().size();
     }
 

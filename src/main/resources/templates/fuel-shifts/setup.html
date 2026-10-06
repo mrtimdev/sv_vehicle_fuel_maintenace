@@ -1,0 +1,47 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org">
+<th:block th:insert="~{layouts/main :: layout(~{::content}, #{fuel_shift.setup.title})}">
+<main th:fragment="content" class="fs-page fs-setup-page" th:with="assignedUsers=${setupUsers.?[!cabinetNos.empty]}">
+    <link rel="stylesheet" th:href="@{/css/fuel-shift.css}">
+    <header class="fs-head">
+        <div><p class="fs-eyebrow" th:text="#{fuel_shift.admin}"></p><h1 th:text="#{fuel_shift.setup.title}"></h1></div>
+        <a class="fs-button" th:href="@{/admin/fuel-shifts/cabinets}"><i class="fas fa-gas-pump"></i><span th:text="#{fuel_cabinet.manage}"></span></a>
+    </header>
+    <p class="fs-muted" th:text="#{fuel_shift.setup.assigned_help}"></p>
+    <p th:if="${error}" class="fs-note fs-error" role="alert" th:text="${error}"></p>
+    <p th:if="${success}" class="fs-note fs-success" role="status" th:text="${success}"></p>
+    <details id="fs-add-assignment" class="fs-panel fs-add-assignment" open>
+        <summary><i class="fas fa-plus" aria-hidden="true"></i><span th:text="#{fuel_shift.setup.new_assignment}"></span></summary>
+        <div class="fs-add-assignment-body">
+        <label class="fs-label" for="fs-user-picker" th:text="#{fuel_shift.setup.select_user}"></label>
+        <div class="fs-user-picker">
+            <select id="fs-user-picker" class="fs-input" th:attr="data-no-results=#{fuel_shift.setup.no_results},data-searching=#{fuel_shift.setup.searching}"><option value="" th:text="#{fuel_shift.setup.select_user}"></option><option th:each="user : ${setupUsers}" th:value="${user.userId}" th:text="${user.username}"></option></select>
+            <button type="button" id="fs-add-user" class="fs-button fs-primary"><i class="fas fa-plus"></i><span th:text="#{fuel_shift.setup.add_user}"></span></button>
+        </div>
+        <noscript><form method="get" th:action="@{/admin/fuel-shifts/setup}"><label for="fallback-users" th:text="#{fuel_shift.setup.select_user}"></label><select id="fallback-users" name="userIds" multiple required class="fs-input"><option th:each="user : ${setupUsers}" th:value="${user.userId}" th:text="${user.username}"></option></select><button class="fs-button" type="submit" th:text="#{fuel_shift.setup.load_users}"></button></form></noscript>
+        </div>
+    </details>
+    <form id="fs-setup-form" th:hidden="${setupForm.rows.empty}" method="post" th:action="@{/admin/fuel-shifts/setup}">
+        <div class="fs-list-heading"><h2 th:text="#{fuel_shift.setup.editing_users}"></h2><span id="fs-selected-count" aria-live="polite" class="fs-badge" th:text="${setupForm.rows.size()}"></span></div>
+        <div id="fs-user-rows"><th:block th:each="row,stat : ${setupForm.rows}"><section th:replace="~{fuel-shifts/setup-row :: row(${row},${stat.index})}"></section></th:block></div>
+        <div class="fs-actionbar"><button type="button" id="fs-cancel-editing" class="fs-button" th:text="#{fuel_shift.setup.cancel_all}"></button><span class="fs-muted" th:text="#{fuel_shift.setup.save_hint}"></span><button id="fs-save-users" class="fs-button fs-primary" type="submit" th:disabled="${setupForm.rows.empty}" th:text="#{fuel_shift.setup.save_all}"></button></div>
+    </form>
+    <section class="fs-panel fs-directory" aria-labelledby="fs-directory-title">
+        <div class="fs-directory-toolbar">
+            <div class="fs-list-heading"><h2 id="fs-directory-title" th:text="#{fuel_shift.setup.assigned_users}"></h2><span class="fs-badge" th:text="${assignedUsers.size()}"></span></div>
+            <div class="fs-directory-search"><label class="fs-label" for="fs-user-search" th:text="#{fuel_shift.setup.search_users}"></label><input id="fs-user-search" type="search" class="fs-input" th:placeholder="#{fuel_shift.setup.search_hint}"></div>
+        </div>
+        <div id="fs-user-directory">
+            <article class="fs-directory-row" th:attr="data-user-id=${user.userId}" th:each="user : ${assignedUsers}">
+                <div class="fs-directory-identity"><span class="fs-user-avatar" aria-hidden="true"><i class="fas fa-user"></i></span><strong th:text="${user.username}"></strong></div>
+                <div class="fs-directory-assignments"><span class="fs-directory-label" th:text="#{fuel_shift.setup.saved_cabinets}"></span><div class="fs-cabinet-badges">
+                    <span class="fs-cabinet-badge" th:each="cabinet : ${cabinets}" th:if="${user.cabinetNos.contains(cabinet.id)}"><i class="fas fa-gas-pump" aria-hidden="true"></i><span th:text="${cabinet.name}"></span></span>
+                </div><span class="fs-photo-status"><i class="fas fa-camera" aria-hidden="true"></i><span th:text="${user.allowPhotos} ? #{fuel_shift.setup.photos_enabled} : #{fuel_shift.setup.photos_disabled}"></span></span></div>
+                <a class="fs-button fs-directory-edit" th:href="@{/admin/fuel-shifts/setup(userIds=${user.userId})}" th:attr="data-edit-user=${user.userId},aria-label=#{fuel_shift.setup.edit_user(${user.username})}"><i class="fas fa-pen" aria-hidden="true"></i><span th:text="#{fuel_shift.setup.edit_assignments}"></span></a>
+            </article>
+        </div>
+        <p id="fs-directory-empty" class="fs-empty fs-muted" role="status" th:hidden="${!assignedUsers.empty}" th:attr="data-empty=#{fuel_shift.setup.no_assignments},data-no-results=#{fuel_shift.setup.no_results}" th:text="#{fuel_shift.setup.no_assignments}"></p>
+    </section>
+    <template id="fs-user-row-template"><section th:replace="~{fuel-shifts/setup-row :: row(${emptyRow},0)}"></section></template>
+    <script th:inline="javascript">const fuelShiftSetupUsers = /*[[${setupUsers}]]*/ [];</script>
+    <script th:src="@{/js/fuel-shift-setup.js}" defer></script>
+</main></th:block></html>

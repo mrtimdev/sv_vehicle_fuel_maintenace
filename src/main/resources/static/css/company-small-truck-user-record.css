@@ -1,0 +1,51 @@
+.small-truck-cards { max-width: 640px; margin: 0 auto; }
+.small-truck-card { padding: 12px; border: 1px solid #dbe3ef; border-radius: 20px; box-shadow: 0 4px 12px #16345812; }
+.small-truck-card-header { padding: 12px; margin-bottom: 16px; border-radius: 14px; background: linear-gradient(120deg, #e6f2ff, #f1f7ff); gap: 8px; }
+.record-number { font-size: 24px; }
+.truck-identity-grid { display: grid; grid-template-columns: 1.15fr 1fr; padding: 0 4px 16px; border-bottom: 1px solid #e2e8f0; gap: 12px; }
+.truck-identity-item { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.truck-identity-item + .truck-identity-item { border-left: 1px solid #e2e8f0; padding-left: 12px; }
+.truck-identity-item > i, .truck-destination > i { color: #0670db; font-size: 24px; margin-top: 5px; }
+.card-label { color: #64748b; font-size: 12px; line-height: 1.5; }
+.card-value { color: #0f172a; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.truck-destination { display: flex; align-items: center; gap: 14px; padding: 16px 4px; }
+.truck-metric { min-width: 0; padding: 12px 6px; border: 1px solid; border-radius: 12px; overflow-wrap: anywhere; }
+.truck-metric > i { font-size: 20px; margin-bottom: 6px; }
+.truck-metric .card-label { font-size: 11px; }
+.truck-metric p:last-child { font-size: 19px; margin-top: 4px; }
+.metric-distance { background: #effbf2; border-color: #bbf7d0; color: #15803d; }
+.metric-measurement { background: #eff7ff; border-color: #bfdbfe; color: #0369a1; }
+.metric-fuel { background: #f5f0ff; border-color: #ddd6fe; color: #6d28d9; }
+.truck-loan-summary, .truck-fuel-summary { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 14px; margin-bottom: 12px; border-radius: 14px; text-align: center; }
+.truck-loan-summary { background: #fff7e9; border: 1px solid #fde5b5; color: #9a3412; }
+.truck-fuel-summary { background: #eaf4ff; color: #075fe7; border: 1px solid #bfdbfe; }
+.truck-loan-summary > i, .truck-fuel-summary > i { font-size: 26px; }
+.summary-value { font-size: 24px; font-weight: 800; }
+.truck-loan-summary .summary-value { color: #0f172a; }
+.truck-fuel-summary.is-depleted { background: #fff1f2; border-color: #fda4af; color: #b91c1c; }
+.fuel-empty-note { margin-top: 4px; color: #b91c1c; font-size: 12px; }
+.truck-card-actions { margin-top: 14px; }
+.truck-card-actions > a, .truck-card-actions > button { min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px; }
+.small-truck-card.fuel-loan-danger { border-color: #fda4af; }
+.small-truck-card.fuel-loan-danger .small-truck-card-header { background: #ffe4e6; }
+.dark .small-truck-card { border-color: #475569; }
+.dark .small-truck-card-header { background: #1e3a5f; }
+.dark .card-value, .dark .truck-loan-summary .summary-value { color: #f1f5f9; }
+.dark .card-label { color: #cbd5e1; }
+.dark .truck-identity-grid, .dark .truck-identity-item + .truck-identity-item { border-color: #475569; }
+.dark .metric-distance { background: #143728; border-color: #166534; }
+.dark .metric-measurement, .dark .truck-fuel-summary { background: #172f4a; border-color: #1e40af; }
+.dark .metric-fuel { background: #32234d; border-color: #6d28d9; }
+.dark .truck-loan-summary { background: #422b17; border-color: #854d0e; color: #fdba74; }
+.dark .small-truck-card.fuel-loan-danger .small-truck-card-header, .dark .truck-fuel-summary.is-depleted { background: #601f29; border-color: #be123c; }
+.dark .fuel-empty-note, .dark .truck-fuel-summary.is-depleted { color: #fecdd3; }
+@media (max-width: 360px) {
+    .truck-identity-item { gap: 6px; }
+    .truck-identity-item > i { font-size: 20px; }
+    .card-value { font-size: 13px; }
+    .truck-metric { padding: 10px 4px; }
+}
+.dark .metric-distance { color: #86efac; }
+.dark .metric-measurement { color: #7dd3fc; }
+.dark .metric-fuel { color: #c4b5fd; }
+.dark .truck-identity-item > i, .dark .truck-destination > i { color: #60a5fa; }

@@ -21,9 +21,11 @@ import jakarta.servlet.http.HttpSession;
 public class LoginController {
 
     private final AuthenticationManager authenticationManager;
+    private final sv.timdev.service.UserLandingPageService landing;
 
-    public LoginController(AuthenticationManager authenticationManager) {
+    public LoginController(AuthenticationManager authenticationManager, sv.timdev.service.UserLandingPageService landing) {
         this.authenticationManager = authenticationManager;
+        this.landing = landing;
     }
 
     @GetMapping("/auth/login")
@@ -35,15 +37,16 @@ public class LoginController {
             HttpServletRequest request) {
 
         // Check if user is already authenticated
-        if (authentication != null && authentication.isAuthenticated()) {
-            return "redirect:/admin/dashboard";
+        if (authentication != null && authentication.isAuthenticated()
+                && !(authentication instanceof org.springframework.security.authentication.AnonymousAuthenticationToken)) {
+            return "redirect:" + landing.forAuthentication(authentication);
         }
 
         // For error cases handled by Spring Security
         if (error != null) {
             // Check session for specific error messages (for edge cases)
             HttpSession session = request.getSession(false);
-            String errorMessage = (String) session.getAttribute("error");
+            String errorMessage = session == null ? null : (String) session.getAttribute("error");
 
             if (errorMessage != null) {
                 model.addAttribute("error", errorMessage);
@@ -61,6 +64,9 @@ public class LoginController {
 
         return "auth/login";
     }
+
+    @GetMapping("/auth/no-access")
+    public String noAccess() { return "auth/no-access"; }
 
     @PostMapping("/auth/login")
     public String login(@RequestParam String username,
@@ -88,7 +94,7 @@ public class LoginController {
             request.getSession().removeAttribute("error");
 
             // Redirect to dashboard
-            return "redirect:/dashboard";
+            return "redirect:" + landing.forAuthentication(authentication);
 
         } catch (AuthenticationException e) {
             // Store specific error message in session

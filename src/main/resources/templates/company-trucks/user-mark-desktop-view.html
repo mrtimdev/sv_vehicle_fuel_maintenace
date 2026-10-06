@@ -171,12 +171,12 @@
                             <div th:if="${inv != null}" class="invoice-verify-section"
                                 th:attr="data-invoice-id=${inv.id}">
                                 <div class="grid grid-cols-2 gap-1">
-                                    <div th:if="${inv.positiveFields.isEmpty()}"
+                                    <div th:if="${inv.customReasonRequired}"
                                         class="invoice-field-card col-span-2 rounded-lg p-3 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700/50"
                                         data-field="other" data-reason-only="true"
-                                        th:attr="data-verified=${invoiceOk ? 'false' : ''}, data-reason=${vfy != null ? vfy.otherReason : ''}">
+                                        th:attr="data-verified=${vfy != null and !#strings.isEmpty(#strings.trim(vfy.otherReason)) ? 'false' : ''}, data-reason=${vfy != null ? vfy.otherReason : ''}">
                                         <label class="block text-sm font-semibold text-gray-700 dark:text-gray-200">
-                                            <span>មូលហេតុគ្មានបុងដឹកទំនិញ (បុងផ្សេងៗ)</span>
+                                            <span>មូលហេតុបន្ថែម (តម្រូវឱ្យបញ្ចូល)</span>
                                             <textarea name="otherReason" class="invoice-zero-reason mt-2 block w-full rounded-lg border border-gray-300 p-2 text-sm dark:bg-gray-800 dark:border-gray-600"
                                                 rows="3" required placeholder="សូមបញ្ចូលមូលហេតុមុនពេលបន្ត"
                                                 th:text="${vfy != null ? vfy.otherReason : ''}"></textarea>

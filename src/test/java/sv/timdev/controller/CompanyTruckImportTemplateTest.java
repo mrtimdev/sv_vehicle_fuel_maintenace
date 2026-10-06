@@ -39,8 +39,8 @@ class CompanyTruckImportTemplateTest {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(
-                new CompanyTruckController(null, null, null, null, null, null, null, null),
-                new CompanySmallTruckController(null, null, null, null, null, null)).build();
+                new CompanyTruckController(null, null, null, null, null, null, null, null, null),
+                new CompanySmallTruckController(null, null, null, null, null, null, null, null)).build();
     }
 
     @ParameterizedTest

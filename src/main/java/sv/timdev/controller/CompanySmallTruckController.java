@@ -65,6 +65,8 @@ import sv.timdev.util.CompanyTruckImportTemplate;
 @AllArgsConstructor
 @RequestMapping("/company-small-trucks")
 public class CompanySmallTruckController {
+    private sv.timdev.service.FuelShiftService fuelShiftService;
+    private sv.timdev.service.FuelLoanService fuelLoanService;
 
     private CompanySmallTruckService service;
     private TruckService truckService;
@@ -222,6 +224,7 @@ public class CompanySmallTruckController {
         model.addAttribute("truckStatuses", truckMaintenanceStatusService.getStatuses(
                 trucks.stream().map(data -> data.getTruck().getLicensePlate()).toList()));
 
+        model.addAttribute("fuelLoanBalances", fuelLoanService.companySmallTruckBalances(trucks));
         return "company-small-trucks/index";
     }
 
@@ -688,6 +691,7 @@ public class CompanySmallTruckController {
         return dateTime.format(formatter);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @GetMapping("/status/update")
     public String changeOilStatus(
             @RequestParam("id") Long id,
@@ -714,6 +718,19 @@ public class CompanySmallTruckController {
 
         switch (action.toUpperCase()) {
             case "DEDUCTED" -> {
+                if (truck.getStatus() == Status.DEDUCTED) return "redirect:" + backUrl;
+                sv.timdev.entity.FuelShift operationShift;
+                try { operationShift = fuelShiftService.operationShift(user); }
+                catch (IllegalArgumentException shiftRequired) {
+                    redirectAttributes.addFlashAttribute("error", shiftRequired.getMessage());
+                    return "redirect:/fuel-shifts?required=true&returnTo=/company-small-trucks/user-record";
+                }
+                var fuelBalance = fuelLoanService.companySmallTruckBalances(List.of(truck)).get(truck.getId());
+                if (fuelBalance == null || fuelBalance.isDepleted()) {
+                    redirectAttributes.addFlashAttribute("error", "Cannot mark deducted: Total Fuel is 0 L.");
+                    return "redirect:" + backUrl;
+                }
+                truck.setFuelShift(operationShift);
                 truck.setStatus(Status.DEDUCTED);
 
                 if (isByAdmin == null) {
@@ -973,6 +990,7 @@ public class CompanySmallTruckController {
         model.addAttribute("endDate", endDate);
         model.addAttribute("truckStatuses", truckMaintenanceStatusService.getStatuses(
                 trucks.stream().map(data -> data.getTruck().getLicensePlate()).toList()));
+        model.addAttribute("fuelLoanBalances", fuelLoanService.companySmallTruckBalances(trucks));
         return "company-small-trucks/trucks_for_users_mark";
     }
 
@@ -1031,6 +1049,7 @@ public class CompanySmallTruckController {
         model.addAttribute("query", query);
         model.addAttribute("startDate", startDate);
         model.addAttribute("endDate", endDate);
+        model.addAttribute("fuelLoanBalances", fuelLoanService.companySmallTruckBalances(trucks));
         return "company-small-trucks/trucks_for_users_mark_report";
     }
 

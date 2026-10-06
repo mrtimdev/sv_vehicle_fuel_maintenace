@@ -44,6 +44,36 @@ class FuelLoanServiceTest {
 
     @BeforeEach void setUp() { service = new FuelLoanService(repository, audit, new ObjectMapper(), trucks, companyTrucks, usages); }
 
+    @Test void smallTruckAllocationIsPersistedAndRepeatedCalculationDoesNotReuseFuel() {
+        var smallRecords = mock(sv.timdev.repository.CompanySmallTruckRepository.class);
+        var smallUsages = mock(sv.timdev.repository.SmallTruckFuelLoanUsageRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "companySmallTruckRepository", smallRecords);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "smallUsageRepository", smallUsages);
+        var record = new sv.timdev.entity.CompanySmallTruck();
+        record.setId(9L); record.setTruck(truck(1L, "SM-001")); record.setTotalOilsChange(20.0);
+        FuelLoan loan = new FuelLoan(); loan.setId(7L); loan.setTruck(record.getTruck());
+        loan.setDate(LocalDate.of(2026, 10, 5)); loan.setQuantity(new BigDecimal("30.00"));
+        loan.setBalance(new BigDecimal("30.00")); loan.setStatus(FuelLoanStatus.PENDING);
+        when(smallRecords.findByTruck_IdAndStatusOrderByIdAsc(1L, Status.PENDING)).thenReturn(List.of(record));
+        when(repository.findByTruck_IdAndStatusNotOrderByIdAsc(1L, FuelLoanStatus.COMPLETED)).thenReturn(List.of(loan));
+        service.calculateForTruck(1L, "manager");
+        assertEquals(new BigDecimal("10.00"), loan.getBalance());
+        assertEquals(FuelLoanStatus.PARTIAL, loan.getStatus());
+        var captured = ArgumentCaptor.forClass(sv.timdev.entity.SmallTruckFuelLoanUsage.class);
+        verify(smallUsages).save(captured.capture());
+        assertSame(record, captured.getValue().getCompanySmallTruck());
+        assertEquals(new BigDecimal("20.00"), captured.getValue().getQuantity());
+        var total = mock(sv.timdev.repository.SmallTruckFuelLoanUsageRepository.UsedQuantity.class);
+        when(total.getCompanySmallTruckId()).thenReturn(9L);
+        when(total.getQuantity()).thenReturn(new BigDecimal("20.00"));
+        when(smallUsages.sumByCompanySmallTruckIds(List.of(9L))).thenReturn(List.of(total));
+        service.calculateForTruck(1L, "manager");
+        verify(smallUsages, times(1)).save(any());
+        assertEquals(new BigDecimal("10.00"), loan.getBalance());
+        var balance = service.companySmallTruckBalances(List.of(record)).get(9L);
+        assertTrue(balance.isDepleted());
+    }
+
     @Test void manualEntryCapturesCreatorAndAuditWithSavedId() {
         when(repository.save(any())).thenAnswer(call -> {
             FuelLoan loan = call.getArgument(0); loan.setId(25L); return loan;

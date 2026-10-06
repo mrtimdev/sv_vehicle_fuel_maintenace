@@ -51,6 +51,8 @@ class FuelLoanUsagePersistenceTest {
         ObjectMapper objectMapper() { return new ObjectMapper(); }
     }
 
+    @Autowired CompanySmallTruckRepository smallTrucks;
+    @Autowired SmallTruckFuelLoanUsageRepository smallUsages;
     @Autowired FuelLoanRepository loans;
     @Autowired CompanyTruckRepository companyTrucks;
     @Autowired TruckRepository trucks;
@@ -66,6 +68,27 @@ class FuelLoanUsagePersistenceTest {
 
     @BeforeEach void setup() {
         new AuditListener().init(audit);
+    }
+
+    @Test void smallTruckUsageSurvivesReloadAndBlocksDeletionAfterDeduction() {
+        Truck truck = truck("SMALL-FUEL-01");
+        var small = new sv.timdev.entity.CompanySmallTruck();
+        small.setTruck(truck); small.setDate(LocalDate.of(2026, 10, 5));
+        small.setTotalOilsChange(40.0); small.setStatus(Status.PENDING);
+        smallTrucks.saveAndFlush(small);
+        FuelLoan loan = service.create(request(truck.getId(), "25.00"), "admin");
+        Long loanId = loan.getId(), recordId = small.getId();
+        entityManager.flush(); entityManager.clear();
+        service.calculateForTruck(truck.getId(), "admin");
+        assertEquals(1, smallUsages.findByFuelLoan_Id(loanId).size());
+        var details = service.usageDetails(loanId);
+        assertEquals(new BigDecimal("25.00"), details.totalUsed());
+        assertEquals(FuelLoanStatus.COMPLETED, details.status());
+        small = smallTrucks.findById(recordId).orElseThrow();
+        assertEquals("15 L", service.companySmallTruckBalances(List.of(small)).get(recordId).getRemainingQuantityFormat());
+        small.setStatus(Status.DEDUCTED); smallTrucks.saveAndFlush(small);
+        assertTrue(service.deletionBlockedLoanIds(List.of(loanId)).contains(loanId));
+        assertThrows(IllegalArgumentException.class, () -> service.delete(loanId, "admin"));
     }
 
     @Test void splitLoanDisplaysOnlyTheQuantityUsedByEachCompanyTruckRecord() {

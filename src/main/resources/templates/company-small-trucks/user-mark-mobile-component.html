@@ -1,15 +1,16 @@
 <th:block th:fragment="mobile-view">
-    <div class="space-y-4 px-2">
+    <div class="small-truck-cards space-y-4 px-2">
 
         <div th:each="data, iterStat : ${trucks}"
-            th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}"
-            class="do-record mobile-view-row bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-md p-4 transform transition duration-200 hover:scale-105">
+            th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}"
+            th:classappend="${fuelBalance.depleted ? 'fuel-loan-danger' : ''}"
+            class="do-record mobile-view-row small-truck-card bg-white dark:bg-gray-800">
 
             <!-- Card Header -->
-            <div class="flex justify-between items-center mb-3">
+            <div class="small-truck-card-header flex justify-between items-center">
                 <div class="flex items-center space-x-2">
                     <span class="text-sm text-gray-500 dark:text-gray-400">No.</span>
-                    <span class="text-sm font-semibold text-gray-700 dark:text-gray-200"
+                    <span class="record-number font-bold text-gray-900 dark:text-gray-100"
                         th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}"></span>
                 </div>
                 <div class="flex items-center space-x-2">
@@ -22,22 +23,26 @@
                         <span th:text="#{${#strings.capitalize(data.status.name.toLowerCase())}}"></span>
                     </div>
                     <button type="button"
-                        class="toggle-details text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 ml-2">
+                        aria-label="Toggle truck details" class="toggle-details text-blue-700 dark:text-blue-300 p-2">
                         <i class="fa fa-chevron-down"></i>
                     </button>
                 </div>
             </div>
 
             <!-- Truck Info -->
-            <div class="grid grid-cols-2 gap-4 mb-4 text-sm">
-                <div class="text-left">
-                    <p class="text-gray-400 dark:text-gray-400" th:text="#{date}">Date</p>
-                    <p class="font-medium text-gray-700 dark:text-gray-200"
-                        th:text="${#temporals.format(data.date, 'MMM dd, yyyy')}"></p>
+            <div class="truck-identity-grid">
+                <div class="truck-identity-item">
+                    <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                    <div><p class="card-label" th:text="#{date}">Date</p>
+                        <p class="card-value" th:text="${#temporals.format(data.date, 'MMM dd, yyyy')}"></p>
+                        <p class="card-label" th:text="${#temporals.format(data.date, 'EEEE')}"></p>
+                    </div>
                 </div>
-                <div class="text-right">
-                    <p class="text-gray-400 dark:text-gray-400" th:text="#{truck_no}">Truck No.</p>
-                    <p class="font-medium text-gray-700 dark:text-gray-200" th:text="${data.truck.licensePlate}"></p>
+                <div class="truck-identity-item">
+                    <i class="fas fa-truck" aria-hidden="true"></i>
+                    <div><p class="card-label" th:text="#{truck_no}">Truck No.</p>
+                        <p class="card-value" th:text="${data.truck.licensePlate}"></p>
+                    </div>
                 </div>
             </div>
 
@@ -152,11 +157,11 @@
                 </div>
             </div>
 
-            <!-- Destination -->
-            <div class="mb-4">
-                <p class="text-gray-400 dark:text-gray-400 text-sm" th:text="#{destination}">Destination</p>
-                <p class="font-semibold text-gray-800 dark:text-gray-100 text-sm" th:text="${data.totalDestination}">
-                </p>
+            <div class="truck-destination">
+                <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                <div><p class="card-label" th:text="#{destination}">Destination</p>
+                    <p class="card-value" th:text="${data.totalDestination ?: '—'}"></p>
+                </div>
             </div>
 
             <!-- Toggleable Sections -->
@@ -164,17 +169,17 @@
 
                 <!-- Metrics Grid -->
                 <div class="grid grid-cols-3 gap-3 text-center text-sm">
-                    <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-2">
-                        <p class="text-gray-400 dark:text-gray-400" th:text="#{distance}">Distance</p>
+                    <div class="truck-metric metric-distance">
+                        <i class="fas fa-route" aria-hidden="true"></i><p class="card-label" th:text="#{distance}">Distance</p>
                         <p class="font-bold text-gray-800 dark:text-gray-100" th:text="${data.getTotalKmFormat()}">
                         </p>
                     </div>
-                    <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-2">
-                        <p class="text-gray-400 dark:text-gray-400" th:text="#{measurement}">Measurement</p>
-                        <p class="font-semibold text-gray-800 dark:text-gray-100" th:text="${data.measurement}"></p>
+                    <div class="truck-metric metric-measurement">
+                        <i class="fas fa-ruler" aria-hidden="true"></i><p class="card-label" th:text="#{measurement}">Measurement</p>
+                        <p class="font-semibold text-gray-800 dark:text-gray-100" th:text="${#strings.isEmpty(data.measurement) ? '—' : data.measurement}"></p>
                     </div>
-                    <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-2 text-center">
-                        <p class="text-gray-400 dark:text-gray-400" th:text="#{fuel_quantity}">Fuel Quantity</p>
+                    <div class="truck-metric metric-fuel">
+                        <i class="fas fa-gas-pump" aria-hidden="true"></i><p class="card-label" th:text="#{fuel_quantity}">Fuel Quantity</p>
                         <p class="font-bold text-blue-600 dark:text-blue-400"
                             th:text="${data.getLitreQuantityFormat()}"></p>
                     </div>
@@ -182,23 +187,29 @@
 
             </div>
 
-            <!-- Total Oils -->
-            <div class="mb-4 p-3 bg-blue-50 dark:bg-blue-900 rounded-lg text-center">
-                <p class="text-gray-500 dark:text-gray-300 text-sm mb-1" th:text="#{total_fuel_fill_for_truck}">
-                    Total
-                    Fuel for Truck</p>
-                <p class="text-lg font-bold text-blue-600 dark:text-blue-400"
-                    th:text="${data.getTotalOilsChangeFormat()}"></p>
+            <div class="truck-loan-summary">
+                <i class="fas fa-hand-holding" aria-hidden="true"></i>
+                <div><p>ប្រេងខ្ចី (Loan)</p><p class="summary-value" th:text="${fuelBalance.loanQuantityFormat}"></p></div>
+            </div>
+            <div class="truck-fuel-summary" th:classappend="${fuelBalance.depleted ? 'is-depleted' : ''}">
+                <i class="fas fa-gas-pump" aria-hidden="true"></i>
+                <div><p class="card-label" th:text="#{total_fuel_fill_for_truck}">Total Fuel For Truck</p>
+                    <p class="summary-value" th:text="${fuelBalance.remainingQuantityFormat}"></p>
+                    <p th:if="${fuelBalance.depleted}" class="fuel-empty-note" role="status">Total Fuel is 0 L · Cannot mark deducted</p>
+                </div>
             </div>
 
-            <div th:replace="~{partials/delivery-order :: mobile-details(${data}, '/company-small-trucks/user-record')}"></div>
-
             <!-- Action Buttons -->
-            <div class="flex gap-2">
-                <a th:if="${data.status.name == 'PENDING'}"
+            <div class="truck-card-actions flex gap-2">
+                <button th:if="${data.status.name == 'PENDING' and fuelBalance.depleted}"
+                    type="button" disabled aria-disabled="true" title="Total Fuel is 0 L"
+                    class="flex-1 cursor-not-allowed rounded-lg bg-gray-200 px-4 py-2 text-center font-semibold text-gray-500 dark:bg-gray-700 dark:text-gray-400">
+                    <i class="fa fa-check-double mr-2"></i> <span th:text="#{mark_as_deducted}">Mark Deducted</span>
+                </button>
+                <a th:if="${data.status.name == 'PENDING' and !fuelBalance.depleted}"
                     th:href="@{/company-small-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, backUrl=${requestPathWithParams})}"
                     class="flex-1 px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-lg hover:from-blue-600 hover:to-blue-700 text-center transition">
-                    <i class="fa fa-check-double mr-2"></i> Mark Deducted
+                    <i class="fa fa-check-double mr-2"></i> <span th:text="#{mark_as_deducted}">Mark Deducted</span>
                 </a>
             </div>
         </div>

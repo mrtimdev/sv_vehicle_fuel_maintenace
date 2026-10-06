@@ -22,6 +22,18 @@ public class ApplicationSetting {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name="require_fuel_shift", nullable=false)
+    private boolean requireFuelShift = false;
+
+    public boolean isRequireFuelShift() { return requireFuelShift; }
+    public void setRequireFuelShift(boolean value) { requireFuelShift = value; }
+
+    @Column(name="require_fuel_cabinet_setup", nullable=false, columnDefinition="boolean default false")
+    private boolean requireFuelCabinetSetup = false;
+
+    public boolean isRequireFuelCabinetSetup() { return requireFuelCabinetSetup; }
+    public void setRequireFuelCabinetSetup(boolean value) { requireFuelCabinetSetup = value; }
+
     @Column(name = "show_fats_and_oil_maintenance", nullable = false)
     private boolean showFatsAndOilMaintenance = true;
 

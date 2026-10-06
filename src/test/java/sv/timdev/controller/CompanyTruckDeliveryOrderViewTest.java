@@ -74,6 +74,8 @@ class CompanyTruckDeliveryOrderViewTest {
         var exchange = JakartaServletWebApplication.buildApplication(request.getServletContext())
                 .buildExchange(request, new MockHttpServletResponse());
         var model = new HashMap<String, Object>();
+        model.put("fuelLoanBalances", java.util.Map.of(7L, new sv.timdev.dto.CompanyTruckFuelBalance(java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO)));
+        model.put("showAll", false);
         model.put("trucks", small ? List.of(little) : List.of(big)); model.put("isDesktop", desktop);
         model.put("pageSize", "20"); model.put("pageSizeNumber", 20); model.put("currentPage", 0); model.put("totalPages", 1);
         model.put("requestPathWithParams", request.getRequestURI()); model.put("deliveryOrderMaxFileSize", 5242880);

@@ -27,6 +27,8 @@ import sv.timdev.dto.CompanyTruckFuelBalance;
 import sv.timdev.dto.FuelLoanUsageViewDTO;
 import sv.timdev.dto.Status;
 import sv.timdev.entity.CompanyTruck;
+import sv.timdev.entity.CompanySmallTruck;
+import sv.timdev.entity.SmallTruckFuelLoanUsage;
 import sv.timdev.entity.FuelLoan;
 import sv.timdev.entity.FuelLoanUsage;
 import sv.timdev.enums.FuelLoanStatus;
@@ -39,6 +41,10 @@ import sv.timdev.repository.CompanyTruckRepository;
 
 @Service
 public class FuelLoanService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private sv.timdev.repository.CompanySmallTruckRepository companySmallTruckRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private sv.timdev.repository.SmallTruckFuelLoanUsageRepository smallUsageRepository;
     private final FuelLoanRepository repository;
     private final AuditLogService auditLogService;
     private final ObjectMapper mapper;
@@ -246,6 +252,10 @@ public class FuelLoanService {
                     throw new IllegalArgumentException("Cannot delete fuel loan: company truck record #"
                             + record.getId() + " is DEDUCTED.");
                 });
+        if (smallUsageRepository != null && smallUsageRepository.findByFuelLoan_Id(id).stream()
+                .anyMatch(usage -> usage.getCompanySmallTruck().getStatus() == Status.DEDUCTED)) {
+            throw new IllegalArgumentException("Cannot delete fuel loan: small truck record is DEDUCTED.");
+        }
         String before = snapshot(loan);
         releaseUsage(loan);
         repository.delete(loan);
@@ -256,8 +266,10 @@ public class FuelLoanService {
 
     @Transactional(readOnly = true)
     public Set<Long> deletionBlockedLoanIds(List<Long> loanIds) {
-        return loanIds.isEmpty() ? Set.of()
-                : Set.copyOf(usageRepository.findLoanIdsByCompanyTruckStatus(loanIds, Status.DEDUCTED));
+        if (loanIds.isEmpty()) return Set.of();
+        Set<Long> blocked = new java.util.HashSet<>(usageRepository.findLoanIdsByCompanyTruckStatus(loanIds, Status.DEDUCTED));
+        if (smallUsageRepository != null) blocked.addAll(smallUsageRepository.findLoanIdsByCompanySmallTruckStatus(loanIds, Status.DEDUCTED));
+        return Set.copyOf(blocked);
     }
 
     @Transactional(readOnly = true)
@@ -270,6 +282,15 @@ public class FuelLoanService {
                             record.getDate(), record.getTotalDestination(), record.getStatus(),
                             usage.getQuantity(), usage.getCreatedBy(), usage.getCreatedAt());
                 }).toList();
+        usages = new ArrayList<>(usages);
+        if (smallUsageRepository != null) {
+            for (SmallTruckFuelLoanUsage usage : smallUsageRepository.findByFuelLoan_IdOrderByCompanySmallTruck_IdAscIdAsc(id)) {
+                CompanySmallTruck record = usage.getCompanySmallTruck();
+                usages.add(new FuelLoanUsageViewDTO.Usage(record.getId(), record.getTruck().getLicensePlate(),
+                        record.getDate(), "[Small truck] " + record.getTotalDestination(), record.getStatus(),
+                        usage.getQuantity(), usage.getCreatedBy(), usage.getCreatedAt()));
+            }
+        }
         BigDecimal totalUsed = usages.stream().map(FuelLoanUsageViewDTO.Usage::quantity)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         boolean deleteBlocked = usages.stream().anyMatch(usage -> usage.companyTruckStatus() == Status.DEDUCTED);
@@ -305,9 +326,7 @@ public class FuelLoanService {
                 usages.forEach(usage -> affectedLoans.put(usage.getFuelLoan().getId(), usage.getFuelLoan()));
                 deleteUsage(usages);
                 for (FuelLoan loan : affectedLoans.values()) {
-                    BigDecimal retainedUsage = usageRepository.findByFuelLoan_Id(loan.getId()).stream()
-                            .map(FuelLoanUsage::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
-                    updateBalance(loan, loan.getQuantity().subtract(retainedUsage).max(BigDecimal.ZERO), username,
+                    updateBalance(loan, loan.getQuantity().subtract(totalRetainedUsage(loan.getId())).max(BigDecimal.ZERO), username,
                             "Fuel loan usage released for edited company truck record #" + record.getId());
                 }
             }
@@ -357,6 +376,83 @@ public class FuelLoanService {
             }
             updateBalance(loan, remaining, username, "Fuel loan balance calculated from pending company truck records");
         }
+        if (companySmallTruckRepository != null) calculateSmallTruckBalances(truckId, username);
+    }
+
+    @Transactional
+    public void synchronizeCompanySmallTruckLoans(CompanySmallTruck record, Long previousTruckId, String username) {
+        List<Long> truckIds = java.util.stream.Stream.of(previousTruckId, record.getTruck().getId())
+                .distinct().sorted().toList();
+        truckRepository.lockForFuelLoanCalculation(truckIds);
+        // Check linked loan statuses before clearing usage. A completed linked
+        // loan protects every deduction on this record from edit recalculation.
+        if (record.getStatus() == Status.PENDING) {
+            List<SmallTruckFuelLoanUsage> usages = smallUsageRepository.findByCompanySmallTruck_IdOrderByFuelLoan_IdAsc(record.getId());
+            boolean hasCompletedLoan = usages.stream()
+                    .anyMatch(usage -> usage.getFuelLoan().getStatus() == FuelLoanStatus.COMPLETED);
+            if (!usages.isEmpty() && !hasCompletedLoan) {
+                Map<Long, FuelLoan> affectedLoans = new java.util.LinkedHashMap<>();
+                usages.forEach(usage -> affectedLoans.put(usage.getFuelLoan().getId(), usage.getFuelLoan()));
+                deleteSmallUsage(usages);
+                for (FuelLoan loan : affectedLoans.values()) {
+                    updateBalance(loan, loan.getQuantity().subtract(totalRetainedUsage(loan.getId())).max(BigDecimal.ZERO), username,
+                            "Fuel loan usage released for edited company truck record #" + record.getId());
+                }
+            }
+        }
+        truckIds.forEach(truckId -> calculateTruckBalances(truckId, username));
+    }
+
+    private void calculateSmallTruckBalances(Long truckId, String username) {
+        List<CompanySmallTruck> records = companySmallTruckRepository.findByTruck_IdAndStatusOrderByIdAsc(truckId, Status.PENDING);
+        // Snapshot eligibility before allocating. An eligible record may cover
+        // multiple loans in this calculation, but completed usage blocks later runs.
+        Set<Long> completedRecordIds = records.isEmpty() ? Set.of()
+                : Set.copyOf(smallUsageRepository.findCompanySmallTruckIdsByLoanStatus(
+                        records.stream().map(CompanySmallTruck::getId).toList(), FuelLoanStatus.COMPLETED));
+        List<FuelLoan> loans = repository.findByTruck_IdAndStatusNotOrderByIdAsc(truckId, FuelLoanStatus.COMPLETED);
+        Map<Long, BigDecimal> usedByRecord = smallUsedQuantities(records);
+        int recordIndex = 0;
+        // Keep using the current record for later loans until its available oil
+        // is exhausted. Include persisted usage so repeated calculations are safe.
+        for (FuelLoan loan : loans) {
+            if (loan.getStatus() == FuelLoanStatus.COMPLETED) continue;
+            BigDecimal quantity = loan.getQuantity();
+            if (quantity == null || quantity.signum() <= 0) continue;
+            BigDecimal remaining = loan.getBalance();
+            while (remaining.signum() > 0 && recordIndex < records.size()) {
+                CompanySmallTruck record = records.get(recordIndex);
+                if (completedRecordIds.contains(record.getId())) {
+                    recordIndex++;
+                    continue;
+                }
+                Double oils = record.getTotalOilsChange();
+                if (oils == null || !Double.isFinite(oils) || oils <= 0) {
+                    recordIndex++;
+                    continue;
+                }
+                BigDecimal availableOil = BigDecimal.valueOf(oils).setScale(2, RoundingMode.HALF_UP)
+                        .subtract(usedByRecord.getOrDefault(record.getId(), BigDecimal.ZERO));
+                if (availableOil.signum() <= 0) {
+                    recordIndex++;
+                    continue;
+                }
+                BigDecimal used = availableOil.min(remaining);
+                smallUsageRepository.save(new SmallTruckFuelLoanUsage(loan, record, used, username));
+                usedByRecord.merge(record.getId(), used, BigDecimal::add);
+                remaining = remaining.subtract(used);
+                if (used.compareTo(availableOil) == 0) recordIndex++;
+            }
+            updateBalance(loan, remaining, username, "Fuel loan balance calculated from pending company truck records");
+        }
+    }
+
+    private BigDecimal totalRetainedUsage(Long loanId) {
+        BigDecimal used = usageRepository.findByFuelLoan_Id(loanId).stream()
+                .map(FuelLoanUsage::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (smallUsageRepository != null) used = used.add(smallUsageRepository.findByFuelLoan_Id(loanId).stream()
+                .map(SmallTruckFuelLoanUsage::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add));
+        return used;
     }
 
     private void updateBalance(FuelLoan loan, BigDecimal remaining, String username, String description) {
@@ -374,6 +470,12 @@ public class FuelLoanService {
 
     private void releaseUsage(FuelLoan loan) {
         deleteUsage(usageRepository.findByFuelLoan_Id(loan.getId()));
+        if (smallUsageRepository != null) deleteSmallUsage(smallUsageRepository.findByFuelLoan_Id(loan.getId()));
+    }
+
+    private void deleteSmallUsage(List<SmallTruckFuelLoanUsage> usages) {
+        smallUsageRepository.deleteAll(usages);
+        smallUsageRepository.flush();
     }
 
     private void deleteUsage(List<FuelLoanUsage> usages) {
@@ -394,6 +496,28 @@ public class FuelLoanService {
     @Transactional(readOnly = true)
     public Map<Long, CompanyTruckFuelBalance> companyTruckBalances(List<CompanyTruck> records) {
         Map<Long, BigDecimal> used = usedQuantities(records);
+        Map<Long, CompanyTruckFuelBalance> balances = new HashMap<>();
+        records.forEach(record -> {
+            // A loan can span several records; show only this record's applied quantity.
+            BigDecimal usedQuantity = used.getOrDefault(record.getId(), BigDecimal.ZERO);
+            balances.put(record.getId(), CompanyTruckFuelBalance.from(
+                    record.getTotalOilsChange(), usedQuantity, usedQuantity));
+        });
+        return balances;
+    }
+
+    private Map<Long, BigDecimal> smallUsedQuantities(List<CompanySmallTruck> records) {
+        Map<Long, BigDecimal> result = new HashMap<>();
+        if (!records.isEmpty()) {
+            smallUsageRepository.sumByCompanySmallTruckIds(records.stream().map(CompanySmallTruck::getId).toList())
+                    .forEach(total -> result.put(total.getCompanySmallTruckId(), total.getQuantity()));
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, CompanyTruckFuelBalance> companySmallTruckBalances(List<CompanySmallTruck> records) {
+        Map<Long, BigDecimal> used = smallUsedQuantities(records);
         Map<Long, CompanyTruckFuelBalance> balances = new HashMap<>();
         records.forEach(record -> {
             // A loan can span several records; show only this record's applied quantity.

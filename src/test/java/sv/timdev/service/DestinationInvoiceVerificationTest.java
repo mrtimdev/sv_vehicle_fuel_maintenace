@@ -73,15 +73,15 @@ class DestinationInvoiceVerificationTest {
         invoice.setReceipt(1);
         invoice.setOther(0);
         var result = service.verifyAllFields(1L,
-                List.of(field("khb", true, null), field("receipt", false, "Missing receipt")), null);
+                List.of(field("khb", true, null), field("receipt", false, "Missing receipt"), field("other", false, "Custom explanation")), null);
 
         assertEquals(List.of("khb", "receipt"), invoice.getPositiveFields());
         assertTrue(result.isAllActioned());
-        assertEquals(2, result.getActionedCount());
+        assertEquals(3, result.getActionedCount());
         assertEquals(1, result.getVerifiedCount());
         assertFalse(result.isAllVerified());
         assertEquals("Missing receipt", result.getReceiptReason());
-        assertNull(result.getOtherVerified());
+        assertEquals(Boolean.FALSE, result.getOtherVerified());
     }
 
     @Test
@@ -104,6 +104,8 @@ class DestinationInvoiceVerificationTest {
         result.setInvoice(invoice);
         result.setKhbVerified(true);
         invoice.setKhb(1);
+        invoice.setOther(1);
+        result.setOtherVerified(true);
         assertTrue(result.isAllActioned());
         assertTrue(result.isAllVerified());
 
@@ -116,11 +118,24 @@ class DestinationInvoiceVerificationTest {
 
         invoice.setKhb(0);
         invoice.setReceipt(0);
+        invoice.setOther(0);
         result.setOtherVerified(true);
         assertFalse(result.isAllActioned());
         assertEquals(0, result.getActionedCount());
         result.setOtherReason("No invoices");
         assertTrue(result.isAllActioned());
+    }
+
+    @Test
+    void positiveKhbStillRequiresCustomReasonUnlessOtherIsPositive() {
+        invoice.setKhb(1);
+        assertThrows(ResponseStatusException.class, () -> service.verifyAllFields(1L, List.of(field("khb", true, null)), null));
+        var result = service.verifyAllFields(1L, List.of(field("khb", true, null), field("other", false, "KHB only")), null);
+        assertTrue(result.isAllActioned()); assertEquals(2, result.getActionedCount());
+        invoice.setOther(1);
+        assertThrows(ResponseStatusException.class, () -> service.toggleFieldVerification(1L, "other", false, " ", null));
+        result = service.verifyAllFields(1L, List.of(field("khb", true, null), field("other", true, null)), null);
+        assertTrue(result.isAllActioned()); assertNull(result.getOtherReason());
     }
 
     private Map<String, Object> field(String name, boolean verified, String reason) {

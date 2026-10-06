@@ -1,0 +1,20 @@
+<section xmlns:th="http://www.thymeleaf.org" th:fragment="row(row,index)" class="fs-panel fs-user-row" th:attr="data-user-id=${row.userId}">
+    <input type="hidden" data-row-field="userId" th:name="${'rows['+index+'].userId'}" th:value="${row.userId}">
+    <div class="fs-user-row-head">
+        <div class="fs-user-identity"><span class="fs-user-avatar"><i class="fas fa-user"></i></span><div><span class="fs-label" th:text="#{fuel_shift.operator}"></span><h2 class="fs-user-name" th:text="${row.userId==null?'':userNames.get(row.userId)}"></h2></div></div>
+        <button type="button" class="fs-button fs-remove-user" th:attr="aria-label=#{fuel_shift.setup.cancel_user}"><i class="fas fa-times"></i><span th:text="#{fuel_shift.setup.cancel_user}"></span></button>
+    </div>
+    <fieldset><legend class="fs-label" th:text="#{fuel_shift.setup.choose}"></legend><p class="fs-selection-count fs-muted" aria-live="polite" th:attr="data-label=#{fuel_shift.setup.cabinet_count}"></p>
+        <div class="fs-cabinet-options">
+            <label th:each="cabinet : ${cabinets}" class="fs-cabinet-option">
+                <input type="checkbox" data-row-field="cabinetNos" th:name="${'rows['+index+'].cabinetNos'}" th:value="${cabinet.id}" th:checked="${row.cabinetNos.contains(cabinet.id)}">
+                <img th:if="${cabinet.imageKey!=null}" loading="lazy" th:src="@{/admin/fuel-shifts/cabinets/{id}/image(id=${cabinet.id})}" th:alt="${cabinet.name}">
+                <span th:unless="${cabinet.imageKey!=null}" class="fs-cabinet-placeholder"><i class="fas fa-gas-pump"></i></span>
+                <span class="fs-cabinet-option-name" th:text="${cabinet.name}"></span>
+            </label>
+        </div>
+        <p th:if="${cabinets.empty}" class="fs-note" th:text="#{fuel_cabinet.empty}"></p>
+        <p class="fs-muted fs-zero-hint" th:text="#{fuel_shift.setup.zero_help}"></p>
+    </fieldset>
+    <label class="fs-row-photo-option"><input type="checkbox" data-row-field="allowPhotos" th:name="${'rows['+index+'].allowPhotos'}" value="true" th:checked="${row.allowPhotos}"><span><strong th:text="#{fuel_shift.setup.photos}"></strong><small class="fs-muted" th:text="#{fuel_shift.setup.photos_help}"></small></span></label>
+</section>

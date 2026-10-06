@@ -102,8 +102,7 @@ public class DestinationInvoiceService {
             verify.setInvoice(invoice);
         }
 
-        List<String> requiredFields = invoice.getPositiveFields().isEmpty()
-                ? List.of("other") : invoice.getPositiveFields();
+        List<String> requiredFields = invoice.getRequiredFields();
         if (fields == null || fields.size() != requiredFields.size()
                 || !fields.stream().map(f -> f.get("field")).collect(java.util.stream.Collectors.toSet())
                         .equals(new java.util.HashSet<>(requiredFields))) {
@@ -131,8 +130,8 @@ public class DestinationInvoiceService {
 
     private void validateVerificationField(DestinationInvoice invoice, String field,
             boolean verified, String reason) {
-        boolean noInvoices = invoice.getPositiveFields().isEmpty();
-        if (noInvoices ? !"other".equals(field) : !invoice.getPositiveFields().contains(field)) {
+        boolean noInvoices = "other".equals(field) && invoice.isCustomReasonRequired();
+        if (!invoice.getRequiredFields().contains(field)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This invoice field does not require verification.");
         }
         if ((noInvoices && verified) || ((!verified || noInvoices) && (reason == null || reason.isBlank()))) {

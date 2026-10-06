@@ -16,6 +16,7 @@
                         <th style="width: 120px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{total_distance}">ចម្ងាយសរុប</th>
                         <th style="width: 120px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{measurement}"></th>
                         <th style="width: 120px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{fuel_quantity}">ចំនួនប្រេង</th>
+                        <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">ប្រេងខ្ចី (Fuel Loan)</th>
                         <th style="width: 150px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{total_fuel_fill_for_truck}">សរុបប្រេងចាក់អោយឡាន</th>
                         
                         <th style="width: 120px;"  class="p-3 text-center text-gray-700 border border-gray-300 dark:border-gray-700 bg-yellow-500" th:text="#{status}">ស្ថានភាពចាក់ប្រេង</th>
@@ -27,7 +28,7 @@
                 </thead>
 
                 <tbody>
-                    <tr th:each="data, iterStat : ${trucks}" class="do-record border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300">
+                    <tr th:each="data, iterStat : ${trucks}" th:with="fuelBalance=${fuelLoanBalances[data.id]}" class="do-record border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300">
                         <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" 
                                     th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}">1
                                 </td>
@@ -39,7 +40,8 @@
                             th:text="${data.measurement}"
                         ></td>
                         <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${data.getLitreQuantityFormat()}"></td>
-                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700 font-extrabold" th:text="${data.getTotalOilsChangeFormat()}"></td>
+                        <td class="text-center p-3 text-amber-700 dark:text-amber-300 border border-gray-300 dark:border-gray-700" th:text="${fuelBalance.loanQuantityFormat}"></td>
+                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700 font-extrabold" th:text="${fuelBalance.remainingQuantityFormat}"></td>
 
                         <td class="p-3 border text-center border-gray-300 dark:border-gray-700">
                             <span th:class="${data.status.name == 'PENDING' ? 

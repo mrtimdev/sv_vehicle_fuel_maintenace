@@ -21,13 +21,14 @@ public class WebConfig implements WebMvcConfigurer {
         // base name of your message files (messages.properties, messages_km.properties…)
         messageSource.setBasename("messages");
         messageSource.setDefaultEncoding("UTF-8");
+        messageSource.setFallbackToSystemLocale(false);
         return messageSource;
     }
 
     @Bean
     public LocaleResolver localeResolver() {
         SessionLocaleResolver slr = new SessionLocaleResolver();
-        slr.setDefaultLocale(Locale.ENGLISH);
+        slr.setDefaultLocale(Locale.forLanguageTag("km"));
         return slr;
     }
 

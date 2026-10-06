@@ -22,6 +22,10 @@ import sv.timdev.enums.ReviseStatus;
 
 @Repository
 public interface CompanySmallTruckRepository extends JpaRepository<CompanySmallTruck, Long> {
+        @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"truck"})
+        List<CompanySmallTruck> findByFuelShift_IdOrderByIdAsc(Long shiftId);
+
+        List<CompanySmallTruck> findByTruck_IdAndStatusOrderByIdAsc(Long truckId, Status status);
 
         @Query("""
                 SELECT c FROM CompanySmallTruck c JOIN FETCH c.truck

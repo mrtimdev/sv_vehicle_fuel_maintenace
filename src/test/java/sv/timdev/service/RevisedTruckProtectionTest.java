@@ -22,6 +22,7 @@ class RevisedTruckProtectionTest {
     @Mock sv.timdev.repository.TruckRepository trucks;
     @Mock CompanySmallTruckRepository smallRepository;
     @Mock sv.timdev.repository.FuelLoanUsageRepository fuelLoanUsageRepository;
+    @Mock sv.timdev.repository.SmallTruckFuelLoanUsageRepository smallFuelLoanUsageRepository;
     @Mock TemporaryCompanyTruckMatchingService temporaryMatchingService;
     @Mock TemporaryCompanySmallTruckMatchingService temporarySmallMatchingService;
     @InjectMocks CompanyTruckService bigService;
@@ -48,7 +49,7 @@ class RevisedTruckProtectionTest {
     @Test void nonRevisedRecordsCanStillBeDeleted() {
         CompanyTruck big = new CompanyTruck(); big.setReviseStatus(ReviseStatus.PENDING);
         var truck = new sv.timdev.entity.Truck(); truck.setId(3L); big.setTruck(truck);
-        CompanySmallTruck small = new CompanySmallTruck(); small.setReviseStatus(ReviseStatus.NONE);
+        CompanySmallTruck small = new CompanySmallTruck(); small.setReviseStatus(ReviseStatus.NONE); small.setTruck(truck);
         when(bigRepository.findById(1L)).thenReturn(Optional.of(big));
         when(smallRepository.findById(2L)).thenReturn(Optional.of(small));
         bigService.deleteById(1L); smallService.deleteById(2L);
@@ -63,4 +64,13 @@ class RevisedTruckProtectionTest {
         assertThrows(IllegalStateException.class, () -> bigService.deleteTruck(1L));
         verify(bigRepository, never()).deleteById(any());
     }
+    @Test void smallTruckWithLoanUsageCannotBeDeleted() {
+        CompanySmallTruck record = new CompanySmallTruck();
+        when(smallRepository.findById(1L)).thenReturn(Optional.of(record));
+        when(smallFuelLoanUsageRepository.existsByCompanySmallTruck_Id(1L)).thenReturn(true);
+        assertThrows(IllegalStateException.class, () -> smallService.deleteById(1L));
+        assertThrows(IllegalStateException.class, () -> smallService.deleteTruck(1L));
+        verify(smallRepository, never()).deleteById(any());
+    }
+
 }

@@ -70,6 +70,7 @@ import sv.timdev.util.CompanyTruckImportTemplate;
 @AllArgsConstructor
 @RequestMapping("/company-trucks")
 public class CompanyTruckController {
+    private sv.timdev.service.FuelShiftService fuelShiftService;
 
     private CompanyTruckService service;
     private TruckService truckService;
@@ -705,6 +706,7 @@ public class CompanyTruckController {
         return dateTime.format(formatter);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @GetMapping("/status/update")
     public String changeOilStatus(
             @RequestParam("id") Long id,
@@ -731,6 +733,13 @@ public class CompanyTruckController {
 
         switch (action.toUpperCase()) {
             case "DEDUCTED" -> {
+                if (truck.getStatus() == Status.DEDUCTED) return "redirect:" + backUrl;
+                sv.timdev.entity.FuelShift operationShift;
+                try { operationShift = fuelShiftService.operationShift(user); }
+                catch (IllegalArgumentException shiftRequired) {
+                    redirectAttributes.addFlashAttribute("error", shiftRequired.getMessage());
+                    return "redirect:/fuel-shifts?required=true&returnTo=/company-trucks/user-record";
+                }
                 DestinationInvoice invoice = truck.getDestination() != null
                         ? truck.getDestination().getInvoice() : null;
                 if (isByAdmin == null && invoice != null
@@ -740,6 +749,7 @@ public class CompanyTruckController {
                             : "សូមផ្ទៀងផ្ទាត់បុងដឹកទំនិញមុនពេលបន្ត");
                     return "redirect:" + backUrl;
                 }
+                truck.setFuelShift(operationShift);
                 truck.setStatus(Status.DEDUCTED);
 
                 if (isByAdmin == null) {
@@ -1114,6 +1124,7 @@ public class CompanyTruckController {
         model.addAttribute("query", query);
         model.addAttribute("startDate", startDate);
         model.addAttribute("endDate", endDate);
+        model.addAttribute("fuelLoanBalances", fuelLoanService.companyTruckBalances(trucks));
         return "company-trucks/trucks_for_users_mark_report";
     }
 

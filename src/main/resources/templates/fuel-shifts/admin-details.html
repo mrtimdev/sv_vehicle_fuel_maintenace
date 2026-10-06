@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<th:block th:insert="~{layouts/main :: layout(~{::content}, #{fuel_shift.details_title})}">
+<main th:fragment="content" class="fs-page fs-admin-details">
+    <link rel="stylesheet" th:href="@{/css/fuel-shift.css}">
+    <header class="fs-head">
+        <div><a class="fs-muted" th:href="@{/admin/fuel-shifts/reports}" th:text="#{fuel_shift.report_link}"></a><h1 th:text="${shift.shiftNo}"></h1></div>
+        <span class="fs-badge" th:text="#{${'fuel_shift.status.'+shift.status.name()}}"></span>
+    </header>
+    <p th:if="${shift.deleted}" class="fs-note fs-error" th:text="#{fuel_shift.delete.notice}"></p>
+    <p th:if="${error}" class="fs-note fs-error" role="alert" th:text="${error}"></p>
+    <p th:if="${success}" class="fs-note fs-success" role="status" th:text="${success}"></p>
+    <section class="fs-panel fs-summary-grid">
+        <div><p class="fs-label" th:text="#{fuel_shift.operator}"></p><strong th:text="${shift.operator.username}"></strong></div>
+        <div><p class="fs-label" th:text="#{fuel_shift.opened}"></p><strong th:text="${#temporals.format(shift.openedAt,'dd MMM yyyy HH:mm')}"></strong></div>
+        <div th:if="${shift.closedAt != null}"><p class="fs-label" th:text="#{fuel_shift.closed}"></p><strong th:text="${#temporals.format(shift.closedAt,'dd MMM yyyy HH:mm')}"></strong><p class="fs-muted" th:text="${shift.closedBy?.username}"></p></div>
+        <div th:if="${shift.verifiedAt != null}"><p class="fs-label" th:text="#{fuel_shift.verified}"></p><strong th:text="${#temporals.format(shift.verifiedAt,'dd MMM yyyy HH:mm')}"></strong><p class="fs-muted" th:text="${shift.verifiedBy?.username}"></p></div>
+    </section>
+    <section class="fs-panel">
+        <h2 th:text="#{fuel_shift.detail.reconciliation}"></h2>
+        <p class="fs-muted" th:text="#{fuel_shift.detail.calculation_help}"></p>
+        <div class="fs-detail-totals">
+            <div><span class="fs-label" th:text="#{fuel_shift.detail.record_count}"></span><strong class="fs-reading" th:text="${report.recordCount()}"></strong></div>
+            <div><span class="fs-label" th:text="#{fuel_shift.detail.record_fuel}"></span><strong th:replace="~{fuel-shifts/admin-detail-parts :: litres(${report.fuel()})}"></strong></div>
+            <div><span class="fs-label" th:text="#{fuel_shift.detail.loan}"></span><strong th:replace="~{fuel-shifts/admin-detail-parts :: litres(${report.loan()})}"></strong></div>
+            <div><span class="fs-label" th:text="#{fuel_shift.detail.net}"></span><strong th:replace="~{fuel-shifts/admin-detail-parts :: litres(${report.remaining()})}"></strong></div>
+            <div><span class="fs-label" th:text="#{fuel_shift.grand_total}"></span><strong th:replace="~{fuel-shifts/admin-detail-parts :: litres(${shift.grandTotal})}"></strong></div>
+            <div><span class="fs-label" th:text="#{fuel_shift.detail.difference}"></span><strong th:replace="~{fuel-shifts/admin-detail-parts :: litres(${report.difference()})}"></strong></div>
+        </div>
+        <p class="fs-note" th:if="${shift.status.name() == 'OPEN'}" th:text="#{fuel_shift.detail.open_help}"></p>
+    </section>
+    <section class="fs-panel fs-comparison">
+        <h2 th:text="#{fuel_shift.detail.comparison}"></h2>
+        <p class="fs-muted" th:text="#{fuel_shift.detail.comparison_help}"></p>
+        <div class="fs-detail-table"><table class="fs-table">
+            <thead><tr><th th:text="#{fuel_shift.detail.source}"></th><th th:text="#{fuel_shift.litre}"></th></tr></thead>
+            <tbody>
+                <tr><td th:text="#{company_trucks} + ' · ' + #{fuel_shift.detail.net}"></td><td th:insert="~{fuel-shifts/admin-detail-parts :: litres(${report.companyTrucks.remaining})}"></td></tr>
+                <tr><td th:text="#{company_small_trucks} + ' · ' + #{fuel_shift.detail.net}"></td><td th:insert="~{fuel-shifts/admin-detail-parts :: litres(${report.smallTrucks.remaining})}"></td></tr>
+                <tr class="fs-comparison-total"><td th:text="#{fuel_shift.detail.combined}"></td><td th:insert="~{fuel-shifts/admin-detail-parts :: litres(${report.remaining()})}"></td></tr>
+                <tr th:each="cabinet : ${shift.cabinetNos}"><td th:text="(${shift.cabinetName(cabinet)} ?: #{fuel_shift.cabinet(${cabinet})}) + ' · ' + #{fuel_shift.usage}"></td><td th:insert="~{fuel-shifts/admin-detail-parts :: litres(${shift.cabinetTotal(cabinet)})}"></td></tr>
+                <tr class="fs-comparison-total"><td th:text="#{fuel_shift.detail.cabinet_usage}"></td><td th:insert="~{fuel-shifts/admin-detail-parts :: litres(${shift.grandTotal})}"></td></tr>
+                <tr><td th:text="#{fuel_shift.detail.difference}"></td><td th:insert="~{fuel-shifts/admin-detail-parts :: litres(${report.difference()})}"></td></tr>
+            </tbody>
+        </table></div>
+        <p class="fs-note" role="status" th:if="${report.difference() != null}" th:text="${report.difference().signum() == 0} ? #{fuel_shift.detail.balanced} : (${report.difference().signum() > 0} ? #{fuel_shift.detail.meter_higher} : #{fuel_shift.detail.records_higher})"></p>
+    </section>
+    <section th:replace="~{fuel-shifts/admin-detail-parts :: records(${report.companyTrucks},#{company_trucks},'big')}"></section>
+    <section th:replace="~{fuel-shifts/admin-detail-parts :: records(${report.smallTrucks},#{company_small_trucks},'small')}"></section>
+    <section class="fs-panel">
+        <h2 th:text="#{fuel_shift.detail.meters}"></h2>
+        <div class="fs-grid">
+            <article class="fs-cabinet" th:each="cabinet : ${shift.cabinetNos}">
+                <h2 th:text="${shift.cabinetName(cabinet)} ?: #{fuel_shift.cabinet(${cabinet})}"></h2>
+                <div class="fs-meter" th:each="meter : ${shift.meters}" th:if="${meter.cabinetNo == cabinet}">
+                    <h3 th:text="#{fuel_shift.meter(${meter.meterNo})}"></h3>
+                    <div class="fs-values">
+                        <div><span class="fs-label" th:text="#{fuel_shift.start}"></span><strong th:replace="~{fuel-shifts/admin-detail-parts :: litres(${meter.startReading})}"></strong></div>
+                        <div><span class="fs-label" th:text="#{fuel_shift.current}"></span><strong th:replace="~{fuel-shifts/admin-detail-parts :: litres(${meter.currentReading})}"></strong></div>
+                    </div>
+                    <div><span class="fs-label" th:text="#{fuel_shift.usage}"></span><strong th:replace="~{fuel-shifts/admin-detail-parts :: litres(${meter.usage})}"></strong></div>
+                </div>
+                <div class="fs-total"><span th:text="#{fuel_shift.cabinet_total}"></span><strong th:replace="~{fuel-shifts/admin-detail-parts :: litres(${shift.cabinetTotal(cabinet)})}"></strong></div>
+            </article>
+        </div>
+        <div th:replace="~{fuel-shifts/report-list :: photos(${shift})}"></div>
+    </section>
+    <form th:if="${!shift.deleted and shift.status.name() == 'CLOSED'}" method="post" th:action="@{/admin/fuel-shifts/reports/{id}/verify(id=${shift.id})}" class="fs-actionbar">
+        <a class="fs-button" th:href="@{/admin/fuel-shifts/reports}" th:text="#{fuel_shift.report_link}"></a>
+        <button class="fs-button fs-primary" type="submit" th:text="#{fuel_shift.verify}"></button>
+    </form>
+    <script th:src="@{/js/fuel-shift-admin-details.js}" defer></script>
+</main>
+</th:block>
+</html>

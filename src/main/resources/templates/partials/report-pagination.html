@@ -1,0 +1,27 @@
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="pagination(basePath)">
+    <link rel="stylesheet" th:href="@{/css/report-pagination.css}">
+    <div class="report-pagination" th:with="pages=${T(java.lang.Math).max(totalPages, 1)}, windowStart=${T(java.lang.Math).max(0, T(java.lang.Math).min(currentPage - 2, pages - 5))}, windowEnd=${T(java.lang.Math).min(pages - 1, windowStart + 4)}">
+        <p class="report-page-summary" th:text="${showAll ? 'Showing all records' : 'Page ' + (currentPage + 1) + ' of ' + pages}"></p>
+        <nav th:if="${!showAll}" aria-label="Report pagination" class="report-page-controls">
+            <a th:if="${currentPage > 0}" class="report-page-link report-page-direction" rel="prev"
+               th:href="@{${basePath}(page=${currentPage - 1},size=${pageSize},query=${query},licensePlate=${licensePlate},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : null},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : null})}">‹ <span>Prev</span></a>
+            <span th:if="${currentPage == 0}" class="report-page-link report-page-direction is-disabled" aria-disabled="true">‹ <span>Prev</span></span>
+            <a th:if="${windowStart > 0}" class="report-page-link" aria-label="Page 1"
+               th:href="@{${basePath}(page=0,size=${pageSize},query=${query},licensePlate=${licensePlate},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : null},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : null})}">1</a>
+            <span th:if="${windowStart > 1}" class="report-page-ellipsis" aria-hidden="true">…</span>
+            <th:block th:each="i : ${#numbers.sequence(windowStart, windowEnd)}">
+                <a class="report-page-link" th:classappend="${i == currentPage ? 'is-current' : ''}"
+                   th:attr="aria-current=${i == currentPage ? 'page' : null},aria-label=${'Page ' + (i + 1)}" th:text="${i + 1}"
+                   th:href="@{${basePath}(page=${i},size=${pageSize},query=${query},licensePlate=${licensePlate},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : null},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : null})}"></a>
+            </th:block>
+            <span th:if="${windowEnd < pages - 2}" class="report-page-ellipsis" aria-hidden="true">…</span>
+            <a th:if="${windowEnd < pages - 1}" class="report-page-link" th:text="${pages}" th:attr="aria-label=${'Page ' + pages}"
+               th:href="@{${basePath}(page=${pages - 1},size=${pageSize},query=${query},licensePlate=${licensePlate},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : null},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : null})}"></a>
+            <a th:if="${currentPage < pages - 1}" class="report-page-link report-page-direction" rel="next"
+               th:href="@{${basePath}(page=${currentPage + 1},size=${pageSize},query=${query},licensePlate=${licensePlate},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : null},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : null})}"><span>Next</span> ›</a>
+            <span th:if="${currentPage >= pages - 1}" class="report-page-link report-page-direction is-disabled" aria-disabled="true"><span>Next</span> ›</span>
+        </nav>
+        <a class="report-page-toggle" th:text="${showAll ? 'Show pages' : 'Show all'}"
+           th:href="@{${basePath}(page=0,all=${!showAll},size=${pageSize},query=${query},licensePlate=${licensePlate},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : null},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : null})}"></a>
+    </div>
+</th:block>

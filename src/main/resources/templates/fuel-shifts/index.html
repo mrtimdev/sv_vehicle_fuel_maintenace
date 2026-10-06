@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<th:block th:insert="~{layouts/main :: layout(~{::content}, #{fuel_shift.title})}">
+    <main th:fragment="content" class="fs-page">
+        <link rel="stylesheet" th:href="@{/css/fuel-shift.css}">
+        <header class="fs-head">
+            <div>
+                <p class="fs-eyebrow" th:text="#{fuel_shift.station}"></p>
+                <h1 th:text="#{fuel_shift.title}"></h1>
+            </div>
+            <div th:if="${canViewHistory == true}" class="fs-links"><a class="fs-button"
+                    th:href="@{/fuel-shifts/history}"><i class="fas fa-history"></i><span
+                        th:text="#{fuel_shift.history_link}"></span></a></div>
+        </header>
+        <div th:if="${admin}" class="fs-links" style="margin-bottom:16px"><a class="fs-button"
+                th:href="@{/admin/fuel-shifts/setup}" th:text="#{fuel_shift.setup.title}"></a><a class="fs-button"
+                th:href="@{/admin/fuel-shifts/reports}" th:text="#{fuel_shift.report_link}"></a></div>
+        <p th:if="${required and !#lists.isEmpty(assignedCabinets)}" class="fs-note" th:text="#{fuel_shift.required}">
+        </p>
+        <p th:if="${error}" class="fs-note fs-error" role="alert" th:text="${error}"></p>
+        <p th:if="${success}" class="fs-note fs-success" role="status" th:text="${success}"></p>
+        <section th:if="${activeShift != null}">
+            <div class="fs-panel">
+                <div class="fs-history-top">
+                    <div>
+                        <p class="fs-eyebrow" th:text="#{fuel_shift.current_shift}"></p>
+                        <h2 th:text="${activeShift.shiftNo}"></h2>
+                    </div><span class="fs-badge" th:text="#{fuel_shift.status.OPEN}"></span>
+                </div>
+                <div class="fs-summary-grid">
+                    <div>
+                        <p class="fs-label" th:text="#{fuel_shift.operator}"></p><strong
+                            th:text="${activeShift.operator.username}"></strong>
+                    </div>
+                    <div>
+                        <p class="fs-label" th:text="#{fuel_shift.opened}"></p><strong
+                            th:text="${#temporals.format(activeShift.openedAt,'dd MMM HH:mm')}"></strong>
+                    </div>
+                </div>
+            </div>
+            <div class="fs-stepper"><span th:text="#{fuel_shift.step.open}"></span><span class="current"
+                    th:text="#{fuel_shift.step.fuel}"></span><span th:text="#{fuel_shift.step.close}"></span></div>
+            <div class="fs-grid">
+                <article class="fs-cabinet" th:each="cabinet : ${activeShift.cabinetNos}">
+                    <div class="fs-cabinet-heading">
+                        <h2 th:text="${activeShift.cabinetName(cabinet)} ?: #{fuel_shift.cabinet(${cabinet})}"></h2>
+                        <span class="fs-cabinet-icon"><i class="fas fa-gas-pump"></i></span>
+                    </div>
+                    <div class="fs-meter" th:each="meter : ${activeShift.meters}" th:if="${meter.cabinetNo == cabinet}">
+                        <h3 th:text="#{fuel_shift.meter(${meter.meterNo})}"></h3>
+                        <p class="fs-label" th:text="#{fuel_shift.start}"></p>
+                        <p class="fs-reading"
+                            th:text="${#numbers.formatDecimal(meter.startReading,1,'COMMA',3,'POINT')} + ' ' + #{fuel_shift.litre}">
+                        </p>
+                    </div>
+                </article>
+            </div>
+            <div class="fs-actionbar"><a class="fs-button" th:href="@{/fuel-shifts/{id}(id=${activeShift.id})}"
+                    th:text="#{fuel_shift.close_details}"></a><a class="fs-button fs-primary" th:href="@{${returnTo}}"
+                    th:text="#{fuel_shift.continue}"></a></div>
+        </section>
+        <section th:if="${activeShift == null and #lists.isEmpty(assignedCabinets)}" class="fs-panel fs-empty"><i
+                class="fas fa-user-cog"></i>
+            <h2 th:text="#{fuel_shift.cabinets.none}"></h2>
+            <p th:unless="${cabinetSetupRequired == true}" class="fs-muted" th:text="#{fuel_shift.setup.open_required}">
+            </p>
+            <p th:if="${cabinetSetupRequired == true}" class="fs-note fs-error" role="alert"
+                th:text="#{fuel_shift.setup.required_help}"></p>
+            <p th:unless="${cabinetSetupRequired == true}" class="fs-muted" th:text="#{fuel_shift.cabinets.zero_help}">
+            </p><a th:unless="${cabinetSetupRequired == true}" class="fs-button fs-primary" style="margin-top:16px"
+                th:href="@{${returnTo}}" th:text="#{fuel_shift.continue}"></a>
+        </section>
+        <form th:if="${activeShift == null and !#lists.isEmpty(assignedCabinets)}" th:action="@{/fuel-shifts/open}"
+            method="post" enctype="multipart/form-data" th:object="${shiftForm}" class="fs-shift-form">
+            <input type="hidden" name="returnTo" th:value="${returnTo}"><input
+                th:each="cabinet,stat : ${assignedCabinets}" type="hidden" th:name="${'cabinetNos['+stat.index+']'}"
+                th:value="${cabinet}">
+            <div class="fs-stepper"><span class="current" th:text="#{fuel_shift.step.open}"></span><span
+                    th:text="#{fuel_shift.step.fuel}"></span><span th:text="#{fuel_shift.step.close}"></span></div>
+            <h2 style="font-size:18px;font-weight:800;margin-bottom:14px" th:text="#{fuel_shift.open_new}"></h2>
+            <div th:if="${!#lists.isEmpty(busyCabinets)}" class="fs-note fs-error">
+                <p th:text="#{fuel_shift.cabinet.busy_help}"></p><strong th:each="cabinet : ${busyCabinets}"
+                    th:text="${cabinetCatalog.get(cabinet).name}" style="display:block"></strong>
+            </div>
+            <div class="fs-grid">
+                <article class="fs-cabinet" th:each="cabinet : ${assignedCabinets}">
+                    <div class="fs-cabinet-heading">
+                        <h2 th:text="${cabinetCatalog.get(cabinet).name}"></h2><img class="fs-cabinet-thumbnail"
+                            th:if="${cabinetCatalog.get(cabinet).imageKey!=null}"
+                            th:src="@{/fuel-shifts/cabinets/{id}/image(id=${cabinet})}"
+                            th:alt="${cabinetCatalog.get(cabinet).name}"><span
+                            th:unless="${cabinetCatalog.get(cabinet).imageKey!=null}" class="fs-cabinet-icon"><i
+                                class="fas fa-gas-pump"></i></span>
+                    </div>
+                    <div class="fs-meter" th:each="meter,stat : ${openingMeters}" th:if="${meter.cabinetNo == cabinet}">
+                        <h3 th:text="#{fuel_shift.meter(${meter.meterNo})}"></h3><label class="fs-label"
+                            th:for="${'reading-'+stat.index}" th:text="#{fuel_shift.start}"></label><input
+                            class="fs-input" type="number" inputmode="decimal" min="0" max="9999999999999999.999"
+                            step="0.001" required th:id="${'reading-'+stat.index}"
+                            th:field="*{readings[__${stat.index}__]}"
+                            th:readonly="${meter.reading != null and !supervisor}">
+                        <p class="fs-muted" th:if="${meter.previousShiftNo != null}"
+                            th:text="#{fuel_shift.carried_from(${meter.previousShiftNo})}"></p>
+                        <div th:if="${allowPhotos}" class="fs-photo-upload"><label th:for="${'photo-'+stat.index}"><i
+                                    class="fas fa-camera"></i><span
+                                    th:text="#{fuel_shift.photo.opening}"></span></label><input type="file"
+                                accept="image/jpeg,image/png" capture="environment" th:id="${'photo-'+stat.index}"
+                                th:name="${'photos['+stat.index+']'}"
+                                th:attr="data-photo-preview=${'preview-'+stat.index},data-max-bytes=${maxPhotoBytes},data-size-message=#{fuel_shift.photo.size(${maxPhotoBytes / 1048576})},data-format-message=#{fuel_shift.photo.formats}"><img
+                                class="fs-photo-preview" hidden th:id="${'preview-'+stat.index}"
+                                th:alt="#{fuel_shift.photo.opening}"></div>
+                    </div>
+                </article>
+            </div>
+            <p th:if="${allowPhotos}" class="fs-muted" th:text="#{fuel_shift.photo.help(${maxPhotoBytes / 1048576})}">
+            </p>
+            <div th:if="${supervisor}" class="fs-panel"><label class="fs-label" for="overrideReason"
+                    th:text="#{fuel_shift.override_reason}"></label><textarea id="overrideReason"
+                    th:field="*{overrideReason}" maxlength="2000" class="fs-input"></textarea></div>
+            <div class="fs-actionbar"><button class="fs-button fs-primary" type="submit" th:disabled="${!canOpen}"
+                    th:text="#{fuel_shift.open}"></button></div>
+        </form>
+        <script th:src="@{/js/fuel-shift-photos.js}" defer></script>
+    </main>
+</th:block>
+
+</html>

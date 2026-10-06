@@ -18,8 +18,16 @@ public class GlobalControllerAdvice {
 
     private final ApplicationSettingService applicationSettingService;
 
-    public GlobalControllerAdvice(ApplicationSettingService applicationSettingService) {
+    private final sv.timdev.service.FuelShiftService fuelShifts;
+
+    public GlobalControllerAdvice(ApplicationSettingService applicationSettingService, sv.timdev.service.FuelShiftService fuelShifts) {
         this.applicationSettingService = applicationSettingService;
+        this.fuelShifts = fuelShifts;
+    }
+
+    @ModelAttribute("fuelShiftMenuAccess")
+    public boolean fuelShiftMenuAccess(@AuthenticationPrincipal CustomUserDetails principal) {
+        return principal != null && fuelShifts.canViewHistory(principal.getUser());
     }
 
     @ModelAttribute("setting")

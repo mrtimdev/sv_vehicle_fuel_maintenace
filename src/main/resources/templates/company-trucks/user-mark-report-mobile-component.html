@@ -1,8 +1,8 @@
 <th:block th:fragment="mobile-view">
     <div class="space-y-4 px-2">
 
-        <div th:each="data, iterStat : ${trucks}" 
-             class="do-record bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-md p-4 transform transition duration-200 hover:scale-105">
+        <div th:each="data, iterStat : ${trucks}" th:with="fuelBalance=${fuelLoanBalances[data.id]}"
+             class="do-record bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-md p-4 transition duration-200">
             
             <!-- Card Header -->
             <div class="flex justify-between items-center mb-3">
@@ -76,10 +76,14 @@
 
             </div>
 
+            <div class="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-center dark:border-amber-800 dark:bg-amber-900/20">
+                <p class="text-sm text-amber-800 dark:text-amber-200">ប្រេងខ្ចី (Fuel Loan)</p>
+                <p class="text-xl font-bold text-amber-900 dark:text-amber-100" th:text="${fuelBalance.loanQuantityFormat}"></p>
+            </div>
             <!-- Total Oils -->
             <div class="mb-4 p-3 bg-blue-50 dark:bg-blue-900 rounded-lg text-center">
                 <p class="text-gray-500 dark:text-gray-300 text-sm mb-1" th:text="#{total_fuel_fill_for_truck}">Total Fuel for Truck</p>
-                <p class="text-lg font-bold text-blue-600 dark:text-blue-400" th:text="${data.getTotalOilsChangeFormat()}"></p>
+                <p class="text-lg font-bold text-blue-600 dark:text-blue-400" th:text="${fuelBalance.remainingQuantityFormat}"></p>
             </div>
 
             <div th:replace="~{partials/delivery-order :: mobile-details(${data}, '/company-trucks/user-record/report')}"></div>

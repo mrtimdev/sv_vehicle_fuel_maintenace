@@ -49,7 +49,7 @@ class CompanyTruckUserRecordInvoiceTest {
         String html = render(desktop, destination);
 
         assertEquals(1, html.split("class=\"invoice-field-card", -1).length - 1);
-        assertTrue(html.contains("មូលហេតុគ្មានបុងដឹកទំនិញ (បុងផ្សេងៗ)"));
+        assertTrue(html.contains("មូលហេតុបន្ថែម (តម្រូវឱ្យបញ្ចូល)"));
         assertTrue(html.contains("name=\"otherReason\""));
         assertTrue(html.contains("data-reason-only=\"true\""));
         assertFalse(html.contains("invoice-verify-check"));
@@ -75,21 +75,33 @@ class CompanyTruckUserRecordInvoiceTest {
         if (complete) {
             verification.setReceiptVerified(false);
             verification.setReceiptReason("Missing receipt");
+            verification.setOtherReason("Additional explanation");
         }
         destination.getInvoice().setVerify(verification);
 
         String html = render(desktop, destination);
 
-        assertEquals(2, html.split("class=\"invoice-field-card", -1).length - 1);
+        assertEquals(3, html.split("class=\"invoice-field-card", -1).length - 1);
         assertTrue(html.contains("data-field=\"khb\""));
         assertTrue(html.contains("data-field=\"receipt\""));
-        assertFalse(html.contains("data-field=\"other\""));
+        assertTrue(html.contains("data-field=\"other\""));
         assertFalse(html.contains("data-field=\"generalCargo\""));
-        assertFalse(html.contains("invoice-zero-reason"));
+        assertTrue(html.contains("invoice-zero-reason"));
         assertTrue(html.contains("គ្រប់"));
         assertTrue(html.contains("មិនគ្រប់"));
-        assertTrue(html.contains(complete ? ">2/2</span>" : ">1/2</span>"));
+        assertTrue(html.contains(complete ? ">3/3</span>" : ">1/3</span>"));
         assertButtonLocked(html, !complete);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true", "false"})
+    void positiveOtherQuantityHidesCustomReason(boolean desktop) {
+        Destination destination = new Destination(); destination.setOther(1); destination.getInvoice().setId(12L);
+        String html = render(desktop, destination);
+        assertFalse(html.contains("invoice-zero-reason"));
+        assertFalse(html.contains("data-reason-only=\"true\""));
+        assertTrue(html.contains("invoice-verify-check"));
+        assertTrue(html.contains(">0/1</span>"));
     }
 
     private void assertButtonLocked(String html, boolean locked) {

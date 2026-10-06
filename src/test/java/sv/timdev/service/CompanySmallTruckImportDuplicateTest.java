@@ -40,6 +40,8 @@ class CompanySmallTruckImportDuplicateTest {
     @Mock
     private TemporaryCompanySmallTruckMatchingService temporaryMatchingService;
 
+    @Mock private FuelLoanService fuelLoanService;
+
     @InjectMocks
     private CompanySmallTruckService service;
 

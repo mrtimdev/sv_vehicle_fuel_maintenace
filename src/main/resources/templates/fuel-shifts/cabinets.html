@@ -1,0 +1,31 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org">
+<th:block th:insert="~{layouts/main :: layout(~{::content}, #{fuel_cabinet.title})}">
+<main th:fragment="content" class="fs-page">
+    <link rel="stylesheet" th:href="@{/css/fuel-shift.css}">
+    <header class="fs-head"><div><p class="fs-eyebrow" th:text="#{fuel_shift.admin}"></p><h1 th:text="#{fuel_cabinet.title}"></h1></div><a class="fs-button" th:href="@{/admin/fuel-shifts/setup}" th:text="#{fuel_shift.setup.title}"></a></header>
+    <p th:if="${success}" class="fs-note fs-success" role="status" th:text="${success}"></p><p th:if="${error}" class="fs-note fs-error" role="alert" th:text="${error}"></p>
+    <div class="fs-cabinet-management">
+        <form class="fs-panel fs-shift-form" method="post" enctype="multipart/form-data" th:action="@{/admin/fuel-shifts/cabinets}">
+            <h2 th:text="${editing==null}?#{fuel_cabinet.create}:#{fuel_cabinet.edit}"></h2>
+            <input th:if="${editing!=null}" type="hidden" name="id" th:value="${editing.id}">
+            <label class="fs-label" for="cabinet-name" th:text="#{fuel_cabinet.name}"></label>
+            <input id="cabinet-name" class="fs-input" name="name" required maxlength="120" autocomplete="off" th:value="${draftName!=null?draftName:(editing==null?'':editing.name)}">
+            <div class="fs-photo-upload">
+                <label for="cabinet-image"><i class="fas fa-camera"></i><span th:text="#{fuel_cabinet.image}"></span></label>
+                <input id="cabinet-image" type="file" name="image" accept="image/jpeg,image/png" data-photo-preview="cabinet-preview" th:attr="data-max-bytes=${maxPhotoBytes},data-size-message=#{fuel_shift.photo.size(${maxPhotoBytes/1048576})},data-format-message=#{fuel_shift.photo.formats}">
+                <img id="cabinet-preview" class="fs-photo-preview" th:hidden="${editing==null or editing.imageKey==null}" th:src="${editing!=null and editing.imageKey!=null}?@{/admin/fuel-shifts/cabinets/{id}/image(id=${editing.id})}:null" th:alt="#{fuel_cabinet.image}">
+            </div>
+            <p class="fs-muted" th:text="#{fuel_shift.photo.help(${maxPhotoBytes/1048576})}"></p>
+            <label th:if="${editing!=null and editing.imageKey!=null}" class="fs-selection"><input type="checkbox" name="removeImage" value="true"><span th:text="#{fuel_cabinet.remove_image}"></span></label>
+            <div class="fs-links" style="margin-top:16px"><button class="fs-button fs-primary" type="submit" th:text="#{save}"></button><a th:if="${editing!=null}" class="fs-button" th:href="@{/admin/fuel-shifts/cabinets}" th:text="#{cancel}"></a></div>
+        </form>
+        <section><div class="fs-list-heading"><h2 th:text="#{fuel_cabinet.available}"></h2><span class="fs-badge" th:text="${cabinets.size()}"></span></div>
+            <p th:if="${cabinets.empty}" class="fs-panel fs-muted" th:text="#{fuel_cabinet.empty}"></p>
+            <div class="fs-cabinet-library"><article class="fs-panel fs-cabinet-library-card" th:each="cabinet : ${cabinets}">
+                <img th:if="${cabinet.imageKey!=null}" class="fs-cabinet-cover" loading="lazy" th:src="@{/admin/fuel-shifts/cabinets/{id}/image(id=${cabinet.id})}" th:alt="${cabinet.name}">
+                <div th:unless="${cabinet.imageKey!=null}" class="fs-cabinet-cover fs-cabinet-placeholder"><i class="fas fa-gas-pump"></i></div>
+                <div class="fs-cabinet-card-bottom"><h3 th:text="${cabinet.name}"></h3><a class="fs-button" th:href="@{/admin/fuel-shifts/cabinets(edit=${cabinet.id})}" th:text="#{edit}"></a></div>
+            </article></div>
+        </section>
+    </div><script th:src="@{/js/fuel-shift-photos.js}" defer></script>
+</main></th:block></html>

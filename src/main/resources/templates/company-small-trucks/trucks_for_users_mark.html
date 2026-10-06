@@ -4,6 +4,20 @@
 <head>
     <th:block th:insert="~{layouts/main :: head}"></th:block>
     <style>
+        .fuel-loan-danger,
+        .fuel-loan-danger:hover {
+            background-color: #fee2e2 !important;
+        }
+
+        .dark .fuel-loan-danger,
+        .dark .fuel-loan-danger:hover {
+            background-color: #7f1d1d !important;
+        }
+
+        .dark .fuel-loan-danger>td {
+            color: #fee2e2;
+        }
+
         /* Hidden by default */
         .toggle-section {
             display: none;
@@ -14,8 +28,13 @@
         }
     </style>
 </head>
-<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Company Big Trucks')}">
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Company Small Trucks')}">
     <th:block th:fragment="content">
+        <div class="mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-800 dark:bg-gray-800">
+            <span class="font-semibold text-gray-800 dark:text-gray-100" th:text="#{fuel_shift.title}">Fuel Shift Control</span>
+            <a th:href="@{/fuel-shifts(returnTo='/company-small-trucks/user-record')}" class="rounded-lg bg-blue-600 px-4 py-2 text-white" th:text="#{fuel_shift.open_close}">Open / Close shift</a>
+        </div>
+        <link rel="stylesheet" th:href="@{/css/company-small-truck-user-record.css}">
         <div class="">
             <div class="mx-auto sm:px-6 lg:px-8">
 
@@ -141,7 +160,7 @@
 
 
                     <!-- Main Content Container -->
-                    <div class="p-5 bg-white dark:bg-gray-800 rounded-lg shadow-md transition-colors duration-300">
+                    <div>
                         <!-- Mobile View -->
                         <div th:if="${!isDesktop}">
                             <div th:replace="~{company-small-trucks/user-mark-mobile-component :: mobile-view}">

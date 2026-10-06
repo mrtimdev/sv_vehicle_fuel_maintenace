@@ -63,7 +63,17 @@ public class DestinationInvoice extends AuditableUser {
 
     @Transient
     public int getRequiredVerificationCount() {
-        return Math.max(1, getPositiveFields().size());
+        return getRequiredFields().size();
+    }
+
+    @Transient
+    public boolean isCustomReasonRequired() { return getFieldQuantity("other") <= 0; }
+
+    @Transient
+    public List<String> getRequiredFields() {
+        var fields = new java.util.ArrayList<>(getPositiveFields());
+        if (isCustomReasonRequired()) fields.add("other");
+        return fields;
     }
 
     public int getFieldQuantity(String field) {

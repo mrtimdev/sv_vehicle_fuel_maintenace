@@ -9,6 +9,9 @@ import jakarta.servlet.http.HttpSession;
 
 @Controller
 public class HomeController {
+    private final sv.timdev.service.UserLandingPageService landing;
+
+    public HomeController(sv.timdev.service.UserLandingPageService landing) { this.landing = landing; }
 
     @Value("${pusher.beams.instance-id}")
     private String beamsInstanceId;
@@ -18,8 +21,9 @@ public class HomeController {
     
     @GetMapping({"", "/"})
     public String handleRootRequest(Authentication authentication, HttpSession session) {
-        if (authentication != null && authentication.isAuthenticated()) {
-            return "redirect:/dashboard/maintenance";
+        if (authentication != null && authentication.isAuthenticated()
+                && !(authentication instanceof org.springframework.security.authentication.AnonymousAuthenticationToken)) {
+            return "redirect:" + landing.forAuthentication(authentication);
         }
         // Store Pusher Beams info in session
         session.setAttribute("instanceId", beamsInstanceId);

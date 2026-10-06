@@ -58,6 +58,26 @@ public class User {
     )
     private Set<Permission> permissions = new HashSet<>();
 
+    @jakarta.persistence.ElementCollection(fetch = FetchType.EAGER)
+    @jakarta.persistence.CollectionTable(name="user_fuel_cabinets", joinColumns=@jakarta.persistence.JoinColumn(name="user_id"),
+        uniqueConstraints=@UniqueConstraint(columnNames={"user_id","cabinet_no"}))
+    @jakarta.persistence.Column(name="cabinet_no", nullable=false)
+    private Set<Integer> fuelCabinetNos = new java.util.TreeSet<>();
+
+    @jakarta.persistence.Column(name="fuel_shift_photos_allowed", nullable=false)
+    private boolean fuelShiftPhotosAllowed;
+
+    @jakarta.persistence.Column(name="fuel_shift_setup_confirmed", nullable=false, columnDefinition="boolean default false")
+    private boolean fuelShiftSetupConfirmed;
+
+    public boolean isFuelShiftSetupConfirmed() { return fuelShiftSetupConfirmed; }
+    public void setFuelShiftSetupConfirmed(boolean confirmed) { fuelShiftSetupConfirmed = confirmed; }
+
+    public Set<Integer> getFuelCabinetNos() { return fuelCabinetNos; }
+    public void setFuelCabinetNos(Set<Integer> cabinets) { fuelCabinetNos = new java.util.TreeSet<>(cabinets); }
+    public boolean isFuelShiftPhotosAllowed() { return fuelShiftPhotosAllowed; }
+    public void setFuelShiftPhotosAllowed(boolean allowed) { fuelShiftPhotosAllowed = allowed; }
+
     // Constructors
     public User() {}
 

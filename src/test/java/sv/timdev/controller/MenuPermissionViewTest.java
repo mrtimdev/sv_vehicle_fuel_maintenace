@@ -73,6 +73,55 @@ class MenuPermissionViewTest {
         assertTrue(html.contains("/js/user-permissions.js"));
     }
 
+
+    @org.junit.jupiter.api.Test
+    void sayrenMenusIncludeReportsWithoutIndexOrAdministrativeMenus() {
+        var authorities=List.of("ROLE_USER","COMPANY_TRUCK_VIEW","FUEL_REQUEST_VIEW","SUB_TRUCK_Fill").stream().map(SimpleGrantedAuthority::new).toList();
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("sayren",null,authorities));
+        String html=render("partials/sidebar","sidebar",new HashMap<>(Map.of("isDesktop",true,"requestURI","/fuel-shifts/history","fuelShiftMenuAccess",true)));
+        for(String path:List.of("/fuel-shifts/history","/company-trucks/user-record","/company-small-trucks/user-record","/sub-trucks/user-record","/fuel-requests/user-record"))
+            assertTrue(html.contains("href=\""+path+"\""),path);
+        assertFalse(html.contains("href=\"/admin/users\""));
+        assertFalse(html.contains("href=\"/settings\""));
+        assertTrue(html.contains("Fuel Shift Reports"));
+        assertFalse(html.contains("href=\"/fuel-shifts\""));
+        assertEquals(1, html.split("href=\"/fuel-shifts/history\"", -1).length - 1);
+    }
+    @org.junit.jupiter.api.Test
+    void companyTruckPermissionAloneDoesNotExposeShiftMenusWithoutSavedSetup() {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("saytin",null,List.of(new SimpleGrantedAuthority("ROLE_USER"),new SimpleGrantedAuthority("COMPANY_TRUCK_VIEW"))));
+        String html=render("partials/sidebar","sidebar",new HashMap<>(Map.of("isDesktop",true,"requestURI","/fuel-shifts","fuelShiftMenuAccess",false)));
+        assertFalse(html.contains("href=\"/fuel-shifts\""));assertFalse(html.contains("href=\"/fuel-shifts/history\""));
+        assertTrue(html.contains("href=\"/company-trucks/user-record\""));
+    }
+    @org.junit.jupiter.api.Test
+    void shiftMenusAreAbsentWithoutCompanyTruckPermission() {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("tester",null,List.of(new SimpleGrantedAuthority("ROLE_USER"),new SimpleGrantedAuthority("SUB_TRUCK_Fill"))));
+        String html=render("partials/sidebar","sidebar",new HashMap<>(Map.of("isDesktop",true,"requestURI","/sub-trucks/user-record")));
+        assertFalse(html.contains("href=\"/fuel-shifts\""));assertFalse(html.contains("href=\"/fuel-shifts/history\""));
+    }
+    @org.junit.jupiter.api.Test
+    void supervisorsHaveOneReportsLinkAndNoIndexLink() {
+        for (String role : List.of("ROLE_ADMIN", "ROLE_MANAGER")) {
+            SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("supervisor", null, List.of(new SimpleGrantedAuthority(role))));
+            String path = role.equals("ROLE_ADMIN") ? "/admin/fuel-shifts/reports" : "/fuel-shifts/history";
+            String html = render("partials/sidebar", "sidebar", new HashMap<>(Map.of("isDesktop", true, "requestURI", path, "fuelShiftMenuAccess", true)));
+            assertFalse(html.contains("href=\"/fuel-shifts\""));
+            assertEquals(1, html.split("href=\"" + path + "\"", -1).length - 1);
+            String other = role.equals("ROLE_ADMIN") ? "/fuel-shifts/history" : "/admin/fuel-shifts/reports";
+            assertFalse(html.contains("href=\"" + other + "\""));
+        }
+    }
+    @org.junit.jupiter.api.Test
+    void adminReportsStayActiveOnAdminAndLegacyShiftDetails() {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("admin", null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+        for (String uri : List.of("/admin/fuel-shifts/reports/7", "/fuel-shifts/7")) {
+            String html = render("partials/sidebar", "sidebar", new HashMap<>(Map.of("isDesktop", true, "requestURI", uri, "fuelShiftMenuAccess", true)));
+            int start = html.indexOf("<a href=\"/admin/fuel-shifts/reports\"");
+            String link = html.substring(start, html.indexOf("</a>", start));
+            assertTrue(link.contains("active-menu"), uri);
+        }
+    }
     private String render(String template, String fragment, Map<String, Object> model) {
         var servlet = new MockServletContext();
         var application = new StaticWebApplicationContext(); application.setServletContext(servlet);
@@ -88,7 +137,7 @@ class MenuPermissionViewTest {
         context.setVariable(SpringContextVariableNames.THYMELEAF_REQUEST_CONTEXT, new SpringWebMvcThymeleafRequestContext(requestContext, request));
         var resolver = new ClassLoaderTemplateResolver(); resolver.setPrefix("templates/"); resolver.setSuffix(".html");
         resolver.setTemplateMode(TemplateMode.HTML);
-        var engine = new SpringTemplateEngine(); engine.setTemplateResolver(resolver); engine.addDialect(new SpringSecurityDialect());
+        var engine = new SpringTemplateEngine(); engine.setTemplateResolver(resolver); engine.addDialect(new SpringSecurityDialect());engine.setTemplateEngineMessageSource(new sv.timdev.config.WebConfig().messageSource());
         try { return engine.process(new TemplateSpec(template, Set.of(fragment), TemplateMode.HTML, null), context); }
         finally { application.close(); }
     }

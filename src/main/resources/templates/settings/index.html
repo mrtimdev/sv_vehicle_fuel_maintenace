@@ -42,6 +42,15 @@
                     </div>
                 </form>
 
+                <form th:action="@{/settings/fuel-cabinet-setup}" method="post" class="border-t border-gray-200 p-6 dark:border-gray-700">
+                    <div class="flex items-start justify-between gap-6"><div><label for="requireFuelCabinetSetup" class="font-semibold text-gray-900 dark:text-white" th:text="#{fuel_shift.setting.require_setup}"></label><p class="mt-1 text-sm text-gray-500 dark:text-gray-400" th:text="#{fuel_shift.setting.setup_description}"></p></div><input id="requireFuelCabinetSetup" name="requireFuelCabinetSetup" type="checkbox" value="true" th:checked="${applicationSetting.requireFuelCabinetSetup}" class="h-6 w-6"></div>
+                    <div class="mt-5"><button type="submit" class="rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white" th:text="#{fuel_shift.setting.save}"></button></div>
+                </form>
+                <form th:action="@{/settings/fuel-shift}" method="post" class="border-t border-gray-200 p-6 dark:border-gray-700">
+                    <div class="flex items-start justify-between gap-6"><div><label for="requireFuelShift" class="font-semibold text-gray-900 dark:text-white" th:text="#{fuel_shift.setting.require}">Require an open Fuel Shift</label><p class="mt-1 text-sm text-gray-500 dark:text-gray-400" th:text="#{fuel_shift.setting.description}">Require the current operator to open a shift before accessing company truck and small-truck user records or marking fuel deducted. Supervisors can operate the active shift.</p></div><input id="requireFuelShift" name="requireFuelShift" type="checkbox" value="true" th:checked="${applicationSetting.requireFuelShift}" class="h-6 w-6"></div>
+                    <div class="mt-5 flex flex-wrap gap-3"><button type="submit" class="rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white" th:text="#{fuel_shift.setting.save}">Save Fuel Shift setting</button><a th:href="@{/fuel-shifts}" class="rounded-lg border px-5 py-2.5 text-blue-600 dark:text-blue-300" th:text="#{fuel_shift.title}">Fuel Shift Control</a><a th:href="@{/admin/fuel-shifts/setup}" class="rounded-lg border px-5 py-2.5 text-blue-600 dark:text-blue-300" th:text="#{fuel_shift.setup.title}">Fuel Shift Setup</a></div>
+                </form>
+
                 <div th:if="${applicationSetting.updatedAt != null}"
                     class="border-t border-gray-200 px-6 py-4 text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
                     Last updated

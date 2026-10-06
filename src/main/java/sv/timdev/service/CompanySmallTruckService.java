@@ -50,6 +50,21 @@ public class CompanySmallTruckService {
     @Autowired
     private DeliveryOrderAttachmentStorage deliveryOrderStorage;
 
+    @Autowired
+    private FuelLoanService fuelLoanService;
+    @Autowired
+    private sv.timdev.repository.SmallTruckFuelLoanUsageRepository fuelLoanUsageRepository;
+
+    private String loanUsername(User user) {
+        return user != null && user.getUsername() != null ? user.getUsername() : "System";
+    }
+
+    private void requireNoFuelLoanUsage(Long id) {
+        if (fuelLoanUsageRepository.existsByCompanySmallTruck_Id(id)) {
+            throw new IllegalStateException("Cannot delete small truck record with fuel loan usage.");
+        }
+    }
+
     public List<CompanySmallTruck> getAllTrucks() {
         return repository.findAll();
     }
@@ -79,12 +94,14 @@ public class CompanySmallTruckService {
 
     @Transactional
     public CompanySmallTruck createTruck(CompanySmallTruckRequestDTO dto) {
+        truckRepository.lockForFuelLoanCalculation(List.of(dto.getTruckId()));
         CompanySmallTruck truck = convertToEntity(dto);
         truck.setCreatedAt(LocalDateTime.now());
         truck.setOtherOils(dto.getOtherOils());
         truck.setTotalOilsChange(dto.getTotalOilsChange());
         CompanySmallTruck saved = repository.save(truck);
         temporaryMatchingService.synchronize(saved);
+        fuelLoanService.calculateForTruck(dto.getTruckId(), loanUsername(truck.getCreatedBy()));
         return saved;
     }
 
@@ -92,6 +109,8 @@ public class CompanySmallTruckService {
     public CompanySmallTruck updateTruck(Long id, CompanySmallTruckRequestDTO dto) {
         CompanySmallTruck existing = getTruckById(id);
         requireNotRevised(existing);
+        Long previousTruckId = existing.getTruck().getId();
+        truckRepository.lockForFuelLoanCalculation(java.util.stream.Stream.of(previousTruckId, dto.getTruckId()).distinct().sorted().toList());
         User userUpdate = userRepository.findById(dto.getUpdatedBy()).orElse(null);
         existing.setDate(dto.getDate());
         existing.setTruck(truckRepository.findById(dto.getTruckId()).orElseThrow());
@@ -107,6 +126,7 @@ public class CompanySmallTruckService {
         existing.setUpdatedBy(userUpdate != null ? userUpdate : null);
         CompanySmallTruck saved = repository.save(existing);
         temporaryMatchingService.synchronize(saved);
+        fuelLoanService.synchronizeCompanySmallTruckLoans(saved, previousTruckId, loanUsername(userUpdate));
         return saved;
     }
 
@@ -156,6 +176,8 @@ public class CompanySmallTruckService {
     @Transactional
     public void deleteTruck(Long id) {
         requireNotRevised(getTruckById(id));
+        requireNoFuelLoanUsage(id);
+        truckRepository.lockForFuelLoanCalculation(List.of(getTruckById(id).getTruck().getId()));
         temporaryMatchingService.release(id);
         repository.deleteById(id);
     }
@@ -271,6 +293,8 @@ public class CompanySmallTruckService {
         var record = getTruckById(id);
         requireNotRevised(record);
         String attachmentKey = record.getDeliveryOrder() != null ? record.getDeliveryOrder().getAttachmentKey() : null;
+        requireNoFuelLoanUsage(id);
+        truckRepository.lockForFuelLoanCalculation(List.of(getTruckById(id).getTruck().getId()));
         temporaryMatchingService.release(id);
         repository.deleteById(id);
         if (attachmentKey != null) {
@@ -347,8 +371,10 @@ public class CompanySmallTruckService {
             companySmallTruck.setReviseStatus(ReviseStatus.PENDING);
             companySmallTruck.setDuplicateStatus(DuplicateStatus.DUPLICATED);
         }
+        truckRepository.lockForFuelLoanCalculation(List.of(dto.getTruckId()));
         repository.save(companySmallTruck);
         temporaryMatchingService.synchronize(companySmallTruck);
+        fuelLoanService.calculateForTruck(dto.getTruckId(), loanUsername(user));
     }
 
     public boolean isDuplicate(

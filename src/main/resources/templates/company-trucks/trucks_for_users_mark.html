@@ -225,6 +225,10 @@
 </head>
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Company Big Trucks')}">
     <th:block th:fragment="content">
+        <div class="mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-800 dark:bg-gray-800">
+            <span class="font-semibold text-gray-800 dark:text-gray-100" th:text="#{fuel_shift.title}">Fuel Shift Control</span>
+            <a th:href="@{/fuel-shifts(returnTo='/company-trucks/user-record')}" class="rounded-lg bg-blue-600 px-4 py-2 text-white" th:text="#{fuel_shift.open_close}">Open / Close shift</a>
+        </div>
         <div class="">
             <div class="mx-auto sm:px-6 lg:px-8">
 

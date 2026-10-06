@@ -71,7 +71,12 @@ public class UserService {
         return userRepository.findByRoleNotIn(excludedRoles);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public User updateUser(User user) {
+        User saved = userRepository.findById(user.getId()).orElseThrow();
+        user.setFuelCabinetNos(saved.getFuelCabinetNos());
+        user.setFuelShiftPhotosAllowed(saved.isFuelShiftPhotosAllowed());
+        user.setFuelShiftSetupConfirmed(saved.isFuelShiftSetupConfirmed());
         return userRepository.save(user);
     }
 

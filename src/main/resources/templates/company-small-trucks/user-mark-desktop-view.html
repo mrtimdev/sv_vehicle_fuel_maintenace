@@ -40,6 +40,7 @@
                         <th style="width: 120px;"
                             class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                             th:text="#{fuel_quantity}">ចំនួនប្រេង</th>
+                        <th class="p-3 text-center border border-gray-300 dark:border-gray-700">ប្រេងខ្ចី (Loan)</th>
                         <th style="width: 150px;"
                             class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
                             សរុបប្រេងចាក់អោយឡាន</th>
@@ -59,7 +60,8 @@
 
                 <tbody>
                     <tr th:each="data, iterStat : ${trucks}"
-                        th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}"
+                        th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}"
+                        th:classappend="${fuelBalance.depleted ? 'fuel-loan-danger' : ''}"
                         class="do-record border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300">
                         <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
                             th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}">1
@@ -68,19 +70,19 @@
                             th:text="${#temporals.format(data.date, 'MMM dd, yyyy')}"></td>
                         <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
                             th:text="${data.truck.licensePlate}"></td>
-                        <td th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}" class="p-3 text-center border border-gray-300 dark:border-gray-700"
+                        <td th:if="${setting.showFatsAndOilMaintenance}" class="p-3 text-center border border-gray-300 dark:border-gray-700"
                             th:classappend="${maintenance?.fats?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.fats?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' bg-white text-gray-800 dark:bg-gray-800 dark:text-gray-200')}">
                             <span class="px-2 py-1 rounded-md text-xs font-semibold"
                                 th:if="${maintenance != null and maintenance.hasApprovedFatsRequest()}" th:text="${maintenance.fats.status}"></span>
                             <span th:if="${maintenance == null or !maintenance.hasApprovedFatsRequest()}"></span>
                         </td>
-                        <td th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}" class="p-3 text-center border border-gray-300 dark:border-gray-700"
+                        <td th:if="${setting.showFatsAndOilMaintenance}" class="p-3 text-center border border-gray-300 dark:border-gray-700"
                             th:classappend="${maintenance?.oils?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.oils?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' bg-white text-gray-800 dark:bg-gray-800 dark:text-gray-200')}">
                             <span class="px-2 py-1 rounded-md text-xs font-semibold"
                                 th:if="${maintenance != null and maintenance.hasApprovedOilsRequest()}" th:text="${maintenance.oils.status}"></span>
                             <span th:if="${maintenance == null or !maintenance.hasApprovedOilsRequest()}"></span>
                         </td>
-                        <td th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}"
+                        <td th:if="${setting.showFatsAndOilMaintenance}"
                             class="p-3 text-center text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700">
                             <div x-data="{ open: false }" class="relative">
                                 <button type="button" @click="open = !open" th:if="${maintenance != null and maintenance.hasAnyApprovedRequest()}"
@@ -145,8 +147,10 @@
                             th:text="${data.measurement}"></td>
                         <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
                             th:text="${data.getLitreQuantityFormat()}"></td>
+                        <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
+                            th:text="${fuelBalance.loanQuantityFormat}"></td>
                         <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700 font-extrabold"
-                            th:text="${data.getTotalOilsChangeFormat()}"></td>
+                            th:text="${fuelBalance.remainingQuantityFormat}"></td>
 
                         <td class="p-3 border text-center border-gray-300 dark:border-gray-700">
                             <span
@@ -162,7 +166,12 @@
                             class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700">
 
                             <div class="flex gap-2 items-center justify-center">
-                                <a th:if="${data.status.name == 'PENDING'}"
+                                <button th:if="${data.status.name == 'PENDING' and fuelBalance.depleted}"
+                                    type="button" disabled aria-disabled="true" title="Total Fuel is 0 L"
+                                    class="cursor-not-allowed rounded-lg bg-gray-200 px-3 py-1 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
+                                    <i class="fa fa-check-double"></i> <span th:text="#{mark_as_deducted}">Mark Deducted</span>
+                                </button>
+                                <a th:if="${data.status.name == 'PENDING' and !fuelBalance.depleted}"
                                     th:href="@{/company-small-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, backUrl=${requestPathWithParams})}"
                                     class="cursor-pointer bg-blue-600 text-white px-3 py-1 rounded-lg shadow">
                                     <i class="fa fa-check-double"></i> <span th:text="#{mark_as_deducted}"></span>

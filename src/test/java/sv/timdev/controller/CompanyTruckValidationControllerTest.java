@@ -36,6 +36,7 @@ class CompanyTruckValidationControllerTest {
     @Mock TruckService truckService;
     @Mock NotificationService notifications;
     @Mock FuelLoanService fuelLoanService;
+    @Mock FuelShiftService fuelShiftService;
     @Mock CustomUserDetails principal;
     @InjectMocks CompanyTruckController controller;
     private User user;

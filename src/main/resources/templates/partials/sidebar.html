@@ -227,6 +227,32 @@
                 </ul>
             </div>
 
+            <div class="mb-4" th:if="${fuelShiftMenuAccess == true or #authorization.expression('hasRole(''ADMIN'')')}"
+                sec:authorize="hasAnyRole('ADMIN', 'MANAGER') or hasAuthority('COMPANY_TRUCK_VIEW')">
+                <h3 class="text-xs uppercase text-gray-400 px-2 mb-1" th:text="#{fuel_shift.title}"></h3>
+                <ul>
+                    <li sec:authorize="hasRole('ADMIN')"><a href="/admin/fuel-shifts/setup"
+                            th:classappend="${requestURI.startsWith('/admin/fuel-shifts/setup')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium"><i
+                                class="menu-icon fas fa-user-cog"></i><span
+                                th:text="#{fuel_shift.setup.title}"></span></a></li>
+                    <li sec:authorize="hasRole('ADMIN')"><a href="/admin/fuel-shifts/reports"
+                            th:classappend="${requestURI.startsWith('/admin/fuel-shifts/reports') or requestURI.matches('/fuel-shifts/[0-9]+')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium"><i
+                                class="menu-icon fas fa-clipboard-list"></i><span
+                                th:text="#{fuel_shift.report_link}"></span></a></li>
+                    <li sec:authorize="!hasRole('ADMIN')"><a href="/fuel-shifts/history"
+                            th:classappend="${#strings.startsWith(requestURI, '/fuel-shifts/')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium"><i
+                                class="menu-icon fas fa-clipboard-list"></i><span
+                                th:text="#{fuel_shift.report_link}">Fuel Shift Reports</span></a></li>
+                    <li sec:authorize="hasRole('ADMIN')"><a href="/admin/fuel-shifts/cabinets"
+                            th:classappend="${requestURI.startsWith('/admin/fuel-shifts/cabinets')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                            class="flex items-center space-x-3 p-2 rounded-lg font-medium"><i
+                                class="menu-icon fas fa-gas-pump"></i><span th:text="#{fuel_cabinet.title}"></span></a>
+                    </li>
+                </ul>
+            </div>
             <!-- Fuel Group -->
             <div class="mb-4"
                 sec:authorize="hasRole('USER') && (hasAuthority('COMPANY_TRUCK_VIEW') || hasAuthority('SUB_TRUCK_Fill') || hasAuthority('FUEL_REQUEST_VIEW') || hasAuthority('FUEL_REQUEST_USER_RECORD'))">

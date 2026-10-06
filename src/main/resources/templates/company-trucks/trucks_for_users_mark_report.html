@@ -151,24 +151,7 @@
 
             </div>
 
-            <div class="flex justify-center mt-4 items-center">
-                <ul class="inline-flex -space-x-px mr-4">
-                    <li th:if="${totalPages > 1}"  th:each="i : ${#numbers.sequence(0, totalPages-1)}">
-                        <a th:href="@{/company-trucks/user-record/report(page=${i}, size=${pageSize})}"
-                        th:text="${i + 1}"
-                        class="px-3 py-1 border rounded-md mr-1 
-                                text-blue-500 hover:bg-blue-100 dark:hover:bg-gray-700"
-                        th:classappend="${i == currentPage} ? ' bg-blue-500 text-white'">
-                        </a>
-                    </li>
-                </ul>
-
-                <!-- Show All button -->
-                <a th:href="@{/company-trucks/user-record/report(all=true)}"
-                class="px-3 py-1 border rounded-md bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600">
-                    Show All
-                </a>
-            </div>
+            <div th:replace="~{partials/report-pagination :: pagination('/company-trucks/user-record/report')}"></div>
 
 
                 

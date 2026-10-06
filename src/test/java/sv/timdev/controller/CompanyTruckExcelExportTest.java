@@ -29,7 +29,7 @@ class CompanyTruckExcelExportTest {
 
     @Test
     void exportsInvoiceQuantitiesVerificationStatusesAndReasons() throws Exception {
-        CompanyTruckController controller = new CompanyTruckController(
+        CompanyTruckController controller = new CompanyTruckController(null,
                 null, null, null, null, null, null, null, null);
         MockHttpServletResponse response = new MockHttpServletResponse();
 

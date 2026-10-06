@@ -26,25 +26,34 @@ public class DeliveryOrderAttachmentStorage {
         this.maxFileSize = DataSize.parse(maxFileSize).toBytes();
     }
 
-    public record StoredFile(String key, String name, long size) {}
+    public record StoredFile(String key, String name, long size) {
+    }
 
-    public long maxFileSize() { return maxFileSize; }
+    public long maxFileSize() {
+        return maxFileSize;
+    }
 
     public StoredFile store(MultipartFile file) throws IOException {
-        if (file.getSize() > maxFileSize) throw new IllegalArgumentException("The attachment exceeds the upload limit");
+        if (file.getSize() > maxFileSize)
+            throw new IllegalArgumentException("The attachment exceeds the upload limit");
         String filename = file.getOriginalFilename();
-        if (filename == null || filename.isBlank()) filename = "attachment";
+        if (filename == null || filename.isBlank())
+            filename = "attachment";
         filename = filename.replace('\\', '/');
         filename = filename.substring(filename.lastIndexOf('/') + 1).replaceAll("[\\p{Cntrl}]", "").trim();
-        if (filename.isBlank()) filename = "attachment";
-        if (filename.length() > 255) throw new IllegalArgumentException("Attachment filename must not exceed 255 characters");
-        if (DeliveryOrderImage.mediaType(filename) == null) throw new IllegalArgumentException(DeliveryOrderImage.ALLOWED_MESSAGE);
+        if (filename.isBlank())
+            filename = "attachment";
+        if (filename.length() > 255)
+            throw new IllegalArgumentException("Attachment filename must not exceed 255 characters");
+        if (DeliveryOrderImage.mediaType(filename) == null)
+            throw new IllegalArgumentException(DeliveryOrderImage.ALLOWED_MESSAGE);
         String key = UUID.randomUUID().toString();
         Files.createDirectories(directory);
         Path destination = path(key);
         try (var input = file.getInputStream()) {
             long copied = Files.copy(input, destination);
-            if (copied > maxFileSize) throw new IllegalArgumentException("The attachment exceeds the upload limit");
+            if (copied > maxFileSize)
+                throw new IllegalArgumentException("The attachment exceeds the upload limit");
             DeliveryOrderImage.validate(filename, Files.readAllBytes(destination));
             return new StoredFile(key, filename, copied);
         } catch (IOException | RuntimeException ex) {
@@ -55,12 +64,14 @@ public class DeliveryOrderAttachmentStorage {
 
     public byte[] read(String key) throws IOException {
         Path file = path(key);
-        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) throw new java.nio.file.NoSuchFileException(key);
+        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS))
+            throw new java.nio.file.NoSuchFileException(key);
         return Files.readAllBytes(file);
     }
 
     public void delete(String key) {
-        if (key == null) return;
+        if (key == null)
+            return;
         try {
             Files.deleteIfExists(path(key));
         } catch (IOException ex) {

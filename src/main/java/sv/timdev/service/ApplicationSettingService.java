@@ -12,6 +12,8 @@ public class ApplicationSettingService {
 
     private final ApplicationSettingRepository repository;
     private volatile Boolean maintenanceVisibility;
+    @org.springframework.beans.factory.annotation.Autowired
+    private AuditLogService auditLogService;
 
     public ApplicationSettingService(ApplicationSettingRepository repository) {
         this.repository = repository;
@@ -44,4 +46,27 @@ public class ApplicationSettingService {
         maintenanceVisibility = show;
         return savedSetting;
     }
+    @Transactional
+    public void updateFuelCabinetSetupRequirement(boolean required, User admin) {
+        ApplicationSetting setting = getSetting();
+        boolean old = setting.isRequireFuelCabinetSetup();
+        setting.setRequireFuelCabinetSetup(required);
+        setting.setUpdatedBy(admin);
+        repository.save(setting);
+        auditLogService.log("UPDATE", "ApplicationSetting", setting.getId(),
+                "{\"requireFuelCabinetSetup\":" + old + "}", "{\"requireFuelCabinetSetup\":" + required + "}",
+                admin.getUsername(), null, null, "Fuel cabinet setup access requirement changed");
+    }
+
+    @Transactional
+    public void updateFuelShiftRequirement(boolean required, User admin) {
+        ApplicationSetting setting = getSetting();
+        boolean old = setting.isRequireFuelShift();
+        setting.setRequireFuelShift(required); setting.setUpdatedBy(admin);
+        repository.save(setting);
+        auditLogService.log("UPDATE", "ApplicationSetting", setting.getId(),
+                "{\"requireFuelShift\":" + old + "}", "{\"requireFuelShift\":" + required + "}",
+                admin.getUsername(), null, null, "Fuel shift access requirement changed");
+    }
+
 }

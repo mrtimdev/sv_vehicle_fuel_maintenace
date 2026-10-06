@@ -42,6 +42,14 @@ import sv.timdev.listener.AuditListener;
 @EntityListeners(AuditListener.class)
 public class CompanySmallTruck {
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "fuel_shift_id")
+    @JsonIgnore
+    private FuelShift fuelShift;
+
+    public FuelShift getFuelShift() { return fuelShift; }
+    public void setFuelShift(FuelShift shift) { fuelShift = shift; }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

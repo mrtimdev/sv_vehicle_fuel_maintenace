@@ -61,6 +61,7 @@ class TemporaryCompanySmallTruckPersistenceTest {
     @Autowired DestinationSettingRepository settings;
     @Autowired EntityManager entityManager;
     @Autowired org.springframework.transaction.PlatformTransactionManager transactionManager;
+    @MockBean FuelLoanService fuelLoanService;
     @MockBean AuditLogService audit;
     @MockBean DeliveryOrderAttachmentStorage deliveryOrderStorage;
 

@@ -40,6 +40,7 @@ public class SecurityConfig {
     private final CustomAuthenticationFailureHandler customAuthenticationFailureHandler;
     private final CustomSessionInformationExpiredStrategy customSessionInformationExpiredStrategy;
     private final SessionTracker sessionTracker;
+    private final MenuAuthenticationSuccessHandler menuAuthenticationSuccessHandler;
 
     @Lazy
     @Autowired
@@ -50,12 +51,14 @@ public class SecurityConfig {
             CustomUserDetailsService customUserDetailsService,
             CustomAuthenticationFailureHandler customAuthFailureHandler,
             CustomSessionInformationExpiredStrategy customSessionInformationExpiredStrategy,
-            SessionTracker sessionTracker) {
+            SessionTracker sessionTracker,
+            MenuAuthenticationSuccessHandler menuAuthenticationSuccessHandler) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.customUserDetailsService = customUserDetailsService;
         this.customAuthenticationFailureHandler = customAuthFailureHandler;
         this.customSessionInformationExpiredStrategy = customSessionInformationExpiredStrategy;
         this.sessionTracker = sessionTracker;
+        this.menuAuthenticationSuccessHandler = menuAuthenticationSuccessHandler;
     }
 
     @Bean
@@ -73,6 +76,13 @@ public class SecurityConfig {
                                 "/webjars/**",
                                 "/error")
                         .permitAll()
+
+                        // Match restricted pages before the catch-all role rule.
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/fuel-shifts", "/fuel-shifts/**",
+                                "/company-trucks/user-record", "/company-trucks/user-record/**",
+                                "/company-small-trucks/user-record", "/company-small-trucks/user-record/**")
+                        .hasAnyAuthority("ROLE_ADMIN", "ROLE_MANAGER", "COMPANY_TRUCK_VIEW")
 
                         // API endpoints
                         .requestMatchers("/api/v1/auth/**").permitAll()
@@ -98,9 +108,6 @@ public class SecurityConfig {
 
                         .requestMatchers("/ws/**").permitAll()
 
-                        // Admin endpoints
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
-
                         .anyRequest().authenticated())
 
                 .csrf(csrf -> csrf
@@ -110,15 +117,8 @@ public class SecurityConfig {
                 .formLogin(form -> form
                         .loginPage("/auth/login")
                         .loginProcessingUrl("/auth/login")
-                        .defaultSuccessUrl("/admin/dashboard", true)
                         .failureHandler(customAuthenticationFailureHandler)
-                        .successHandler((request, response, authentication) -> {
-                            HttpSession session = request.getSession();
-                            String sessionId = session.getId();
-                            String username = authentication.getName();
-                            sessionTracker.trackLogin(username, sessionId);
-                            response.sendRedirect("/admin/dashboard");
-                        })
+                        .successHandler(menuAuthenticationSuccessHandler)
                         .permitAll())
 
                 // Logout
