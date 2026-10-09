@@ -46,6 +46,7 @@
                 <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200">Trucks Management</h1>
 
                 <div class="flex gap-2 items-center mb-6">
+                    <a href="/admin/truck-models" class="bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100 px-4 py-2 rounded-md">Manage models</a>
                     <a th:href="@{/admin/trucks/form}" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-md transition duration-200">
                         Add New Truck
                     </a>
@@ -75,12 +76,12 @@
                         <button type="submit" class="bg-blue-500 text-white px-4 py-1 rounded">Search</button>
                     </form>
                 </div>
-                <table class="w-full border-collapse border border-gray-300 dark:border-gray-700">
+                <div class="overflow-x-auto"><table class="w-full border-collapse border border-gray-300 dark:border-gray-700">
                     <thead >
                         <tr class="bg-gray-200 dark:bg-gray-700 text-left transition-colors duration-300">
                             <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{no}" style="width: 10px;">No</th>
                             <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">License Plate</th>
-                            <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">Group</th>
+                            <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">Model</th><th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">Year</th><th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">Group</th>
                             <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">Size</th>
                             <th style="width: 50px;" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">Actions</th>
                         </tr>
@@ -90,7 +91,7 @@
                             <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" 
                                         th:text="${iterStat.index + 1}"></td>
                             <td class="p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700 text-center" th:text="${truck.licensePlate}"></td>
-                            <td class="p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700 text-center" th:text="${truck.group}"></td>
+                            <td class="p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700 text-center" th:text="${truck.model != null ? truck.model.name : '—'}"></td><td class="p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700 text-center" th:text="${truck.year ?: '—'}"></td><td class="p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700 text-center" th:text="${truck.group}"></td>
                             <td class="p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700 text-center" th:text="${truck.sizeOfTruck}"></td>
                             
                             
@@ -138,7 +139,7 @@
 
                         </tr>
                     </tbody>
-                </table>
+                </table></div>
 
 
 

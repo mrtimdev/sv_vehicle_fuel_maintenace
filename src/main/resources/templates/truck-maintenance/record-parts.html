@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<th:block th:fragment="status-badge(r)"><span class="badge" th:classappend="${r.status.name() == 'OPENED'} ? 'opened'"
+        th:text="${r.status.name() == 'OPENED' ? #messages.msg('maintenance.modal.opened') : #messages.msg('maintenance.modal.closed')}"></span></th:block>
+<th:block th:fragment="opening-history(r)">
+    <div class="history" th:if="${r.openedDate != null}"><strong>Opened <span th:text="${r.openedDate}"></span></strong>
+        <p th:text="${r.openingReason}"></p><small th:text="${r.openedBy != null ? r.openedBy.fullName() : 'Not recorded'}"></small><p>Changed at: <span th:text="${r.changedAt != null ? #temporals.format(r.changedAt, 'yyyy-MM-dd HH:mm') : 'Not recorded'}"></span></p>
+    </div>
+</th:block>
+<th:block th:fragment="record-actions(r)">
+    <div class="record-action-group"><button th:if="${r.status.name() == 'OPENED' and (admin or canViewOpened == true or canViewRecords == true)}" type="button" class="button view-changed" th:classappend="${admin} ? 'js-maintenance-status' : 'js-maintenance-details'" th:attr="data-modal-url=${admin} ? @{/truck-maintenance/{id}/status-modal(id=${r.id})} : @{/truck-maintenance/{id}/opening-details(id=${r.id})}"><i class="fas fa-eye" aria-hidden="true"></i><span th:text="#{maintenance.action.view_changed}">View Changed</span></button>
+        <button th:if="${r.status.name() == 'CLOSED' and (admin or canChangeStatus == true)}"
+            type="button" class="button status-trigger js-maintenance-status"
+            th:attr="data-modal-url=@{/truck-maintenance/{id}/status-modal(id=${r.id})}"><i class="fas fa-exchange-alt" aria-hidden="true"></i><span th:text="#{maintenance.action.change_status}">Change Status</span></button>
+        <span th:if="${!admin and canChangeStatus != true and openedPage != true}" class="view-only" th:text="#{maintenance.action.view_only}">View only</span>
+        <div th:if="${admin}" class="actions record-admin-actions"><a class="button edit-action"
+                th:href="@{/truck-maintenance/{id}/edit(id=${r.id})}"><i class="fas fa-pen" aria-hidden="true"></i><span th:text="#{maintenance.action.edit}">Edit</span></a><button type="button"
+                class="button delete-action" th:attr="data-delete-record=${r.id}"><i class="fas fa-trash" aria-hidden="true"></i><span th:text="#{maintenance.action.delete}">Delete</span></button></div>
+    </div>
+</th:block>
+
+</html>

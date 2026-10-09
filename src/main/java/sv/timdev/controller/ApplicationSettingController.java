@@ -29,7 +29,29 @@ public class ApplicationSettingController {
     @GetMapping
     public String index(Model model) {
         model.addAttribute("applicationSetting", settingService.getSetting());
+        model.addAttribute("duplicateFieldOptions",sv.timdev.enums.TruckMaintenanceDuplicateField.values());
         return "settings/index";
+    }
+
+    @PostMapping
+    public String updateSettings(@RequestParam(defaultValue="false") boolean showFatsAndOilMaintenance,
+            @RequestParam(defaultValue="false") boolean allowTruckMaintenanceStatus,
+            @RequestParam(defaultValue="false") boolean requireFuelCabinetSetup,
+            @RequestParam(defaultValue="false") boolean requireFuelShift,
+            @RequestParam(name="duplicateFields",required=false) java.util.Set<sv.timdev.enums.TruckMaintenanceDuplicateField> duplicateFields,
+            @AuthenticationPrincipal CustomUserDetails user,RedirectAttributes redirect){
+        try {
+            settingService.updateSettings(showFatsAndOilMaintenance,allowTruckMaintenanceStatus,requireFuelCabinetSetup,requireFuelShift,duplicateFields==null ? java.util.Set.of() : duplicateFields,user.getUser());
+            redirect.addFlashAttribute("success",messages.getMessage("application_settings.saved",null,org.springframework.context.i18n.LocaleContextHolder.getLocale()));
+        }catch(IllegalStateException failure){redirect.addFlashAttribute("error",messages.getMessage("application_settings.failed",null,org.springframework.context.i18n.LocaleContextHolder.getLocale()));}
+        return "redirect:/settings";
+    }
+
+    @PostMapping("/truck-maintenance-status")
+    public String updateTruckMaintenanceStatus(@RequestParam(defaultValue="false") boolean allowTruckMaintenanceStatus,
+            @AuthenticationPrincipal CustomUserDetails user,RedirectAttributes redirect){
+        settingService.updateTruckMaintenanceStatus(allowTruckMaintenanceStatus,user.getUser());
+        redirect.addFlashAttribute("success",messages.getMessage("maintenance.gate.setting_updated",null,org.springframework.context.i18n.LocaleContextHolder.getLocale()));return "redirect:/settings";
     }
 
     @PostMapping("/maintenance-visibility")

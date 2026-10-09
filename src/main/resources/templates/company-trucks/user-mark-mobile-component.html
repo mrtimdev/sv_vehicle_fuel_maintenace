@@ -2,7 +2,7 @@
     <div class="space-y-4 px-2">
 
         <div th:each="data, iterStat : ${trucks}"
-            th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}, invoiceOk=${data.destination == null or data.destination.invoice == null or (data.destination.invoice.verify != null and data.destination.invoice.verify.allActioned)}"
+            th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}, maintenanceGate=${maintenanceGateStatuses != null ? maintenanceGateStatuses[data.truck.id] : null}, maintenanceBlocked=${maintenanceGate != null and maintenanceGate.blocked}, invoiceOk=${data.destination == null or data.destination.invoice == null or (data.destination.invoice.verify != null and data.destination.invoice.verify.allActioned)}"
             th:classappend="${fuelBalance.depleted ? 'fuel-loan-danger' : ''}"
             class="do-record mobile-view-row bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-md p-4 transition duration-200">
 
@@ -150,10 +150,11 @@
                 </div>
             </div>
 
+            <th:block th:replace="~{partials/truck-maintenance-operation :: panel(${data},${maintenanceGate},'company-trucks')}"></th:block>
             <!-- ═══════════════════════════════════════════════════════ -->
             <!-- STEP 1: Invoice Verification (shown FIRST, prominent) -->
             <!-- ═══════════════════════════════════════════════════════ -->
-            <div th:if="${data.destination?.invoice != null}" class="mb-4"
+            <div th:if="${!maintenanceBlocked and data.destination?.invoice != null}" class="mb-4"
                 th:with="inv=${data.destination.invoice}, vfy=${data.destination.invoice.verify}">
 
                 <div class="flex items-center gap-2 mb-2">
@@ -258,7 +259,7 @@
             <!-- ═══════════════════════════════════════════════════ -->
             <!-- Lock message (when invoice exists but not complete) -->
             <!-- ═══════════════════════════════════════════════════ -->
-            <div th:if="${data.destination?.invoice != null}" class="invoice-lock-msg mb-4"
+            <div th:if="${!maintenanceBlocked and data.destination?.invoice != null}" class="invoice-lock-msg mb-4"
                 th:classappend="${invoiceOk} ? 'hidden' : ''">
                 <div
                     class="rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-600 p-6 text-center bg-gray-50/50 dark:bg-gray-800/50">
@@ -273,13 +274,13 @@
             <!-- ═══════════════════════════════════════════════════════ -->
             <!-- STEP 2 & 3: Destination, Details, Actions (gated)      -->
             <!-- ═══════════════════════════════════════════════════════ -->
-            <div class="invoice-gated"
+            <div th:if="${!maintenanceBlocked}" class="invoice-gated"
                 th:classappend="${data.destination?.invoice != null and !invoiceOk} ? 'hidden' : ''">
 
                 <section class="destination-step" th:attr="aria-labelledby='destination-heading-' + ${data.id}">
                     <div class="destination-step-header">
                         <div class="destination-step-title">
-                            <span th:if="${data.destination?.invoice != null}" class="destination-step-number">2</span>
+                            <span th:if="${!maintenanceBlocked and data.destination?.invoice != null}" class="destination-step-number">2</span>
                             <h3 th:id="'destination-heading-' + ${data.id}">ព័ត៌មានគោលដៅ</h3>
                         </div>
                         <div class="destination-truck-badge">

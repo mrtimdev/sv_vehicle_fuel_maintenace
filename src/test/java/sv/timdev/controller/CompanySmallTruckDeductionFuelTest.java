@@ -22,8 +22,8 @@ class CompanySmallTruckDeductionFuelTest {
     @Test void directDeductionRequestWithZeroFuelDoesNotChangeStatusOrSave() {
         var service = mock(CompanySmallTruckService.class);
         var loans = mock(FuelLoanService.class);
-        var controller = new CompanySmallTruckController(mock(sv.timdev.service.FuelShiftService.class), loans, service, null, null, null, null, null);
-        var record = new CompanySmallTruck();
+        var controller = new CompanySmallTruckController(mock(sv.timdev.service.FuelShiftService.class), loans, service, null, null, null, null, null,org.mockito.Mockito.mock(sv.timdev.service.TruckMaintenanceOperationGate.class));
+        var record = new CompanySmallTruck();var truck=new sv.timdev.entity.Truck();truck.setId(1L);record.setTruck(truck);
         record.setId(1L); record.setDate(LocalDate.of(2026, 10, 5));
         when(service.findById(1L)).thenReturn(Optional.of(record));
         when(loans.companySmallTruckBalances(List.of(record))).thenReturn(Map.of(1L,

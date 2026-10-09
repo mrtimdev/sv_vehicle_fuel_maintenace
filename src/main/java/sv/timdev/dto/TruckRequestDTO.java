@@ -9,6 +9,14 @@ import sv.timdev.enums.TruckSize;
 public class TruckRequestDTO {
     
     private Long id;
+    private Long modelId;
+    @jakarta.validation.constraints.Min(value=1,message="Year must be between 1 and 9999")
+    @jakarta.validation.constraints.Max(value=9999,message="Year must be between 1 and 9999")
+    private Integer year;
+    public Long getModelId() { return modelId; }
+    public void setModelId(Long modelId) { this.modelId=modelId; }
+    public Integer getYear() { return year; }
+    public void setYear(Integer year) { this.year=year; }
 
     @NotBlank(message = "License plate is required")
     private String licensePlate;

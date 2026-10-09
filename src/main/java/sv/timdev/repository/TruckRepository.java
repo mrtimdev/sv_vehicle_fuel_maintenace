@@ -21,6 +21,10 @@ import sv.timdev.entity.Truck;
 public interface TruckRepository extends JpaRepository<Truck, Long> {
 
   
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Truck t WHERE t.id IN :ids ORDER BY t.id")
+    List<Truck> lockForMaintenance(@Param("ids") List<Long> ids);
+
     Optional<Truck> findByLicensePlate(String licensePlate);
     boolean existsByLicensePlate(String licensePlate);
 

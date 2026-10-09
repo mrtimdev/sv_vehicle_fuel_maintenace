@@ -1,62 +1,81 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" class="h-full bg-gray-50 dark:bg-gray-900">
+
 <head>
     <th:block th:insert="~{layouts/main :: head}"></th:block>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css"  />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" />
+    <link rel="stylesheet" href="/css/truck-form.css">
 </head>
+
 <body class="h-full text-gray-800 dark:text-gray-200">
 
-<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Dashboard')}">
-    <th:block th:fragment="content">
-        <div class="mx-auto sm:px-6 lg:px-8">
+    <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Dashboard')}">
+        <th:block th:fragment="content">
+            <div class="truck-form-page mx-auto sm:px-6 lg:px-8">
 
-            <!-- Success Message -->
-            <div th:if="${success}" 
-                 class="bg-green-100 border border-green-400 text-green-700 dark:bg-green-900 dark:border-green-700 dark:text-green-300 px-4 py-3 rounded relative mb-4" 
-                 role="alert">
-                <span class="block sm:inline" th:text="${success}"></span>
-            </div>
+                <!-- Success Message -->
+                <div th:if="${success}"
+                    class="bg-green-100 border border-green-400 text-green-700 dark:bg-green-900 dark:border-green-700 dark:text-green-300 px-4 py-3 rounded relative mb-4"
+                    role="alert">
+                    <span class="block sm:inline" th:text="${success}"></span>
+                </div>
 
-            <!-- Error Message -->
-            <div th:if="${error}" 
-                 class="bg-red-100 border border-red-400 text-red-700 dark:bg-red-900 dark:border-red-700 dark:text-red-300 px-4 py-3 rounded relative mb-4" 
-                 role="alert">
-                <span class="block sm:inline" th:text="${error}"></span>
-            </div>
+                <!-- Error Message -->
+                <div th:if="${error}"
+                    class="bg-red-100 border border-red-400 text-red-700 dark:bg-red-900 dark:border-red-700 dark:text-red-300 px-4 py-3 rounded relative mb-4"
+                    role="alert">
+                    <span class="block sm:inline" th:text="${error}"></span>
+                </div>
 
-            <div class="flex justify-between items-center mb-6">
-                <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200" 
-                    th:text="${truck.id} ? 'Edit Truck' : 'Add New Truck'">
-                </h1>
-            </div>
+                <header class="truck-form-heading">
+                    <div>
+                        <span class="truck-form-eyebrow">FLEET MANAGEMENT</span>
+                        <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200"
+                            th:text="${truck.id} ? 'Edit Truck' : 'Add New Truck'">
+                        </h1>
+                        <p>Truck identification, size and model details.</p>
+                    </div>
+                    <a th:href="@{/admin/trucks}" class="truck-form-back"><i class="fas fa-arrow-left"
+                            aria-hidden="true"></i> Back to trucks</a>
+                </header>
 
-            <div class="">
-                <!-- Validation messages -->
-                <div th:if="${error_phone}" class="bg-red-100 border border-red-400 text-red-700 dark:bg-red-900 dark:border-red-700 dark:text-red-300 px-4 py-3 rounded mb-4" th:text="${error_phone}"></div>
-                <div th:if="${error_truck}" class="bg-red-100 border border-red-400 text-red-700 dark:bg-red-900 dark:border-red-700 dark:text-red-300 px-4 py-3 rounded mb-4" th:text="${error_truck}"></div>
+                <div class="">
+                    <!-- Validation messages -->
+                    <div th:if="${error_phone}"
+                        class="bg-red-100 border border-red-400 text-red-700 dark:bg-red-900 dark:border-red-700 dark:text-red-300 px-4 py-3 rounded mb-4"
+                        th:text="${error_phone}"></div>
+                    <div th:if="${error_truck}"
+                        class="bg-red-100 border border-red-400 text-red-700 dark:bg-red-900 dark:border-red-700 dark:text-red-300 px-4 py-3 rounded mb-4"
+                        th:text="${error_truck}"></div>
 
-                <form th:action="${truck.id} ? @{/admin/trucks/update/{id}(id=${truck.id})} : @{/admin/trucks}" 
-                      th:object="${truck}" method="post">
+                    <form th:action="${truck.id} ? @{/admin/trucks/update/{id}(id=${truck.id})} : @{/admin/trucks}"
+                        th:object="${truck}" method="post" class="truck-edit-form">
 
-                    <div class="grid grid-cols-2 gap-6 mb-8">
-                        <!-- License Plate -->
-                        <div>
-                            <label for="licensePlate" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">License Plate</label>
-                            <input type="text" th:field="*{licensePlate}" id="licensePlate"
-                                   class="shadow border rounded w-full py-2 px-3 bg-white text-gray-700 dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:outline-none focus:ring focus:ring-blue-500">
-                            <p class="text-red-500 text-xs italic" th:if="${#fields.hasErrors('licensePlate')}" th:errors="*{licensePlate}"></p>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-6 mb-8">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
+                            <!-- License Plate -->
                             <div>
-                                <label for="sizeOfTruck" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Size Of Truck</label>
-                                <input type="text" th:field="*{sizeOfTruck}" id="sizeOfTruck"
+                                <label for="licensePlate"
+                                    class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">License
+                                    Plate</label>
+                                <input type="text" th:field="*{licensePlate}" id="licensePlate"
                                     class="shadow border rounded w-full py-2 px-3 bg-white text-gray-700 dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:outline-none focus:ring focus:ring-blue-500">
-                                <p class="text-red-500 text-xs italic" th:if="${#fields.hasErrors('sizeOfTruck')}" th:errors="*{sizeOfTruck}"></p>
+                                <p class="text-red-500 text-xs italic" th:if="${#fields.hasErrors('licensePlate')}"
+                                    th:errors="*{licensePlate}"></p>
                             </div>
-                        </div>
 
-                        <!-- <div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
+                                <div>
+                                    <label for="sizeOfTruck"
+                                        class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Size Of
+                                        Truck</label>
+                                    <input type="text" th:field="*{sizeOfTruck}" id="sizeOfTruck"
+                                        class="shadow border rounded w-full py-2 px-3 bg-white text-gray-700 dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:outline-none focus:ring focus:ring-blue-500">
+                                    <p class="text-red-500 text-xs italic" th:if="${#fields.hasErrors('sizeOfTruck')}"
+                                        th:errors="*{sizeOfTruck}"></p>
+                                </div>
+                            </div>
+
+                            <!-- <div>
                             <label class="block mb-1 font-medium">Truck Size</label>
                             <select th:field="*{size}" class="border p-2 rounded w-full">
                                 <option value="">-- Select Size --</option>
@@ -71,36 +90,90 @@
                             th:errors="*{size}">
                             </p>
                         </div> -->
-                         
-                    </div>
 
-                    <div class="grid grid-cols-2 gap-6 mb-8">
-                        <div>
-                            <label for="group" class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Group</label>
-                            <input type="text" th:field="*{group}" id="group"
-                                   class="shadow border rounded w-full py-2 px-3 bg-white text-gray-700 dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:outline-none focus:ring focus:ring-blue-500">
-                            <p class="text-red-500 text-xs italic" th:if="${#fields.hasErrors('group')}" th:errors="*{group}"></p>
                         </div>
-                    </div>
 
-                    <div class="flex items-center justify-between">
-                        <button type="submit"
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
+                            <div>
+                                <label for="group"
+                                    class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Group</label>
+                                <input type="text" th:field="*{group}" id="group"
+                                    class="shadow border rounded w-full py-2 px-3 bg-white text-gray-700 dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:outline-none focus:ring focus:ring-blue-500">
+                                <p class="text-red-500 text-xs italic" th:if="${#fields.hasErrors('group')}"
+                                    th:errors="*{group}"></p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
+                            <div>
+                                <label for="modelId"
+                                    class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Model
+                                    (optional)</label>
+                                <select th:field="*{modelId}" id="modelId"
+                                    class="select shadow border rounded w-full py-2 px-3 bg-white text-gray-700 dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:outline-none focus:ring focus:ring-blue-500"
+                                    data-placeholder="No model selected" data-allow-clear="true">
+                                    <option value="">No model selected</option>
+                                    <option th:each="model : ${truckModels}" th:value="${model.id}"
+                                        th:text="${model.name}"></option>
+                                </select>
+                                <button id="open-model-dialog" type="button"
+                                    class="mt-2 text-sm text-blue-600 dark:text-blue-400">＋ Add a model</button>
+                                <a href="/admin/truck-models"
+                                    class="ml-3 text-sm text-blue-600 dark:text-blue-400">Manage models</a>
+                                <p class="text-red-500 text-xs" th:if="${#fields.hasErrors('modelId')}"
+                                    th:errors="*{modelId}"></p>
+                            </div>
+                            <div>
+                                <label for="year"
+                                    class="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Year
+                                    (optional)</label>
+                                <input type="number" th:field="*{year}" id="year" min="1" max="9999"
+                                    placeholder="e.g. 2026"
+                                    class="shadow border rounded w-full py-2 px-3 bg-white text-gray-700 dark:bg-gray-700 dark:text-white dark:border-gray-600 focus:outline-none focus:ring focus:ring-blue-500">
+                                <p class="text-red-500 text-xs" th:if="${#fields.hasErrors('year')}"
+                                    th:errors="*{year}"></p>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <button type="submit"
                                 class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:ring focus:ring-blue-300">
-                            <span th:text="${truck.id} ? 'Update' : 'Create'"></span> Truck
-                        </button>
-                        <a th:href="@{/admin/trucks}" class="text-sm font-bold text-blue-500 hover:text-blue-700">Cancel</a>
-                    </div>
-                </form>
+                                <span th:text="${truck.id} ? 'Update' : 'Create'"></span> Truck
+                            </button>
+                            <a th:href="@{/admin/trucks}"
+                                class="text-sm font-bold text-blue-500 hover:text-blue-700">Cancel</a>
+                        </div>
+                    </form>
+                    <dialog id="truck-model-dialog"
+                        class="rounded-xl p-6 shadow-xl bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100"
+                        style="width:min(440px,calc(100% - 32px));border:none;">
+                        <form id="truck-model-dialog-form" class="space-y-4">
+                            <h2 class="text-xl font-bold">Add truck model</h2>
+                            <label for="new-model-name" class="block text-sm font-semibold">Model name</label>
+                            <input id="new-model-name" name="name" maxlength="100" required
+                                class="w-full border rounded-lg p-3 dark:bg-gray-700 dark:border-gray-600"
+                                placeholder="e.g. HINO-PROFIA">
+                            <p id="new-model-error" class="text-red-600 dark:text-red-400 text-sm" role="alert" hidden>
+                            </p>
+                            <div class="flex justify-end gap-3">
+                                <button id="close-model-dialog" type="button"
+                                    class="px-4 py-2 border rounded-lg">Cancel</button>
+                                <button id="save-model-dialog" type="submit"
+                                    class="px-4 py-2 bg-blue-600 text-white rounded-lg">Save model</button>
+                            </div>
+                        </form>
+                    </dialog>
+                    <script src="/js/truck-model-dialog.js" defer></script>
+                </div>
             </div>
-        </div>
+        </th:block>
     </th:block>
-</th:block>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js" ></script>
-<script>
-    $(document).ready(function () {
-        $('.select2').select2();
-    });
-</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            $('.select2').select2();
+        });
+    </script>
 
 </body>
+
 </html>

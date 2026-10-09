@@ -67,8 +67,8 @@ class FuelShiftAccessTest {
     }
     @Test void directSmallTruckDeductionCannotBypassShiftGate() {
         var shifts=mock(FuelShiftService.class); var service=mock(CompanySmallTruckService.class);
-        var controller=new CompanySmallTruckController(shifts,mock(FuelLoanService.class),service,null,null,null,null,null);
-        var record=new CompanySmallTruck(); record.setDate(java.time.LocalDate.now()); record.setId(1L);
+        var controller=new CompanySmallTruckController(shifts,mock(FuelLoanService.class),service,null,null,null,null,null,org.mockito.Mockito.mock(sv.timdev.service.TruckMaintenanceOperationGate.class));
+        var record=new CompanySmallTruck();var truck=new sv.timdev.entity.Truck();truck.setId(1L);record.setTruck(truck); record.setDate(java.time.LocalDate.now()); record.setId(1L);
         var user=new User(); var principal=new CustomUserDetails(user);
         when(service.findById(1L)).thenReturn(Optional.of(record));
         when(shifts.operationShift(user)).thenThrow(new IllegalArgumentException("Open your Fuel Shift"));

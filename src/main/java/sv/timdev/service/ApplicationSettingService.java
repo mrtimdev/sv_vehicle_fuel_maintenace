@@ -11,7 +11,6 @@ import sv.timdev.repository.ApplicationSettingRepository;
 public class ApplicationSettingService {
 
     private final ApplicationSettingRepository repository;
-    private volatile Boolean maintenanceVisibility;
     @org.springframework.beans.factory.annotation.Autowired
     private AuditLogService auditLogService;
 
@@ -26,33 +25,54 @@ public class ApplicationSettingService {
 
     @Transactional(readOnly = true)
     public boolean showFatsAndOilMaintenance() {
-        Boolean cachedValue = maintenanceVisibility;
-        if (cachedValue == null) {
-            cachedValue = repository.findFirstByOrderByIdAsc()
-                    .map(ApplicationSetting::isShowFatsAndOilMaintenance)
-                    .orElse(true);
-            maintenanceVisibility = cachedValue;
-        }
-        return cachedValue;
+        return repository.findFirstByOrderByIdAsc().map(ApplicationSetting::isShowFatsAndOilMaintenance).orElse(true);
+    }
+
+    @Transactional(readOnly=true)
+    public boolean allowTruckMaintenanceStatus(){return getSetting().isAllowTruckMaintenanceStatus();}
+    @Transactional
+    public void updateTruckMaintenanceStatus(boolean allowed,User admin){
+        var setting=getSetting();
+        if(setting.getId()==null){setting.setAllowTruckMaintenanceStatus(allowed);setting.setUpdatedBy(admin);repository.save(setting);}
+        else requireUpdated(repository.updateTruckMaintenanceStatus(setting.getId(),allowed,admin,now()));
     }
 
     @Transactional
     public ApplicationSetting updateShowFatsAndOilMaintenance(boolean show, User admin) {
         ApplicationSetting setting = repository.findFirstByOrderByIdAsc()
                 .orElseGet(ApplicationSetting::new);
-        setting.setShowFatsAndOilMaintenance(show);
-        setting.setUpdatedBy(admin);
-        ApplicationSetting savedSetting = repository.save(setting);
-        maintenanceVisibility = show;
-        return savedSetting;
+        if(setting.getId()==null){setting.setShowFatsAndOilMaintenance(show);setting.setUpdatedBy(admin);return repository.save(setting);}
+        requireUpdated(repository.updateMaintenanceVisibility(setting.getId(),show,admin,now()));
+        return repository.findById(setting.getId()).orElseThrow();
     }
+    @Transactional(readOnly=true)
+    public boolean checkTruckMaintenanceDuplicates(){return getSetting().isCheckTruckMaintenanceDuplicates();}
+    @Transactional
+    public java.util.Set<sv.timdev.enums.TruckMaintenanceDuplicateField> maintenanceDuplicateFields(){
+        var locked=repository.lockSettings();
+        return (locked.isEmpty() ? getSetting() : locked.get(0)).getDuplicateFields();
+    }
+    @Transactional
+    public void updateSettings(boolean show,boolean allowed,boolean cabinet,boolean shift,boolean duplicates,User admin){
+        updateSettings(show,allowed,cabinet,shift,duplicates ? java.util.EnumSet.allOf(sv.timdev.enums.TruckMaintenanceDuplicateField.class) : java.util.Set.of(),admin);
+    }
+    @Transactional
+    public void updateSettings(boolean show,boolean allowed,boolean cabinet,boolean shift,java.util.Set<sv.timdev.enums.TruckMaintenanceDuplicateField> selectedFields,User admin){
+        var selected=java.util.EnumSet.noneOf(sv.timdev.enums.TruckMaintenanceDuplicateField.class);selected.addAll(selectedFields);
+        String fields=selected.stream().map(Enum::name).collect(java.util.stream.Collectors.joining(","));
+        boolean duplicates=!selected.isEmpty();
+        var setting=getSetting();
+        if(setting.getId()==null){
+            setting.setTruckMaintenanceDuplicateFields(fields);setting.setCheckTruckMaintenanceDuplicates(duplicates);setting.setShowFatsAndOilMaintenance(show);setting.setAllowTruckMaintenanceStatus(allowed);setting.setRequireFuelCabinetSetup(cabinet);setting.setRequireFuelShift(shift);setting.setUpdatedBy(admin);repository.saveAndFlush(setting);
+        }else requireUpdated(repository.updateAllSettings(setting.getId(),show,allowed,cabinet,shift,duplicates,fields,admin,now()));
+    }
+
     @Transactional
     public void updateFuelCabinetSetupRequirement(boolean required, User admin) {
         ApplicationSetting setting = getSetting();
         boolean old = setting.isRequireFuelCabinetSetup();
-        setting.setRequireFuelCabinetSetup(required);
-        setting.setUpdatedBy(admin);
-        repository.save(setting);
+        if(setting.getId()==null){setting.setRequireFuelCabinetSetup(required);setting.setUpdatedBy(admin);repository.save(setting);}
+        else requireUpdated(repository.updateFuelCabinetSetup(setting.getId(),required,admin,now()));
         auditLogService.log("UPDATE", "ApplicationSetting", setting.getId(),
                 "{\"requireFuelCabinetSetup\":" + old + "}", "{\"requireFuelCabinetSetup\":" + required + "}",
                 admin.getUsername(), null, null, "Fuel cabinet setup access requirement changed");
@@ -62,11 +82,13 @@ public class ApplicationSettingService {
     public void updateFuelShiftRequirement(boolean required, User admin) {
         ApplicationSetting setting = getSetting();
         boolean old = setting.isRequireFuelShift();
-        setting.setRequireFuelShift(required); setting.setUpdatedBy(admin);
-        repository.save(setting);
+        if(setting.getId()==null){setting.setRequireFuelShift(required);setting.setUpdatedBy(admin);repository.save(setting);}
+        else requireUpdated(repository.updateFuelShift(setting.getId(),required,admin,now()));
         auditLogService.log("UPDATE", "ApplicationSetting", setting.getId(),
                 "{\"requireFuelShift\":" + old + "}", "{\"requireFuelShift\":" + required + "}",
                 admin.getUsername(), null, null, "Fuel shift access requirement changed");
     }
 
+    private java.time.LocalDateTime now(){return java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Phnom_Penh"));}
+    private void requireUpdated(int count){if(count!=1)throw new IllegalStateException("Setting was not saved. Reload the settings page and try again.");}
 }

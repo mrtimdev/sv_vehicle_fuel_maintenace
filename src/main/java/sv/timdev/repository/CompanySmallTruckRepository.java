@@ -22,6 +22,12 @@ import sv.timdev.enums.ReviseStatus;
 
 @Repository
 public interface CompanySmallTruckRepository extends JpaRepository<CompanySmallTruck, Long> {
+        @Query("select c.truck.id from CompanySmallTruck c where c.id=:id")
+        Optional<Long> findGarageArrivalTruckId(@Param("id") Long id);
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("select c from CompanySmallTruck c join fetch c.truck where c.id=:id")
+        Optional<CompanySmallTruck> lockForGarageArrival(@Param("id") Long id);
+
         @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"truck"})
         List<CompanySmallTruck> findByFuelShift_IdOrderByIdAsc(Long shiftId);
 

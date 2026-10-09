@@ -54,6 +54,11 @@ public class CompanySmallTruck {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name="garage_arrived_at")
+    private LocalDateTime garageArrivedAt;
+    public LocalDateTime getGarageArrivedAt(){return garageArrivedAt;}
+    public void setGarageArrivedAt(LocalDateTime value){garageArrivedAt=value;}
+
     @Embedded
     private DeliveryOrderDetails deliveryOrder;
 

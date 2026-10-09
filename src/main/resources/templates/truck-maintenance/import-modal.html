@@ -1,0 +1,12 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><th:block th:fragment="form">
+<div class="import-guide"><strong th:text="#{maintenance.import.strict_title}"></strong><p th:text="#{maintenance.import.strict_note}"></p></div>
+<a class="button secondary import-template-link" th:href="@{/truck-maintenance/template}"><i class="fas fa-download" aria-hidden="true"></i><span th:text="#{maintenance.import.template}"></span></a>
+<p class="import-help" th:text="#{maintenance.import.help}"></p>
+<form id="maintenance-import-form" method="post" th:action="@{/truck-maintenance/import/ajax}" enctype="multipart/form-data" th:attr="data-file-error=#{maintenance.import.file_error},data-size-error=#{maintenance.import.size_error},data-count-error=#{maintenance.import.count_error}">
+    <div class="maintenance-import-dropzone" data-import-drop><i class="fas fa-file-excel" aria-hidden="true"></i><strong th:text="#{maintenance.import.drop}"></strong><span th:text="#{maintenance.import.file_hint}"></span><button type="button" class="button secondary" data-import-pick th:text="#{maintenance.import.choose}"></button></div>
+    <input id="maintenance-import-file" type="file" name="file" accept=".xlsx,.xls" hidden th:aria-label="#{maintenance.import.choose}">
+    <p class="import-selected-file" data-import-file-name role="status" th:text="#{maintenance.import.no_file}"></p>
+    <p class="notice bad" data-import-error role="alert" hidden></p>
+    <div class="modal-footer"><button type="button" class="button secondary" data-import-close><i class="fas fa-times" aria-hidden="true"></i><span th:text="#{maintenance.modal.cancel}"></span></button><button type="submit" class="button" data-import-submit><i class="fas fa-file-import" aria-hidden="true"></i><span th:text="#{maintenance.import.submit}"></span></button></div>
+</form>
+</th:block></html>

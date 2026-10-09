@@ -48,7 +48,7 @@ public class TelegramSettingService {
 
     
     public Optional<TelegramSetting> getActiveSetting() {
-        List<TelegramSetting> activeSettings = repository.findByIsActiveTrue();
+        List<TelegramSetting> activeSettings = repository.findByIsActiveTrue().stream().filter(s -> s.getNotificationType() == sv.timdev.enums.TelegramNotificationType.GENERAL).toList();
         return activeSettings.isEmpty() ? Optional.empty() : Optional.of(activeSettings.get(0));
     }
     
@@ -56,7 +56,7 @@ public class TelegramSettingService {
     public TelegramSetting saveSetting(TelegramSetting setting) {
         // If this is the first setting or being activated, ensure only one active setting
         if (Boolean.TRUE.equals(setting.getIsActive())) {
-            deactivateAllSettings();
+            deactivateSettings(setting.getNotificationType());
         }
         return repository.save(setting);
     }
@@ -68,10 +68,11 @@ public class TelegramSettingService {
         
         // If activating this setting, deactivate all others
         if (Boolean.TRUE.equals(settingDetails.getIsActive()) && 
-            !Boolean.TRUE.equals(setting.getIsActive())) {
-            deactivateAllSettings();
+            (!Boolean.TRUE.equals(setting.getIsActive()) || setting.getNotificationType() != settingDetails.getNotificationType())) {
+            deactivateSettings(settingDetails.getNotificationType());
         }
         
+        setting.setNotificationType(settingDetails.getNotificationType());
         setting.setBotName(settingDetails.getBotName());
         setting.setBotToken(settingDetails.getBotToken());
         setting.setWebhookUrl(settingDetails.getWebhookUrl());
@@ -94,13 +95,19 @@ public class TelegramSettingService {
                 .orElseThrow(() -> new RuntimeException("Telegram setting not found with id: " + id));
         
         // Deactivate all settings first
-        deactivateAllSettings();
+        if (Boolean.TRUE.equals(active)) deactivateSettings(setting.getNotificationType());
         
         // Activate this setting
         setting.setIsActive(active);
         setting.setUpdatedAt(LocalDateTime.now());
         
         return repository.save(setting);
+    }
+
+    private void deactivateSettings(sv.timdev.enums.TelegramNotificationType type) {
+        for (TelegramSetting setting : repository.findByIsActiveTrue()) {
+            if (setting.getNotificationType() == type) { setting.setIsActive(false); repository.save(setting); }
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -169,7 +176,7 @@ public class TelegramSettingService {
             return;
         }
         
-        List<TelegramSetting> activeSettings = repository.findByIsActiveTrue();
+        List<TelegramSetting> activeSettings = repository.findByIsActiveTrue().stream().filter(s -> s.getNotificationType() == sv.timdev.enums.TelegramNotificationType.GENERAL).toList();
         for (TelegramSetting setting : activeSettings) {
             if (setting.getChatId() != null && !setting.getChatId().isEmpty()) {
                 try {
@@ -187,7 +194,7 @@ public class TelegramSettingService {
      */
     public Integer sendFormattedNotification(String message, String parseMode) {
         Integer messageId = null;
-        List<TelegramSetting> activeSettings = repository.findByIsActiveTrue();
+        List<TelegramSetting> activeSettings = repository.findByIsActiveTrue().stream().filter(s -> s.getNotificationType() == sv.timdev.enums.TelegramNotificationType.GENERAL).toList();
         for (TelegramSetting setting : activeSettings) {
             if (setting.getChatId() != null && !setting.getChatId().isEmpty()) {
                 try {
@@ -208,7 +215,7 @@ public class TelegramSettingService {
      */
     public Integer sendReplyNotification(String message, String parseMode, Integer replyToMessageId) {
         Integer messageId = null;
-        List<TelegramSetting> activeSettings = repository.findByIsActiveTrue();
+        List<TelegramSetting> activeSettings = repository.findByIsActiveTrue().stream().filter(s -> s.getNotificationType() == sv.timdev.enums.TelegramNotificationType.GENERAL).toList();
         for (TelegramSetting setting : activeSettings) {
             if (setting.getChatId() != null && !setting.getChatId().isEmpty()) {
                 try {

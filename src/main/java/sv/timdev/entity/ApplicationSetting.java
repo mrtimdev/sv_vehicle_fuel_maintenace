@@ -34,6 +34,27 @@ public class ApplicationSetting {
     public boolean isRequireFuelCabinetSetup() { return requireFuelCabinetSetup; }
     public void setRequireFuelCabinetSetup(boolean value) { requireFuelCabinetSetup = value; }
 
+    @Column(name="allow_truck_maintenance_status",nullable=false,columnDefinition="boolean default false")
+    private boolean allowTruckMaintenanceStatus=false;
+    public boolean isAllowTruckMaintenanceStatus(){return allowTruckMaintenanceStatus;}
+    public void setAllowTruckMaintenanceStatus(boolean value){allowTruckMaintenanceStatus=value;}
+
+    @Column(name="truck_maintenance_duplicate_fields",nullable=false,length=255)
+    private String truckMaintenanceDuplicateFields="REQUEST_DATE,TRUCK,DEPARTMENT,INTERVAL_KM,CURRENT_KM,LAST_CHANGE_DATE,LAST_CHANGE_KM,NEXT_RANGE,MAINTENANCE_TYPE";
+    public String getTruckMaintenanceDuplicateFields(){return truckMaintenanceDuplicateFields;}
+    public void setTruckMaintenanceDuplicateFields(String value){truckMaintenanceDuplicateFields=value;}
+    public java.util.Set<sv.timdev.enums.TruckMaintenanceDuplicateField> getDuplicateFields(){
+        var result=java.util.EnumSet.noneOf(sv.timdev.enums.TruckMaintenanceDuplicateField.class);
+        if(checkTruckMaintenanceDuplicates && truckMaintenanceDuplicateFields!=null && !truckMaintenanceDuplicateFields.isBlank())
+            for(String field:truckMaintenanceDuplicateFields.split(",")) result.add(sv.timdev.enums.TruckMaintenanceDuplicateField.valueOf(field));
+        return result;
+    }
+
+    @Column(name="check_truck_maintenance_duplicates",nullable=false,columnDefinition="boolean default true")
+    private boolean checkTruckMaintenanceDuplicates=true;
+    public boolean isCheckTruckMaintenanceDuplicates(){return checkTruckMaintenanceDuplicates;}
+    public void setCheckTruckMaintenanceDuplicates(boolean value){checkTruckMaintenanceDuplicates=value;}
+
     @Column(name = "show_fats_and_oil_maintenance", nullable = false)
     private boolean showFatsAndOilMaintenance = true;
 

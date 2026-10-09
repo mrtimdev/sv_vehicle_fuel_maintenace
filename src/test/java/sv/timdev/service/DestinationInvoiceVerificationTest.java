@@ -24,7 +24,8 @@ import sv.timdev.repository.DestinationInvoiceVerifyRepository;
 class DestinationInvoiceVerificationTest {
     private final DestinationInvoiceRepository invoices = mock(DestinationInvoiceRepository.class);
     private final DestinationInvoiceVerifyRepository verifications = mock(DestinationInvoiceVerifyRepository.class);
-    private final DestinationInvoiceService service = new DestinationInvoiceService(invoices, verifications);
+    private final TruckMaintenanceOperationGate gate=mock(TruckMaintenanceOperationGate.class);
+    private final DestinationInvoiceService service = new DestinationInvoiceService(invoices, verifications,gate);
     private final DestinationInvoice invoice = new DestinationInvoice();
 
     @BeforeEach
@@ -34,6 +35,11 @@ class DestinationInvoiceVerificationTest {
         when(verifications.save(any())).thenAnswer(call -> call.getArgument(0));
     }
 
+    @Test void closedMaintenanceBlocksBothVerificationEndpointsBeforeSaving(){
+        var truck=new sv.timdev.entity.Truck();truck.setId(10L);var destination=new sv.timdev.entity.Destination();destination.setTruck(truck);invoice.setDestination(destination);
+        doThrow(new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Closed maintenance")).when(gate).requireAvailable(10L);
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.toggleFieldVerification(1L,"khb",true,null,new sv.timdev.entity.User()));assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.verifyAllFields(1L,List.of(),new sv.timdev.entity.User()));verify(verifications,never()).save(any());
+    }
     @Test
     void savesOnlyOtherReasonWhenAllQuantitiesAreZeroOrEmpty() {
         invoice.setKhb(0);

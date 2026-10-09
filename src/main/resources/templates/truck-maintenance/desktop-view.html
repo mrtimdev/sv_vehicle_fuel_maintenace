@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<th:block th:fragment="desktop-view">
+<section th:unless="${records.empty}" class="desktop-records panel" aria-label="Maintenance records table">
+            <div class="table-scroll" tabindex="0" aria-label="Scroll maintenance records">
+                <table th:unless="${admin}" class="maintenance-table user-maintenance-table">
+                    <thead><tr><th class="selection-cell"><input type="checkbox" class="js-select-all" aria-label="Select all loaded records"></th><th th:text="#{maintenance.column.truck}">Truck</th><th th:text="#{maintenance.type}">Maintenance type</th><th th:text="#{maintenance.department}">Department</th><th th:text="#{maintenance.balance}">KM balance</th><th>Request date</th><th class="table-actions" th:text="#{maintenance.action.heading}">Actions</th></tr></thead>
+                    <tbody id="maintenance-table-body"><tr th:each="r : ${records.content}" th:attr="data-record-id=${r.id}">
+                        <td class="selection-cell"><input type="checkbox" class="js-record-check" th:value="${r.id}" th:attr="aria-label=|Select ${r.truck.licensePlate}|"></td>
+                        <th scope="row" class="truck-cell" th:text="${r.truck.licensePlate}"></th>
+                        <td><span class="type-label" th:classappend="${r.maintenanceType.name() == 'GREASING' ? 'maintenance-greasing' : 'maintenance-engine-oil'}" th:text="${#messages.msg('maintenance.type.' + r.maintenanceType.name())}"></span></td>
+                        <td th:text="${r.department ?: '—'}"></td><td class="number" th:text="${#numbers.formatDecimal(r.kmBalance,1,'COMMA',2,'POINT')}"></td><td class="date" th:text="${r.requestDate}"></td>
+                        <td class="table-actions"><th:block th:replace="~{truck-maintenance/record-parts :: record-actions(${r})}"></th:block></td>
+                    </tr></tbody>
+                </table>
+                <table th:if="${admin}" class="maintenance-table">
+                    <caption class="sr-only">Truck maintenance records with service ranges, status and actions</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col" class="selection-cell"><input type="checkbox" class="js-select-all" aria-label="Select all loaded records"></th>
+                            <th scope="col" th:text="#{maintenance.column.truck}">Truck</th>
+                            <th scope="col" th:text="#{maintenance.modal.model}">Model</th>
+                            <th scope="col" th:text="#{maintenance.modal.year}">Year</th>
+                            <th scope="col" th:text="#{maintenance.modal.requested}">Requested</th>
+                            <th scope="col" th:text="#{maintenance.department}">Department</th>
+                            <th scope="col" th:text="#{maintenance.type}">Maintenance type</th>
+                            <th scope="col" class="number" th:text="#{maintenance.interval}">Interval KM</th>
+                            <th scope="col" class="number" th:text="#{maintenance.current}">Current KM</th>
+                            <th scope="col" th:text="#{maintenance.last_date}">Last change date</th>
+                            <th scope="col" class="number" th:text="#{maintenance.last_km}">Last change KM</th>
+                            <th scope="col" class="number" th:text="#{maintenance.next}">Next range KM</th>
+                            <th scope="col" class="number" th:text="#{maintenance.balance}">KM balance</th>
+                            <th scope="col">Status</th>
+                            <th th:if="${openedPage == true}" scope="col">Opening date</th><th th:if="${openedPage == true}" scope="col">Reason</th><th th:if="${openedPage == true}" scope="col">Changed at</th><th scope="col" class="table-actions" th:text="#{maintenance.action.heading}">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="maintenance-table-body">
+                        <tr th:each="r : ${records.content}" th:attr="data-record-id=${r.id}">
+                            <td class="selection-cell"><input type="checkbox" class="js-record-check" th:value="${r.id}"
+                                    th:attr="aria-label=|Select ${r.truck.licensePlate}|"></td>
+                            <th scope="row" class="truck-cell"><strong th:text="${r.truck.licensePlate}"></strong></th>
+                            <td class="model-cell" th:text="${r.model ?: '—'}"></td>
+                            <td th:text="${r.year ?: '—'}"></td>
+                            <td class="date" th:text="${r.requestDate}"></td>
+                            <td class="department-cell" th:text="${r.department ?: '—'}"></td>
+                            <td><span class="type-label" th:classappend="${r.maintenanceType.name() == 'GREASING' ? 'maintenance-greasing' : 'maintenance-engine-oil'}" th:text="${#messages.msg('maintenance.type.' + r.maintenanceType.name())}"></span></td>
+                            <td class="number" th:text="${#numbers.formatDecimal(r.intervalKm,1,'COMMA',2,'POINT')}">
+                            </td>
+                            <td class="number" th:text="${#numbers.formatDecimal(r.currentKm,1,'COMMA',2,'POINT')}">
+                            </td>
+                            <td class="date" th:text="${r.lastChangeDate ?: '—'}"></td>
+                            <td class="number" th:text="${#numbers.formatDecimal(r.lastChangeKm,1,'COMMA',2,'POINT')}">
+                            </td>
+                            <td class="number" th:text="${#numbers.formatDecimal(r.nextRange,1,'COMMA',2,'POINT')}">
+                            </td>
+                            <td class="number balance-cell"
+                                th:classappend="${r.kmBalance.signum() < 0} ? 'overdue' : 'upcoming'"><strong
+                                    th:text="${#numbers.formatDecimal(r.kmBalance,1,'COMMA',2,'POINT')}"></strong></td>
+                            <td>
+                                <th:block th:replace="~{truck-maintenance/record-parts :: status-badge(${r})}">
+                                </th:block>
+                            </td>
+                            <td th:if="${openedPage == true}" class="date" th:text="${r.openedDate ?: 'Not recorded'}"></td><td th:if="${openedPage == true}" class="opening-reason-cell" th:text="${r.openingReason ?: 'Not recorded'}"></td><td th:if="${openedPage == true}" class="date" th:text="${r.changedAt != null ? #temporals.format(r.changedAt, 'yyyy-MM-dd HH:mm') : 'Not recorded'}"></td><td class="table-actions">
+                                <th:block th:replace="~{truck-maintenance/record-parts :: record-actions(${r})}">
+                                </th:block>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="table-tip">Scroll horizontally to see every column. Truck names and column headings stay in view.
+            </p>
+        </section>
+</th:block>
+</html>

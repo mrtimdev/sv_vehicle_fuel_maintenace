@@ -47,6 +47,19 @@ public class Truck {
     private String sizeOfTruck; // 3T, 5T, 10T, etc.
 
 
+    @jakarta.persistence.ManyToOne
+    @jakarta.persistence.JoinColumn(name="model_id",foreignKey=@jakarta.persistence.ForeignKey(name="fk_trucks_model"))
+    @org.hibernate.envers.Audited(targetAuditMode=org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED)
+    private TruckModel model;
+
+    @Column(name="vehicle_year")
+    private Integer year;
+
+    public TruckModel getModel() { return model; }
+    public void setModel(TruckModel model) { this.model=model; }
+    public Integer getYear() { return year; }
+    public void setYear(Integer year) { this.year=year; }
+
     public Long getId() {
         return id;
     }

@@ -30,7 +30,7 @@ class CompanyTruckExcelExportTest {
     @Test
     void exportsInvoiceQuantitiesVerificationStatusesAndReasons() throws Exception {
         CompanyTruckController controller = new CompanyTruckController(null,
-                null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null,org.mockito.Mockito.mock(sv.timdev.service.TruckMaintenanceOperationGate.class));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         ReflectionTestUtils.invokeMethod(controller, "exportCompanyTrucksReportToExcel",

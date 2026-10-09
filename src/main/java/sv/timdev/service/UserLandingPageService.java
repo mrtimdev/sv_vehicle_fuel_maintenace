@@ -48,6 +48,10 @@ public class UserLandingPageService {
         destinations.put("FUEL_REQUEST_USER_RECORD", "/fuel-requests");
         destinations.put("SUB_TRUCK_CREATE", "/sub-trucks");
         destinations.put("BIG_AND_SMALL_TRUCK_REPORTS", "/company-trucks/main/reports");
+        destinations.put("TRUCK_MAINTENANCE_CHANGE_STATUS", "/truck-maintenance/change-status");
+        destinations.put("TRUCK_MAINTENANCE_OPENED_ACCESS", "/truck-maintenance/open-requests");
+        destinations.put("TRUCK_MAINTENANCE_MANAGE", "/truck-maintenance");
+        destinations.put("TRUCK_MAINTENANCE_ACCESS", "/truck-maintenance");
         destinations.put("TRUCK_REVISION_ACCESS", "/truck-revisions");
         destinations.put("TEMPORARY_COMPANY_TRUCK_ACCESS", "/temporary/company-trucks");
         destinations.put("TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS", "/temporary/company-small-trucks");

@@ -60,7 +60,7 @@
 
                 <tbody>
                     <tr th:each="data, iterStat : ${trucks}"
-                        th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}"
+                        th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}, maintenanceGate=${maintenanceGateStatuses != null ? maintenanceGateStatuses[data.truck.id] : null}, maintenanceBlocked=${maintenanceGate != null and maintenanceGate.blocked}"
                         th:classappend="${fuelBalance.depleted ? 'fuel-loan-danger' : ''}"
                         class="do-record border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300">
                         <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
@@ -165,7 +165,8 @@
                         <td
                             class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700">
 
-                            <div class="flex gap-2 items-center justify-center">
+                            <th:block th:replace="~{partials/truck-maintenance-operation :: panel(${data},${maintenanceGate},'company-small-trucks')}"></th:block>
+                            <div th:if="${!maintenanceBlocked}" class="flex gap-2 items-center justify-center">
                                 <button th:if="${data.status.name == 'PENDING' and fuelBalance.depleted}"
                                     type="button" disabled aria-disabled="true" title="Total Fuel is 0 L"
                                     class="cursor-not-allowed rounded-lg bg-gray-200 px-3 py-1 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
@@ -183,7 +184,7 @@
                                     <i class="fa fa-check-double"></i> <span th:text="#{Deducted}"></span>
                                 </a>
                             </div>
-                            <div th:replace="~{partials/delivery-order :: control(${data}, '/company-small-trucks/user-record')}"></div>
+                            <th:block th:if="${!maintenanceBlocked}"><div th:replace="~{partials/delivery-order :: control(${data}, '/company-small-trucks/user-record')}"></div></th:block>
 
                         </td>
 

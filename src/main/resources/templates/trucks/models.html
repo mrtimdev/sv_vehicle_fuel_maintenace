@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:insert="~{layouts/main :: head}"></th:block>
+</head>
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Truck Models')}">
+    <th:block th:fragment="content">
+        <link rel="stylesheet" href="/css/truck-models.css">
+        <main class="truck-models">
+            <header class="models-heading">
+                <div>
+                    <span class="models-eyebrow">FLEET CONFIGURATION</span>
+                    <h1>Truck models</h1>
+                    <p>Manage the models available in the truck selector.</p>
+                </div>
+                <a class="models-back" href="/admin/trucks"><i class="fas fa-arrow-left" aria-hidden="true"></i> Back to
+                    trucks</a>
+            </header>
+
+            <div th:if="${success}" th:text="${success}" class="models-notice success" role="status"></div>
+            <div th:if="${error}" th:text="${error}" class="models-notice error" role="alert"></div>
+
+            <form th:action="@{/admin/truck-models/save}" method="post" class="model-create">
+                <div class="create-heading">
+                    <span class="create-icon"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Add a model</h2>
+                        <p>New entries appear in the truck selector.</p>
+                    </div>
+                </div>
+                <label for="new-model-name">Model name</label>
+                <div class="create-controls">
+                    <input id="new-model-name" name="name" maxlength="100" required placeholder="e.g. HINO-PROFIA">
+                    <button type="submit"><i class="fas fa-plus" aria-hidden="true"></i> Add model</button>
+                </div>
+            </form>
+
+            <section class="model-collection" aria-labelledby="model-list-heading">
+                <header class="collection-heading">
+                    <div><span class="models-eyebrow">CATALOG</span>
+                        <h2 id="model-list-heading">Saved models</h2>
+                    </div>
+                    <span class="model-count"><strong th:text="${#lists.size(models)}">0</strong> models</span>
+                </header>
+
+                <div th:if="${!#lists.isEmpty(models)}" class="model-list">
+                    <form th:each="model, row : ${models}" th:action="@{/admin/truck-models/save}" method="post"
+                        class="model-row">
+                        <input type="hidden" name="id" th:value="${model.id}">
+                        <span class="model-number" th:text="${#numbers.formatInteger(row.count, 2)}">01</span>
+                        <div class="model-edit">
+                            <label class="sr-only" th:for="|model-${model.id}|"
+                                th:text="|Model ${row.count} name|">Model name</label>
+                            <input th:id="|model-${model.id}|" name="name" th:value="${model.name}" maxlength="100"
+                                required>
+                        </div>
+                        <button class="model-save" type="submit"><i class="fas fa-check"
+                                aria-hidden="true"></i><span>Save changes</span></button>
+                    </form>
+                </div>
+
+                <div th:if="${#lists.isEmpty(models)}" class="models-empty">
+                    <i class="fas fa-truck" aria-hidden="true"></i>
+                    <h3>Your model catalog is empty</h3>
+                    <p>Add the first truck model above to make it available in the selector.</p>
+                </div>
+            </section>
+        </main>
+    </th:block>
+</th:block>
+
+</html>

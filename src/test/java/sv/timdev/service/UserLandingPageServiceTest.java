@@ -58,6 +58,12 @@ class UserLandingPageServiceTest {
         assertEquals("/fuel-requests/user-record",landing.forAuthentication(account(RoleType.USER,"FUEL_REQUEST_VIEW")));
         assertEquals("/fuel-requests",landing.forAuthentication(account(RoleType.USER,"FUEL_REQUEST_USER_RECORD")));
     }
+    @Test void maintenanceChangePermissionAloneLandsAtOpeningWorkflow() {
+        assertEquals("/truck-maintenance/change-status",landing.forAuthentication(account(RoleType.USER,"TRUCK_MAINTENANCE_CHANGE_STATUS")));
+        assertEquals("/truck-maintenance",landing.forAuthentication(account(RoleType.USER,"TRUCK_MAINTENANCE_ACCESS")));
+        assertEquals("/truck-maintenance/open-requests",landing.forAuthentication(account(RoleType.USER,"TRUCK_MAINTENANCE_OPENED_ACCESS")));
+        assertEquals("/truck-maintenance/change-status",landing.forAuthentication(account(RoleType.USER,"TRUCK_MAINTENANCE_ACCESS","TRUCK_MAINTENANCE_CHANGE_STATUS")));
+    }
     @Test void anonymousAndPermissionlessUsersNeverLandAtAdminDashboard() {
         assertEquals("/auth/login",landing.forAuthentication(null));
         assertEquals("/auth/login",landing.forAuthentication(new AnonymousAuthenticationToken("key","anonymous",List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS")))));

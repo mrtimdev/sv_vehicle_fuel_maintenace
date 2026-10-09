@@ -17,6 +17,13 @@ import jakarta.persistence.Table;
 public class TelegramSetting {
     
 
+    @jakarta.persistence.Convert(converter = sv.timdev.converter.TelegramNotificationTypeConverter.class)
+    @Column(name="notification_type", nullable=false, length=30)
+    private sv.timdev.enums.TelegramNotificationType notificationType = sv.timdev.enums.TelegramNotificationType.GENERAL;
+
+    public sv.timdev.enums.TelegramNotificationType getNotificationType() { return notificationType; }
+    public void setNotificationType(sv.timdev.enums.TelegramNotificationType type) { notificationType = type == null ? sv.timdev.enums.TelegramNotificationType.GENERAL : type; }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

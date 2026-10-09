@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<th:block th:fragment="mobile-view">
+<section id="maintenance-cards" class="mobile-records record-grid" aria-label="Maintenance record cards">
+            <article th:each="r : ${records.content}" class="panel record" th:attr="data-record-id=${r.id}">
+                <header>
+                    <div class="card-truck-heading"><label class="card-select"><input type="checkbox"
+                                class="js-record-check" th:value="${r.id}"
+                                th:attr="aria-label=|Select ${r.truck.licensePlate}|"><span class="sr-only">Select
+                                truck</span></label>
+                        <div><span class="card-eyebrow">TRUCK</span>
+                            <h2 th:text="${r.truck.licensePlate}"></h2>
+                        </div>
+                    </div>
+                    <th:block th:if="${admin}"><th:block th:replace="~{truck-maintenance/record-parts :: status-badge(${r})}"></th:block></th:block>
+                </header>
+                <dl class="card-summary">
+                    <div>
+                        <dt th:text="#{maintenance.type}">Maintenance type</dt>
+                        <dd class="summary-type type-label" th:classappend="${r.maintenanceType.name() == 'GREASING' ? 'maintenance-greasing' : 'maintenance-engine-oil'}" th:text="${#messages.msg('maintenance.type.' + r.maintenanceType.name())}"></dd>
+                    </div>
+                    <div>
+                        <dt th:text="#{maintenance.department}">Department</dt>
+                        <dd th:text="${r.department ?: '—'}"></dd>
+                    </div>
+                    <div>
+                        <dt th:text="#{maintenance.balance}">KM balance</dt>
+                        <dd class="summary-balance"
+                            th:text="${#numbers.formatDecimal(r.kmBalance,1,'COMMA',2,'POINT')}"></dd>
+                    </div>
+                    <div>
+                        <dt>Request date</dt>
+                        <dd th:text="${r.requestDate}"></dd>
+                    </div>
+                </dl>
+                <th:block th:if="${admin and openedPage == true}"><th:block th:replace="~{truck-maintenance/opening-details :: change-info(${r})}"></th:block></th:block>
+                <button th:if="${admin}" type="button" class="card-details-toggle" aria-expanded="false"
+                    th:attr="aria-controls=|maintenance-card-details-${r.id}|">More details <span
+                        aria-hidden="true">＋</span></button>
+                <div th:if="${admin}" class="card-details-content" th:id="|maintenance-card-details-${r.id}|" style="display:none">
+                    <dl>
+                        <div>
+                            <dt>Model</dt>
+                            <dd th:text="${r.model ?: '—'}"></dd>
+                        </div>
+                        <div>
+                            <dt>Year</dt>
+                            <dd th:text="${r.year ?: '—'}"></dd>
+                        </div>
+                        <div>
+                            <dt th:text="#{maintenance.interval}">Service interval KM</dt>
+                            <dd th:text="${#numbers.formatDecimal(r.intervalKm,1,'COMMA',2,'POINT')}"></dd>
+                        </div>
+                        <div>
+                            <dt th:text="#{maintenance.current}">Current KM</dt>
+                            <dd th:text="${#numbers.formatDecimal(r.currentKm,1,'COMMA',2,'POINT')}"></dd>
+                        </div>
+                        <div>
+                            <dt th:text="#{maintenance.next}">Next range KM</dt>
+                            <dd th:text="${#numbers.formatDecimal(r.nextRange,1,'COMMA',2,'POINT')}"></dd>
+                        </div>
+                        <div>
+                            <dt th:text="#{maintenance.last_date}">Last change date</dt>
+                            <dd th:text="${r.lastChangeDate ?: '—'}"></dd>
+                        </div>
+                        <div>
+                            <dt th:text="#{maintenance.last_km}">Last change KM</dt>
+                            <dd th:text="${#numbers.formatDecimal(r.lastChangeKm,1,'COMMA',2,'POINT')}"></dd>
+                        </div>
+                    </dl>
+                    <th:block th:if="${openedPage != true}"><th:block th:replace="~{truck-maintenance/record-parts :: opening-history(${r})}"></th:block></th:block>
+                </div>
+                <th:block th:replace="~{truck-maintenance/record-parts :: record-actions(${r})}"></th:block>
+            </article>
+        </section>
+</th:block>
+</html>

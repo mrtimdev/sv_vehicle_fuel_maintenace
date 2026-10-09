@@ -120,7 +120,9 @@
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500" th:text="${user.username}">johndoe</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500" th:text="${user.email}">john@example.com</td>
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <div th:utext="${@setting.formatStatus(user.role)}"></div>
+                                <span class="user-type-badge"
+                                      th:classappend="${user.role != null and user.role.name() == 'ADMIN'} ? 'type-admin' : (${user.role != null and user.role.name() == 'MANAGER'} ? 'type-manager' : 'type-repairman')"
+                                      th:text="${user.role != null ? user.role.name() : 'Unassigned'}">User</span>
                             </td>
 
                  

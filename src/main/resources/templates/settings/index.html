@@ -1,67 +1,34 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Application Settings')}">
-    <th:block th:fragment="content">
-        <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-            <div th:if="${success}"
-                class="mb-4 rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-green-800"
-                th:text="${success}"></div>
-
-            <div class="rounded-xl border border-gray-200 bg-white shadow dark:border-gray-700 dark:bg-gray-800">
-                <div class="border-b border-gray-200 px-6 py-5 dark:border-gray-700">
-                    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Application Settings</h1>
-                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">These settings apply to all users.</p>
+<th:block th:fragment="content">
+<link rel="stylesheet" href="/css/application-settings.css">
+<main class="settings-page">
+    <header class="settings-hero"><div class="settings-hero-icon"><i class="fas fa-sliders-h" aria-hidden="true"></i></div><div><p class="settings-eyebrow" th:text="#{settings.ui.eyebrow}">Workspace preferences</p><h1 th:text="#{settings.ui.title}">Application settings</h1><p th:text="#{settings.ui.subtitle}">Control maintenance checks and fuel access in one place.</p></div><span class="settings-admin"><i class="fas fa-shield-alt" aria-hidden="true"></i><span th:text="#{settings.ui.admin}">Admin controls</span></span></header>
+    <div th:if="${success}" class="settings-notice good" role="status"><i class="fas fa-check-circle" aria-hidden="true"></i><span th:text="${success}"></span></div>
+    <div th:if="${error}" class="settings-notice bad" role="alert"><i class="fas fa-exclamation-circle" aria-hidden="true"></i><span th:text="${error}"></span></div>
+    <form id="application-settings-form" th:action="@{/settings}" method="post">
+        <div class="settings-groups">
+            <section class="settings-card" aria-labelledby="settings-maintenance-heading">
+                <header class="settings-card-heading"><span class="settings-group-icon teal"><i class="fas fa-tools" aria-hidden="true"></i></span><div><h2 id="settings-maintenance-heading" th:text="#{settings.ui.maintenance}">Truck maintenance</h2><p th:text="#{settings.ui.maintenance_help}">Visibility and maintenance restrictions</p></div></header>
+<div class="settings-option"><div><label for="allowTruckMaintenanceStatus" th:text="#{maintenance.gate.setting}"></label><p th:text="#{maintenance.gate.setting_description}"></p></div><label class="settings-switch"><input id="allowTruckMaintenanceStatus" name="allowTruckMaintenanceStatus" type="checkbox" value="true" th:checked="${applicationSetting.allowTruckMaintenanceStatus}" th:attr="aria-label=#{maintenance.gate.setting}"><span aria-hidden="true"></span></label></div><div class="settings-option"><div><label for="showFatsAndOilMaintenance" th:text="#{settings.ui.visibility}"></label><p th:text="#{settings.ui.visibility_help}"></p></div><label class="settings-switch"><input id="showFatsAndOilMaintenance" name="showFatsAndOilMaintenance" type="checkbox" value="true" th:checked="${applicationSetting.showFatsAndOilMaintenance}" th:attr="aria-label=#{settings.ui.visibility}"><span aria-hidden="true"></span></label></div>
+            </section>
+            <section class="settings-card" aria-labelledby="settings-fuel-heading">
+                <header class="settings-card-heading"><span class="settings-group-icon blue"><i class="fas fa-gas-pump" aria-hidden="true"></i></span><div><h2 id="settings-fuel-heading" th:text="#{settings.ui.fuel}">Fuel access</h2><p th:text="#{settings.ui.fuel_help}">Cabinet assignments and operator shifts</p></div></header>
+<div class="settings-option"><div><label for="requireFuelCabinetSetup" th:text="#{fuel_shift.setting.require_setup}"></label><p th:text="#{fuel_shift.setting.setup_description}"></p></div><label class="settings-switch"><input id="requireFuelCabinetSetup" name="requireFuelCabinetSetup" type="checkbox" value="true" th:checked="${applicationSetting.requireFuelCabinetSetup}" th:attr="aria-label=#{fuel_shift.setting.require_setup}"><span aria-hidden="true"></span></label></div><div class="settings-option"><div><label for="requireFuelShift" th:text="#{fuel_shift.setting.require}"></label><p th:text="#{fuel_shift.setting.description}"></p></div><label class="settings-switch"><input id="requireFuelShift" name="requireFuelShift" type="checkbox" value="true" th:checked="${applicationSetting.requireFuelShift}" th:attr="aria-label=#{fuel_shift.setting.require}"><span aria-hidden="true"></span></label></div>
+                <div class="settings-links"><a th:href="@{/fuel-shifts}"><i class="fas fa-arrow-right" aria-hidden="true"></i><span th:text="#{fuel_shift.title}">Fuel Shift Control</span></a><a th:href="@{/admin/fuel-shifts/setup}"><i class="fas fa-cog" aria-hidden="true"></i><span th:text="#{fuel_shift.setup.title}">Fuel Shift Setup</span></a></div>
+            </section>
+            <section class="settings-card settings-duplicates" aria-labelledby="settings-duplicates-heading">
+                <header class="settings-card-heading"><span class="settings-group-icon purple"><i class="fas fa-copy" aria-hidden="true"></i></span><div><h2 id="settings-duplicates-heading" th:text="#{maintenance.duplicates.setting}"></h2><p th:text="#{settings.ui.duplicates_help}">A duplicate must match every selected field.</p></div><span class="settings-scope" th:text="#{settings.ui.scope}">Import &amp; manual entry</span></header>
+                <div class="settings-field-grid">
+                    <label th:each="field : ${duplicateFieldOptions}" class="settings-field"><input type="checkbox" name="duplicateFields" th:value="${field.name()}" th:checked="${applicationSetting.duplicateFields.contains(field)}"><span th:text="${#messages.msg(field.labelKey)}"></span><i class="fas fa-check" aria-hidden="true"></i></label>
                 </div>
-
-                <form th:action="@{/settings/maintenance-visibility}" method="post" class="p-6">
-                    <div class="flex items-start justify-between gap-6">
-                        <div>
-                            <label for="showFatsAndOilMaintenance"
-                                class="font-semibold text-gray-900 dark:text-white">
-                                Show fats and oil maintenance
-                            </label>
-                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                                Show approved fats and oil maintenance information on company truck pages.
-                            </p>
-                        </div>
-
-                        <label class="relative inline-flex cursor-pointer items-center">
-                            <input id="showFatsAndOilMaintenance" name="showFatsAndOilMaintenance"
-                                type="checkbox" value="true" class="peer sr-only"
-                                th:checked="${applicationSetting.showFatsAndOilMaintenance}">
-                            <span class="h-6 w-11 rounded-full bg-gray-300 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all after:content-[''] peer-checked:bg-blue-600 peer-checked:after:translate-x-full"></span>
-                        </label>
-                    </div>
-
-                    <div class="mt-6 border-t border-gray-200 pt-5 dark:border-gray-700">
-                        <button type="submit"
-                            class="rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700">
-                            Save setting
-                        </button>
-                    </div>
-                </form>
-
-                <form th:action="@{/settings/fuel-cabinet-setup}" method="post" class="border-t border-gray-200 p-6 dark:border-gray-700">
-                    <div class="flex items-start justify-between gap-6"><div><label for="requireFuelCabinetSetup" class="font-semibold text-gray-900 dark:text-white" th:text="#{fuel_shift.setting.require_setup}"></label><p class="mt-1 text-sm text-gray-500 dark:text-gray-400" th:text="#{fuel_shift.setting.setup_description}"></p></div><input id="requireFuelCabinetSetup" name="requireFuelCabinetSetup" type="checkbox" value="true" th:checked="${applicationSetting.requireFuelCabinetSetup}" class="h-6 w-6"></div>
-                    <div class="mt-5"><button type="submit" class="rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white" th:text="#{fuel_shift.setting.save}"></button></div>
-                </form>
-                <form th:action="@{/settings/fuel-shift}" method="post" class="border-t border-gray-200 p-6 dark:border-gray-700">
-                    <div class="flex items-start justify-between gap-6"><div><label for="requireFuelShift" class="font-semibold text-gray-900 dark:text-white" th:text="#{fuel_shift.setting.require}">Require an open Fuel Shift</label><p class="mt-1 text-sm text-gray-500 dark:text-gray-400" th:text="#{fuel_shift.setting.description}">Require the current operator to open a shift before accessing company truck and small-truck user records or marking fuel deducted. Supervisors can operate the active shift.</p></div><input id="requireFuelShift" name="requireFuelShift" type="checkbox" value="true" th:checked="${applicationSetting.requireFuelShift}" class="h-6 w-6"></div>
-                    <div class="mt-5 flex flex-wrap gap-3"><button type="submit" class="rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white" th:text="#{fuel_shift.setting.save}">Save Fuel Shift setting</button><a th:href="@{/fuel-shifts}" class="rounded-lg border px-5 py-2.5 text-blue-600 dark:text-blue-300" th:text="#{fuel_shift.title}">Fuel Shift Control</a><a th:href="@{/admin/fuel-shifts/setup}" class="rounded-lg border px-5 py-2.5 text-blue-600 dark:text-blue-300" th:text="#{fuel_shift.setup.title}">Fuel Shift Setup</a></div>
-                </form>
-
-                <div th:if="${applicationSetting.updatedAt != null}"
-                    class="border-t border-gray-200 px-6 py-4 text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
-                    Last updated
-                    <span th:text="${#temporals.format(applicationSetting.updatedAt, 'dd MMM yyyy hh:mm a')}"></span>
-                    <span th:if="${applicationSetting.updatedBy != null}">
-                        by <strong th:text="${applicationSetting.updatedBy.username}"></strong>
-                    </span>
-                </div>
-            </div>
+                <p class="settings-info"><i class="fas fa-info-circle" aria-hidden="true"></i><span th:text="#{settings.ui.duplicates_note}">Clear all fields to disable this comparison. Only one active record per truck and maintenance type is allowed.</span></p>
+            </section>
         </div>
-    </th:block>
+        <footer class="settings-savebar"><div><p th:text="#{application_settings.save_all}"></p><div th:if="${applicationSetting.updatedAt != null}" class="settings-updated"><i class="far fa-clock" aria-hidden="true"></i><span th:text="#{settings.ui.updated}">Last updated</span><time th:text="${#temporals.format(applicationSetting.updatedAt, 'dd MMM yyyy hh:mm a')}"></time><span th:if="${applicationSetting.updatedBy != null}" th:text="${applicationSetting.updatedBy.username}"></span></div></div><button type="submit"><i class="fas fa-save" aria-hidden="true"></i><span th:text="#{application_settings.save}">Save Settings</span></button></footer>
+    </form>
+</main>
 </th:block>
-
+</th:block>
 </html>

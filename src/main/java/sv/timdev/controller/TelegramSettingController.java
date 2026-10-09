@@ -18,6 +18,7 @@ import java.util.Map;
 
 @Controller
 @RequestMapping("/telegram-settings")
+@org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
 public class TelegramSettingController {
     
 

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<th:block th:fragment="records">
+    <div id="maintenance-records-chunk"
+        th:attr="data-page=${records.number},data-next-page=${records.hasNext() ? records.number + 1 : -1},data-total=${records.totalElements}">
+        <th:block th:replace="~{truck-maintenance/desktop-view :: desktop-view}"></th:block>
+        <th:block th:replace="~{truck-maintenance/mobile-component :: mobile-view}"></th:block>
+        <section th:if="${records.empty}" class="panel empty"><i class="fas fa-truck" aria-hidden="true"></i>
+            <h2 th:text="${openingPage == true ? 'No closed requests found' : 'No records found'}"></h2>
+            <p
+                th:text="${openingPage == true ? 'All matching records are already opened, or no requests have been added yet.' : 'Try another search or ask an administrator to add records.'}">
+            </p>
+        </section>
+        <nav class="pagination numbered-pagination" aria-label="Pagination"><button type="button"
+                th:disabled="${!records.hasPrevious()}" th:attr="data-page=${records.number - 1}">← Prev</button>
+            <th:block th:each="number : ${pageNumbers}"><span th:if="${number == -1}" class="page-gap">…</span><button
+                    th:unless="${number == -1}" type="button"
+                    th:attr="data-page=${number},aria-current=${number == records.number ? 'page' : null}"
+                    th:classappend="${number == records.number} ? 'current-page'" th:text="${number + 1}"></button>
+            </th:block><button type="button" th:disabled="${!records.hasNext()}"
+                th:attr="data-page=${records.number + 1}">Next →</button>
+        </nav>
+        <div class="infinite-sentinel" id="maintenance-infinite-sentinel"><button th:if="${records.hasNext()}"
+                type="button" class="button secondary" data-load-more>Load more</button><span
+                th:unless="${records.hasNext()}">All matching records loaded</span></div>
+    </div>
+</th:block>
+
+</html>

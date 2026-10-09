@@ -31,6 +31,11 @@ import sv.timdev.service.TruckService;
 public class TruckWebController {
 
     private TruckService truckService;
+    private sv.timdev.service.TruckModelService truckModels;
+
+    @ModelAttribute("truckModels")
+    public java.util.List<sv.timdev.entity.TruckModel> truckModels() { return truckModels.getAll(); }
+
 
     private TruckDistanceService truckDistanceService;
 
@@ -104,6 +109,8 @@ public class TruckWebController {
         Truck t = truck.get();
         TruckRequestDTO dto = new TruckRequestDTO();
         dto.setId(t.getId());
+        dto.setModelId(t.getModel()==null ? null : t.getModel().getId());
+        dto.setYear(t.getYear());
         dto.setLicensePlate(t.getLicensePlate());
         dto.setGroup(t.getGroup());
         dto.setSize(t.getSize());
@@ -120,6 +127,7 @@ public class TruckWebController {
                                     BindingResult result,
                                     Model model, RedirectAttributes redirectAttributes) {
 
+        truckDTO.setId(id);
         if (result.hasErrors()) {
             model.addAttribute("sizes", TruckSize.values());
             return "trucks/form";
@@ -140,6 +148,8 @@ public class TruckWebController {
                 truck = new Truck();
             }
 
+            truck.setModel(truckModels.resolve(truckDTO.getModelId()));
+            truck.setYear(truckDTO.getYear());
             truck.setLicensePlate(truckDTO.getLicensePlate());
             truck.setGroup(truckDTO.getGroup());
             truck.setSize(truckDTO.getSize() != null ? truckDTO.getSize() : null);
@@ -150,7 +160,7 @@ public class TruckWebController {
             return "redirect:/admin/trucks";
 
         } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Something went wrong: " + e.getMessage());
+            model.addAttribute("error", "Something went wrong: " + e.getMessage());
             model.addAttribute("sizes", TruckSize.values());
             return "trucks/form";
         }
@@ -169,6 +179,8 @@ public class TruckWebController {
         try {
             
             Truck truck = new Truck();
+            truck.setModel(truckModels.resolve(truckDTO.getModelId()));
+            truck.setYear(truckDTO.getYear());
             truck.setLicensePlate(truckDTO.getLicensePlate());
             truck.setGroup(truckDTO.getGroup());
             truck.setSize(truckDTO.getSize() != null ? truckDTO.getSize() : null);
@@ -179,7 +191,7 @@ public class TruckWebController {
             return "redirect:/admin/trucks";
 
         } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Something went wrong: " + e.getMessage());
+            model.addAttribute("error", "Something went wrong: " + e.getMessage());
             model.addAttribute("sizes", TruckSize.values());
             return "trucks/form";
         }

@@ -1,0 +1,1802 @@
+.maintenance {
+    --surface: #fff;
+    --ink: #172d43;
+    --muted: #64748b;
+    --line: #dce5ee;
+    max-width: 1500px;
+    margin: auto;
+    padding: 20px;
+    color: var(--ink)
+}
+
+.dark .maintenance {
+    --surface: #182536;
+    --ink: #e2edf6;
+    --muted: #a5b7ca;
+    --line: #34475c
+}
+
+.maintenance .hero {
+    background: linear-gradient(120deg, #102b45, #087e8b);
+    color: white;
+    border-radius: 24px;
+    padding: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 24px
+}
+
+.maintenance h1 {
+    font-size: 30px;
+    font-weight: 700;
+    margin: 8px 0
+}
+
+.maintenance .hero p {
+    color: #d7edf4
+}
+
+.maintenance .eyebrow {
+    font-size: 11px;
+    letter-spacing: 2px;
+    font-weight: 700
+}
+
+.maintenance .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #087e8b;
+    color: white;
+    border: 0;
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 44px
+}
+
+.maintenance .hero .button {
+    background: white;
+    color: #125467;
+    white-space: nowrap
+}
+
+.maintenance .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 5px 18px #142c4410
+}
+
+.maintenance .filters {
+    display: flex;
+    align-items: end;
+    gap: 16px;
+    flex-wrap: wrap
+}
+
+.maintenance label {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    flex: 1
+}
+
+.maintenance input,
+.maintenance select,
+.maintenance textarea {
+    width: 100%;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 11px 12px;
+    font: inherit;
+    min-height: 44px
+}
+
+.maintenance input:focus,
+.maintenance select:focus,
+.maintenance textarea:focus {
+    outline: 2px solid #08a1ab;
+    outline-offset: 2px
+}
+
+.maintenance summary {
+    cursor: pointer;
+    font-weight: 700;
+    padding: 12px 0;
+    color: #0b8c98
+}
+
+.maintenance .import {
+    border-top: 1px solid var(--line);
+    margin-top: 20px;
+    padding-top: 8px
+}
+
+.maintenance .import p,
+.maintenance .hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 8px 0 14px
+}
+
+.maintenance .import form {
+    display: flex;
+    gap: 12px;
+    align-items: center
+}
+
+.maintenance .result-count {
+    margin: 22px 4px;
+    color: var(--muted);
+    font-size: 13px
+}
+
+.maintenance .record-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px
+}
+
+.maintenance .record header {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: start
+}
+
+.maintenance h2 {
+    font-size: 22px;
+    font-weight: 700
+}
+
+.maintenance .record header p,
+.maintenance .department {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 6px 0
+}
+
+.maintenance .badge {
+    border-radius: 20px;
+    background: #edf1f6;
+    color: #4a5b6f;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: 700
+}
+
+.maintenance .badge.opened {
+    background: #d5f5ee;
+    color: #076c56
+}
+
+.maintenance .balance {
+    background: #e9f6f5;
+    color: #11645f;
+    border-radius: 14px;
+    padding: 16px;
+    margin: 18px 0;
+    display: flex;
+    flex-direction: column
+}
+
+.maintenance .balance.overdue {
+    background: #fff1ed;
+    color: #b3472a
+}
+
+.maintenance .balance span,
+.maintenance .balance small {
+    font-size: 11px
+}
+
+.maintenance .balance strong {
+    font-size: 28px;
+    font-weight: 700;
+    margin: 3px 0
+}
+
+.maintenance dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px
+}
+
+.maintenance dt {
+    font-size: 11px;
+    color: var(--muted)
+}
+
+.maintenance dd {
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 3px
+}
+
+.maintenance .history {
+    border-left: 3px solid #0c9a8b;
+    padding: 10px 14px;
+    margin-top: 20px;
+    font-size: 12px;
+    overflow-wrap: anywhere
+}
+
+.maintenance .history small {
+    color: var(--muted)
+}
+
+.maintenance .open-form {
+    border-top: 1px solid var(--line);
+    margin-top: 20px
+}
+
+.maintenance .open-form form {
+    display: grid;
+    gap: 14px
+}
+
+.maintenance .actions {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 22px;
+    font-size: 12px
+}
+
+.maintenance a,
+.maintenance .text-button {
+    color: #098896
+}
+
+.maintenance .text-button {
+    border: none;
+    background: none;
+    cursor: pointer;
+    min-height: 44px
+}
+
+.maintenance .danger {
+    color: #c04444
+}
+
+.maintenance .notice {
+    padding: 16px;
+    border-radius: 12px;
+    margin-bottom: 20px
+}
+
+.maintenance .good {
+    background: #dcfce7;
+    color: #166534
+}
+
+.maintenance .bad {
+    background: #fee2e2;
+    color: #991b1b
+}
+
+.maintenance .empty {
+    text-align: center;
+    padding: 60px 20px
+}
+
+.maintenance .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 24px;
+    margin-top: 28px;
+    font-size: 13px
+}
+
+.maintenance .entry {
+    max-width: 950px;
+    margin: auto
+}
+
+.maintenance .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px
+}
+
+@media(max-width:1200px) {
+    .maintenance .record-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+}
+
+@media(max-width:680px) {
+    .maintenance {
+        padding: 10px
+    }
+
+    .maintenance .hero {
+        padding: 24px;
+        flex-direction: column;
+        align-items: start
+    }
+
+    .maintenance h1 {
+        font-size: 26px
+    }
+
+    .maintenance .record-grid,
+    .maintenance .form-grid {
+        grid-template-columns: 1fr
+    }
+
+    .maintenance .panel {
+        padding: 20px
+    }
+
+    .maintenance .filters {
+        display: grid;
+        grid-template-columns: 1fr 1fr
+    }
+
+    .maintenance .filters label:first-child {
+        grid-column: 1/-1
+    }
+
+    .maintenance .import form {
+        flex-direction: column;
+        align-items: stretch
+    }
+
+    .maintenance .pagination {
+        gap: 15px
+    }
+}
+
+.maintenance .select2-container {
+    min-width: 0
+}
+
+.maintenance .select2-container .select2-selection--single {
+    height: 44px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px
+}
+
+.maintenance .select2-container .select2-selection--single .select2-selection__rendered {
+    color: var(--ink);
+    line-height: 42px;
+    padding-left: 12px;
+    padding-right: 30px
+}
+
+.maintenance .select2-container .select2-selection--single .select2-selection__arrow {
+    height: 42px
+}
+
+.maintenance .select2-container--focus .select2-selection--single {
+    outline: 2px solid #08a1ab;
+    outline-offset: 2px
+}
+
+/* Desktop table and mobile cards share the same record actions. */
+.maintenance-list .collection-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 24px 4px;
+    font-size: 13px;
+    color: var(--muted)
+}
+
+.maintenance-list .collection-header strong {
+    font-size: 18px;
+    color: var(--ink)
+}
+
+.maintenance-list .download-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-weight: 600
+}
+
+.maintenance-list .desktop-records {
+    padding: 0;
+    overflow: hidden
+}
+
+.maintenance-list .table-scroll {
+    overflow: auto;
+    max-height: 72vh
+}
+
+.maintenance-list .maintenance-table {
+    width: 100%;
+    min-width: 1540px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12px
+}
+
+.maintenance-list .maintenance-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface);
+    box-shadow: 0 1px 0 var(--line);
+    padding: 18px 14px;
+    text-align: left;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: .2px;
+    white-space: nowrap
+}
+
+.maintenance-list .maintenance-table tbody td,
+.maintenance-list .maintenance-table tbody th {
+    padding: 18px 14px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+    background: var(--surface)
+}
+
+.maintenance-list .maintenance-table tbody tr:last-child td,
+.maintenance-list .maintenance-table tbody tr:last-child th {
+    border-bottom: 0
+}
+
+.maintenance-list .maintenance-table tbody tr:hover td,
+.maintenance-list .maintenance-table tbody tr:hover th {
+    background: #f0f8f9
+}
+
+.dark .maintenance-list .maintenance-table tbody tr:hover td,
+.dark .maintenance-list .maintenance-table tbody tr:hover th {
+    background: #203748
+}
+
+.maintenance-list .maintenance-table .truck-cell {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    text-align: left;
+    min-width: 150px;
+    border-right: 1px solid var(--line)
+}
+
+.maintenance-list .maintenance-table thead th:first-child {
+    left: 0;
+    z-index: 3;
+    border-right: 1px solid var(--line)
+}
+
+.maintenance-list .truck-cell strong {
+    font-size: 14px;
+    white-space: nowrap
+}
+
+.maintenance-list .truck-cell small {
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 400;
+    margin-top: 6px
+}
+
+.maintenance-list .maintenance-table .number {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums
+}
+
+.maintenance-list .maintenance-table .date {
+    white-space: nowrap
+}
+
+.maintenance-list .department-cell {
+    min-width: 190px;
+    max-width: 240px;
+    line-height: 1.8
+}
+
+.maintenance-list .type-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.6;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #eaf5f6;
+    color: #096e79
+}
+
+.dark .maintenance-list .type-label {
+    background: #153d47;
+    color: #a5e7eb
+}
+
+.maintenance-list .balance-cell strong {
+    font-size: 14px
+}
+
+.maintenance-list .balance-cell small {
+    display: block;
+    font-size: 10px;
+    margin-top: 6px;
+    color: var(--muted)
+}
+
+.maintenance-list .balance-cell.overdue strong {
+    color: #be4b30
+}
+
+.maintenance-list .balance-cell.upcoming strong {
+    color: #078579
+}
+
+.dark .maintenance-list .balance-cell.overdue strong {
+    color: #ffab94
+}
+
+.dark .maintenance-list .balance-cell.upcoming strong {
+    color: #71ddc4
+}
+
+.maintenance-list .table-actions {
+    min-width: 210px
+}
+
+.maintenance-list .table-actions .open-form {
+    border-top: 0;
+    margin-top: 0
+}
+
+.maintenance-list .table-actions .open-form summary {
+    padding: 0 0 10px;
+    font-size: 12px;
+    min-height: 32px
+}
+
+.maintenance-list .table-actions .open-form form {
+    min-width: 240px;
+    padding: 12px 0
+}
+
+.maintenance-list .table-actions .record-admin-actions {
+    margin-top: 0;
+    gap: 10px;
+    font-size: 11px
+}
+
+.maintenance-list .table-history summary {
+    font-size: 10px;
+    white-space: nowrap
+}
+
+.maintenance-list .table-history .history {
+    min-width: 190px;
+    max-width: 250px;
+    margin-top: 0
+}
+
+.maintenance-list .table-tip {
+    border-top: 1px solid var(--line);
+    padding: 12px 18px;
+    font-size: 11px;
+    color: var(--muted)
+}
+
+.maintenance-list .mobile-records {
+    display: none
+}
+
+.maintenance-list .import-guide {
+    padding: 14px 16px;
+    background: #eaf5f6;
+    color: #096e79;
+    border-radius: 12px;
+    margin: 4px 0 16px;
+    font-size: 13px
+}
+
+.maintenance-list .import-guide p {
+    color: inherit;
+    margin-bottom: 0
+}
+
+.dark .maintenance-list .import-guide {
+    background: #153d47;
+    color: #b3eced
+}
+
+.maintenance-list .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0
+}
+
+.maintenance-list .empty>i {
+    font-size: 32px;
+    color: #087e8b;
+    margin-bottom: 16px
+}
+
+.maintenance-list .card-eyebrow {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--muted)
+}
+
+.maintenance-list .card-context {
+    margin-top: 14px
+}
+
+@media(max-width:1023px) {
+    .maintenance-list .desktop-records {
+        display: none
+    }
+
+    .maintenance-list .mobile-records {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px
+    }
+
+    .maintenance-list .hero {
+        padding: 26px
+    }
+
+    .maintenance-list .record {
+        overflow: hidden;
+        min-width: 0
+    }
+
+    .maintenance-list .record h2 {
+        font-size: 24px;
+        margin-top: 4px;
+        letter-spacing: .3px
+    }
+
+    .maintenance-list .record .balance {
+        padding: 18px 20px;
+        border-radius: 16px;
+        margin: 18px 0 22px
+    }
+
+    .maintenance-list .record .balance strong {
+        font-size: 30px;
+        font-variant-numeric: tabular-nums
+    }
+
+    .maintenance-list .record .department {
+        line-height: 1.8;
+        margin-top: 10px
+    }
+
+    .maintenance-list .record .open-form {
+        padding-top: 4px;
+        margin-top: 24px
+    }
+
+    .maintenance-list .record .open-form summary {
+        min-height: 44px
+    }
+
+    .maintenance-list .record-admin-actions {
+        border-top: 1px solid var(--line);
+        padding-top: 12px;
+        gap: 16px;
+        margin-top: 18px
+    }
+
+    .maintenance-list .record-admin-actions>a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px
+    }
+
+    .maintenance-list .record .badge {
+        padding: 7px 13px
+    }
+}
+
+@media(max-width:680px) {
+    .maintenance-list .mobile-records {
+        grid-template-columns: 1fr
+    }
+
+    .maintenance-list .hero {
+        padding: 22px;
+        border-radius: 20px;
+        gap: 16px
+    }
+
+    .maintenance-list .hero h1 {
+        font-size: 24px;
+        line-height: 1.4
+    }
+
+    .maintenance-list .hero p {
+        font-size: 12px;
+        line-height: 1.8
+    }
+
+    .maintenance-list .hero .button {
+        width: 100%
+    }
+
+    .maintenance-list .collection-header {
+        margin: 18px 2px;
+        gap: 10px;
+        font-size: 11px
+    }
+
+    .maintenance-list .collection-header span {
+        display: none
+    }
+
+    .maintenance-list .download-link {
+        font-size: 11px
+    }
+
+    .maintenance-list .record {
+        padding: 22px;
+        border-radius: 20px;
+        box-shadow: 0 6px 22px #142c4410
+    }
+
+    .maintenance-list .record dl {
+        gap: 18px 12px
+    }
+
+    .maintenance-list .record dd {
+        font-size: 13px;
+        overflow-wrap: anywhere
+    }
+
+    .maintenance-list .record .open-form .button {
+        width: 100%
+    }
+
+    .maintenance-list .pagination {
+        font-size: 12px;
+        justify-content: space-between
+    }
+}
+
+.maintenance-list .collection-links {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap
+}
+
+.maintenance-list .view-only {
+    font-size: 11px;
+    color: var(--muted)
+}
+
+.maintenance-list .open-page-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+    font-size: 12px
+}
+
+@media(max-width:680px) {
+    .maintenance-list .collection-header {
+        align-items: flex-start
+    }
+
+    .maintenance-list .collection-links {
+        justify-content: flex-end;
+        gap: 8px
+    }
+
+    .maintenance-list .collection-links .button {
+        font-size: 11px;
+        padding: 10px 12px
+    }
+}
+
+.maintenance-list .status-trigger {
+    font-size: 11px;
+    padding: 10px 12px;
+    text-align: left;
+    line-height: 1.5;
+    max-width: 230px
+}
+
+.maintenance-list .status-dialog {
+    --surface: #fff;
+    --ink: #172d43;
+    --line: #dce5ee;
+    --muted: #64748b;
+    border: 0;
+    border-radius: 24px;
+    padding: 0;
+    width: min(540px, calc(100% - 24px));
+    max-height: 90vh;
+    overflow: auto;
+    box-shadow: 0 30px 90px #06182955;
+    background: var(--surface);
+    color: var(--ink)
+}
+
+.dark .maintenance-list .status-dialog {
+    --surface: #182536;
+    --ink: #e2edf6;
+    --muted: #a5b7ca;
+    --line: #34475c
+}
+
+.status-dialog::backdrop {
+    background: #07182799;
+    backdrop-filter: blur(5px)
+}
+
+.maintenance-list .status-dialog-header {
+    padding: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    background: linear-gradient(120deg, #102b45, #087e8b);
+    color: white
+}
+
+.maintenance-list .status-dialog-header h2 {
+    font-size: 20px;
+    margin-top: 8px
+}
+
+.maintenance-list .modal-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #ffffff20;
+    color: white;
+    font-size: 25px;
+    border: 0;
+    cursor: pointer
+}
+
+.maintenance-list #maintenance-status-body {
+    padding: 24px
+}
+
+.maintenance-list #maintenance-status-error {
+    margin: 18px 24px 0
+}
+
+.maintenance-list .modal-truck {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--line)
+}
+
+.maintenance-list .modal-truck h3 {
+    font-size: 24px;
+    font-weight: 700;
+    margin-top: 4px
+}
+
+.maintenance-list .modal-truck p {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px
+}
+
+.maintenance-list #maintenance-status-form,
+.maintenance-list .status-opening-fields {
+    display: grid;
+    gap: 18px
+}
+
+.maintenance-list .status-opening-fields[hidden],
+.maintenance-list .submit-loading[hidden],
+.maintenance-list .submit-label[hidden] {
+    display: none
+}
+
+.maintenance-list .modal-footer {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    border-top: 1px solid var(--line);
+    padding-top: 20px
+}
+
+.maintenance-list .modal-footer .secondary {
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line)
+}
+
+.maintenance-list .status-note {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #edf7f7;
+    color: #126871;
+    font-size: 12px;
+    line-height: 1.7
+}
+
+.dark .maintenance-list .status-note {
+    background: #153d47;
+    color: #b3eced
+}
+
+.maintenance-list .modal-loader,
+.maintenance-list .modal-success {
+    text-align: center;
+    padding: 28px 0
+}
+
+.maintenance-list .modal-loader p {
+    margin-top: 14px;
+    color: var(--muted);
+    font-size: 13px
+}
+
+.maintenance-list .status-spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: maintenance-spin .7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px
+}
+
+.maintenance-list .submit-loading {
+    display: inline-flex;
+    align-items: center
+}
+
+.maintenance-list button:disabled {
+    opacity: .65;
+    cursor: wait
+}
+
+.maintenance-list .success-check {
+    display: inline-grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #d5f5ee;
+    color: #076c56;
+    font-size: 32px;
+    margin-bottom: 18px
+}
+
+.maintenance-list .modal-success h3 {
+    font-size: 22px;
+    font-weight: 700
+}
+
+.maintenance-list .modal-success p {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 12px 0 24px
+}
+
+.maintenance-list .modal-success .button {
+    min-width: 120px
+}
+
+@keyframes maintenance-spin {
+    to {
+        transform: rotate(360deg)
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    .maintenance-list .status-spinner {
+        animation-duration: 1.5s
+    }
+}
+
+@media(max-width:680px) {
+    .maintenance-list .record .status-trigger {
+        width: 100%;
+        max-width: none;
+        justify-content: center;
+        margin-top: 22px;
+        text-align: center
+    }
+
+    .maintenance-list .status-dialog {
+        border-radius: 20px
+    }
+
+    .maintenance-list .status-dialog-header,
+    .maintenance-list #maintenance-status-body {
+        padding: 20px
+    }
+
+    .maintenance-list .modal-footer .button {
+        flex: 1;
+        font-size: 12px
+    }
+}
+
+.maintenance-list .filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: end
+}
+
+.maintenance-list input[type=checkbox] {
+    width: 18px;
+    height: 18px;
+    min-height: 18px;
+    padding: 0;
+    accent-color: #087e8b
+}
+
+.maintenance-list .list-options,
+.maintenance-list .selection-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    margin: 18px 0
+}
+
+.maintenance-list .list-options label,
+.maintenance-list .selection-toolbar label,
+.maintenance-list .card-select {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    flex: none
+}
+
+.maintenance-list .list-options>span {
+    color: var(--muted)
+}
+
+.maintenance-list .selection-toolbar {
+    padding: 14px 18px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface)
+}
+
+.maintenance-list .export-selected {
+    background: #2563eb
+}
+
+.maintenance-list .delete-selected,
+.maintenance-list .delete-action {
+    background: #dc3545
+}
+
+.maintenance-list .edit-action {
+    background: #15803d
+}
+
+.maintenance-list .record-admin-actions {
+    display: inline-flex;
+    gap: 6px;
+    margin: 6px 0 0
+}
+
+.maintenance-list .record-admin-actions .button,
+.maintenance-list .status-trigger {
+    font-size: 11px;
+    padding: 9px 11px;
+    min-height: 36px;
+    text-align: center
+}
+
+.maintenance-list .maintenance-table {
+    min-width: 1740px
+}
+
+.maintenance-list .maintenance-table .selection-cell {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    width: 44px;
+    min-width: 44px
+}
+
+.maintenance-list .maintenance-table .truck-cell {
+    left: 44px
+}
+
+.maintenance-list .maintenance-table thead th:first-child {
+    left: 0;
+    z-index: 5
+}
+
+.maintenance-list .maintenance-table thead th:nth-child(2) {
+    left: 44px;
+    z-index: 4;
+    background: var(--surface)
+}
+
+.maintenance-list .maintenance-table .table-actions,
+.maintenance-list .maintenance-table tbody tr:hover .table-actions {
+    position: sticky;
+    right: 0;
+    z-index: 3;
+    min-width: 180px;
+    background: rgba(255, 255, 255, .82);
+    backdrop-filter: blur(5px);
+    border-left: 1px solid var(--line);
+    box-shadow: -5px 0 12px #102b4508
+}
+
+.dark .maintenance-list .maintenance-table .table-actions,
+.dark .maintenance-list .maintenance-table tbody tr:hover .table-actions {
+    background: rgba(24, 37, 54, .82)
+}
+
+.maintenance-list .maintenance-table thead .table-actions {
+    z-index: 6
+}
+
+.maintenance-list .model-cell {
+    min-width: 150px
+}
+
+.maintenance-list .numbered-pagination {
+    flex-wrap: wrap;
+    gap: 6px
+}
+
+.maintenance-list .numbered-pagination button {
+    min-width: 38px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface);
+    font-size: 12px
+}
+
+.maintenance-list .numbered-pagination .current-page {
+    background: #087e8b;
+    border-color: #087e8b;
+    color: white
+}
+
+.maintenance-list .numbered-pagination button:disabled {
+    cursor: default;
+    opacity: .4
+}
+
+.maintenance-list .infinite-sentinel {
+    text-align: center;
+    padding: 22px;
+    color: var(--muted);
+    font-size: 12px
+}
+
+.maintenance-list .card-select {
+    font-size: 11px;
+    justify-content: flex-end;
+    margin-bottom: 12px
+}
+
+.maintenance-list .records-skeleton {
+    display: grid;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 24px
+}
+
+.maintenance-list .skeleton-line {
+    height: 64px;
+    border-radius: 12px;
+    background: linear-gradient(100deg, #e6edf2 20%, #f6fafc 45%, #e6edf2 70%);
+    background-size: 200% 100%;
+    animation: maintenance-placeholder 1.2s linear infinite
+}
+
+.dark .maintenance-list .skeleton-line {
+    background: linear-gradient(100deg, #26394a 20%, #3a5063 45%, #26394a 70%);
+    background-size: 200% 100%
+}
+
+.maintenance-list .append-loader {
+    padding: 18px;
+    text-align: center;
+    color: var(--muted)
+}
+
+.maintenance-list .button.secondary {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--ink)
+}
+
+@keyframes maintenance-placeholder {
+    to {
+        background-position: -200% 0
+    }
+}
+
+@media(max-width:1023px) {
+    .maintenance-list .filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+}
+
+@media(max-width:680px) {
+    .maintenance-list .filters label:first-child {
+        grid-column: 1/-1
+    }
+
+    .maintenance-list .selection-toolbar {
+        gap: 12px;
+        padding: 14px
+    }
+
+    .maintenance-list .selection-toolbar .button {
+        flex: 1;
+        font-size: 11px;
+        padding: 10px
+    }
+
+    .maintenance-list .record .status-trigger {
+        margin-top: 16px
+    }
+
+    .maintenance-list .record .record-admin-actions {
+        display: flex;
+        margin-top: 12px
+    }
+
+    .maintenance-list .record .record-admin-actions .button {
+        flex: 1;
+        justify-content: center
+    }
+
+    .maintenance-list .numbered-pagination {
+        justify-content: center
+    }
+
+    .maintenance-list .numbered-pagination button {
+        padding: 8px 10px;
+        min-width: 34px
+    }
+
+    .maintenance-list .records-skeleton {
+        padding: 18px
+    }
+
+    .maintenance-list .skeleton-line {
+        height: 180px
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    .maintenance-list .skeleton-line {
+        animation: none
+    }
+}
+
+.maintenance-list .maintenance-table tbody .selected-record td:not(.table-actions),
+.maintenance-list .maintenance-table tbody .selected-record th {
+    background: #eaf6f6
+}
+
+.dark .maintenance-list .maintenance-table tbody .selected-record td:not(.table-actions),
+.dark .maintenance-list .maintenance-table tbody .selected-record th {
+    background: #173b46
+}
+
+.maintenance-list .record.selected-record {
+    border-color: #087e8b;
+    box-shadow: 0 0 0 1px #087e8b
+}
+
+/* Keep all three actions inside the pinned cell at every horizontal scroll position. */
+.maintenance-list .maintenance-table .table-actions {
+    width: 290px;
+    min-width: 290px;
+    max-width: 290px;
+    box-sizing: border-box
+}
+
+.maintenance-list .record-action-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap
+}
+
+.maintenance-list .table-actions .record-action-group {
+    flex-wrap: nowrap;
+    min-width: 0
+}
+
+.maintenance-list .table-actions .record-admin-actions {
+    display: contents;
+    border: 0;
+    padding: 0;
+    margin: 0
+}
+
+.maintenance-list .table-actions .button {
+    flex: none;
+    white-space: nowrap;
+    max-width: none;
+    min-height: 40px;
+    padding: 10px 12px;
+    font-size: 11px;
+    line-height: 1.4;
+    box-sizing: border-box
+}
+
+.maintenance-list .table-actions .status-trigger {
+    margin: 0;
+    width: auto
+}
+
+.maintenance-list .maintenance-table .selection-cell {
+    width: 50px;
+    min-width: 50px;
+    text-align: center
+}
+
+.maintenance-list .maintenance-table .truck-cell,
+.maintenance-list .maintenance-table thead th:nth-child(2) {
+    left: 50px
+}
+
+.maintenance-list .balance-label {
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+    margin: 16px 0 20px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 500
+}
+
+.maintenance-list .balance-label strong {
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums
+}
+
+.maintenance-list .filter-panel>summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    list-style: none;
+    min-height: 44px;
+    padding: 0;
+    font-size: 14px
+}
+
+.maintenance-list .filter-panel>summary::-webkit-details-marker {
+    display: none
+}
+
+.maintenance-list .filter-panel>summary::after {
+    content: '＋';
+    margin-left: auto;
+    font-size: 20px
+}
+
+.maintenance-list .filter-panel[open]>summary::after {
+    content: '−'
+}
+
+.maintenance-list .filter-panel>summary>span {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 400
+}
+
+.maintenance-list .filter-panel .filters {
+    margin-top: 18px;
+    border-top: 1px solid var(--line);
+    padding-top: 18px
+}
+
+.maintenance .flatpickr-wrapper {
+    width: 100%;
+    display: block
+}
+
+.maintenance .status-dialog .flatpickr-calendar {
+    z-index: 10
+}
+
+@media(max-width:680px) {
+    .maintenance-list .record-action-group {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+        margin-top: 18px
+    }
+
+    .maintenance-list .record .record-action-group .status-trigger {
+        margin: 0
+    }
+
+    .maintenance-list .record .record-admin-actions {
+        margin: 0;
+        padding: 0;
+        border: 0
+    }
+
+    .maintenance-list .filter-panel>summary>span {
+        display: none
+    }
+}
+
+.maintenance-list .balance-label {
+    padding: 6px 10px;
+    font-size: 11px;
+    line-height: 1.6;
+    white-space: nowrap;
+    gap: 8px
+}
+
+.maintenance-list .balance-label strong {
+    font-size: 12px;
+    line-height: 1.6
+}
+
+.maintenance-list .record .card-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 14px;
+    margin: 18px 0 12px;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line)
+}
+
+.maintenance-list .record .card-summary dt {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 5px
+}
+
+.maintenance-list .record .card-summary dd {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.7;
+    overflow-wrap: anywhere
+}
+
+.maintenance-list .record .card-summary .summary-type,
+.maintenance-list .record .card-summary .summary-balance {
+    color: #087e8b
+}
+
+.dark .maintenance-list .record .card-summary .summary-type,
+.dark .maintenance-list .record .card-summary .summary-balance {
+    color: #89dfe4
+}
+
+.maintenance-list .card-details-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer
+}
+
+.maintenance-list .card-details-toggle span {
+    font-size: 18px;
+    color: #087e8b
+}
+
+.maintenance-list .card-details-content {
+    padding-top: 12px;
+    padding-bottom: 6px
+}
+
+.maintenance-list .card-details-content dl {
+    gap: 16px 12px
+}
+
+.maintenance-list .card-details-content dd {
+    font-size: 12px
+}
+
+.maintenance-list .selection-count[hidden] {
+    display: none
+}
+
+@media(max-width:680px) {
+    .maintenance-list .hero {
+        padding: 18px 20px;
+        border-radius: 16px;
+        gap: 12px;
+        margin-bottom: 14px
+    }
+
+    .maintenance-list .hero .eyebrow {
+        display: none
+    }
+
+    .maintenance-list .hero h1 {
+        font-size: 21px;
+        margin: 0;
+        line-height: 1.4
+    }
+
+    .maintenance-list .hero p {
+        font-size: 11px;
+        margin-top: 6px;
+        line-height: 1.6
+    }
+
+    .maintenance-list .tools {
+        padding: 12px 16px;
+        border-radius: 14px;
+        margin-bottom: 20px;
+    }
+
+    .maintenance-list .filter-panel>summary {
+        min-height: 36px;
+        padding: 0;
+        font-size: 13px
+    }
+
+    .maintenance-list .filter-panel>summary:focus-visible {
+        outline: 2px solid #087e8b;
+        outline-offset: 4px;
+        border-radius: 5px
+    }
+
+    .maintenance-list .list-options {
+        margin: 12px 2px;
+        font-size: 11px
+    }
+
+    .maintenance-list .collection-header {
+        margin: 10px 2px 12px
+    }
+
+    .maintenance-list .selection-toolbar {
+        padding: 12px 14px;
+        margin-top: 0;
+        margin-bottom: 14px;
+        border-radius: 14px;
+        gap: 10px
+    }
+
+    .maintenance-list .selection-toolbar label {
+        font-size: 11px
+    }
+
+    .maintenance-list .selection-toolbar .export-selected {
+        flex: 0 0 auto;
+        padding: 9px 12px;
+        min-height: 38px
+    }
+
+    .maintenance-list .selection-toolbar .delete-selected {
+        min-height: 38px
+    }
+
+    .maintenance-list .record {
+        padding: 18px 20px;
+        border-radius: 18px
+    }
+
+    .maintenance-list .record h2 {
+        font-size: 23px
+    }
+
+    .maintenance-list .record .card-select {
+        margin-bottom: 8px
+    }
+
+    .maintenance-list .record .record-action-group {
+        margin-top: 10px
+    }
+}
+
+.maintenance-list .card-truck-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0
+}
+
+.maintenance-list .record .card-truck-heading .card-select {
+    margin: 0;
+    min-width: 36px;
+    min-height: 44px;
+    justify-content: center;
+    cursor: pointer
+}
+
+.maintenance-list .card-truck-heading h2 {
+    overflow-wrap: anywhere
+}
+
+.maintenance-list .hero-record-count {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #d7edf4
+}
+
+.maintenance-list .hero-record-count strong {
+    font-size: 18px;
+    font-weight: 700;
+    color: white
+}
+
+.maintenance-list .collection-header[hidden] {
+    display: none
+}
+
+.maintenance-list .back-to-top {
+    position: fixed;
+    right: 20px;
+    bottom: 22px;
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: #087e8b;
+    color: white;
+    border: 0;
+    border-radius: 50%;
+    box-shadow: 0 4px 18px #102b4533;
+    cursor: pointer
+}
+
+.maintenance-list .back-to-top[hidden] {
+    display: none
+}
+
+.maintenance-list .back-to-top:focus-visible {
+    outline: 2px solid #087e8b;
+    outline-offset: 4px
+}
+
+@media(max-width:1023px) {
+
+    .maintenance-list .mobile-records .card-select,
+    .maintenance-list .list-options {
+        display: none
+    }
+
+    .maintenance-list .card-truck-heading {
+        gap: 0
+    }
+
+    .maintenance-list .hero-record-count {
+        margin-top: 8px
+    }
+
+    .maintenance-list .collection-header {
+        margin: 12px 0
+    }
+
+    .maintenance-list .back-to-top {
+        right: 16px;
+        bottom: 18px
+    }
+}
+
+@media(max-width:1023px) {
+    .maintenance-list .selection-toolbar {
+        display: none
+    }
+}.maintenance-list .maintenance-table{border:1px solid var(--line)}
+.maintenance-list .maintenance-table thead th,.maintenance-list .maintenance-table tbody td,.maintenance-list .maintenance-table tbody th{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.maintenance-list .maintenance-table tbody tr:last-child td,.maintenance-list .maintenance-table tbody tr:last-child th{border-bottom:1px solid var(--line)}
+.maintenance-list .maintenance-table thead th:last-child,.maintenance-list .maintenance-table tbody td:last-child{border-right:0}
+.maintenance-list .type-label.maintenance-greasing,.maintenance-list .record .card-summary .summary-type.maintenance-greasing{background:#dff5ed;color:#146447}
+.maintenance-list .type-label.maintenance-engine-oil,.maintenance-list .record .card-summary .summary-type.maintenance-engine-oil{background:#fff0d6;color:#925410}
+.dark .maintenance-list .type-label.maintenance-greasing,.dark .maintenance-list .record .card-summary .summary-type.maintenance-greasing{background:#173f34;color:#9ae5c6}
+.dark .maintenance-list .type-label.maintenance-engine-oil,.dark .maintenance-list .record .card-summary .summary-type.maintenance-engine-oil{background:#49351b;color:#ffd491}
+.maintenance-list .record .card-summary .summary-type.type-label{display:inline-flex;padding:5px 8px;border-radius:8px;font-size:11px;line-height:1.6}
+.maintenance .change-details{border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0 20px;background:var(--surface)}.maintenance .change-details h3{font-size:13px;font-weight:700;margin-bottom:12px}.maintenance .change-details dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.maintenance .change-details dd{font-size:12px;line-height:1.7;overflow-wrap:anywhere}.maintenance .change-details .change-reason{grid-column:1/-1}.maintenance-list .opening-reason-cell{min-width:220px;max-width:320px;white-space:normal;overflow-wrap:anywhere;line-height:1.7}
+
+/* Compact desktop maintenance rows and centered actions. */
+.maintenance-list .maintenance-table thead th,
+.maintenance-list .maintenance-table tbody td,
+.maintenance-list .maintenance-table tbody th {
+    padding: 10px 12px;
+    text-align: center;
+    vertical-align: middle;
+}
+.maintenance-list .maintenance-table .number { text-align: center; }
+.maintenance-list .maintenance-table .table-actions {
+    width: 238px;
+    min-width: 238px;
+    max-width: 238px;
+}
+.maintenance-list .table-actions .record-action-group,
+.maintenance-list .table-actions .record-admin-actions {
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+}
+.maintenance-list .table-actions .button {
+    min-height: 30px;
+    padding: 6px 9px;
+    font-size: 11px;
+    line-height: 1.2;
+    border-radius: 8px;
+}
+.maintenance-list .table-actions .status-trigger { min-width: 0; }
+.maintenance-list .maintenance-table .badge,
+.maintenance-list .maintenance-table .type-label {
+    padding: 5px 8px;
+    font-size: 11px;
+}
+
+.maintenance-list .view-changed { background: #7c3aed; color: #fff; border-color: #7c3aed; }
+.maintenance-list .view-changed:hover { background: #6d28d9; border-color: #6d28d9; }
+.maintenance-list .view-changed:focus-visible { outline: 3px solid #c4b5fd; outline-offset: 2px; }
+
+.maintenance-list .maintenance-table.user-maintenance-table { min-width: 850px; }
+
+.maintenance .status-trigger > i,
+.maintenance .modal-footer .button > i,
+.maintenance .modal-footer .submit-label > i { margin-inline-end: 6px; }
+
+html:lang(km) .maintenance-list .maintenance-table .table-actions {
+    width: 280px; min-width: 280px; max-width: 280px;
+}
+
+.maintenance-list .maintenance-table tbody .truck-cell,
+.maintenance-list .maintenance-table thead th:nth-child(2) { text-align: center; vertical-align: middle; }
+
+.maintenance .record-action-group .button > i { margin-inline-end: 5px; }
+.maintenance-list .maintenance-table .table-actions { width: 270px; min-width: 270px; max-width: 270px; }
+html:lang(km) .maintenance-list .maintenance-table .table-actions { width: 300px; min-width: 300px; max-width: 300px; }
+
+.maintenance-hero-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.maintenance-hero-actions .button{gap:6px}.maintenance-import-body{padding:22px}.maintenance-import-dropzone{display:flex;flex-direction:column;align-items:center;gap:12px;border:2px dashed var(--line);border-radius:16px;padding:25px 16px;text-align:center;margin-top:18px;transition:background .15s,border-color .15s}.maintenance-import-dropzone>i{font-size:32px;color:#0f8b8d}.maintenance-import-dropzone.is-dragging{border-color:#0f8b8d;background:#0f8b8d10}.import-selected-file{overflow-wrap:anywhere;font-size:13px;color:var(--muted);margin:14px 0}.import-help{font-size:12px;color:var(--muted);line-height:1.6;margin:12px 0}.maintenance-import-body .import-guide{margin-bottom:16px}.import-template-link{gap:7px}.maintenance-import-dialog .notice{margin-top:16px}.maintenance-import-dialog .modal-loader{min-height:100px}.maintenance-import-dialog [disabled]{opacity:.65;cursor:wait}
+
+.maintenance-bulk-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.maintenance-hero-actions .button{font-size:12px;padding:10px 14px;min-height:38px}.maintenance-hero-actions .button:disabled{opacity:.5;cursor:not-allowed}.maintenance-hero-actions [aria-busy="true"]{cursor:wait}.maintenance-hero-actions .delete-selected{background:#df3550;color:#fff}.maintenance-hero-actions .export-selected{background:#617ee8;color:#fff}
+@media(max-width:1023px){.maintenance-bulk-actions{display:none}}

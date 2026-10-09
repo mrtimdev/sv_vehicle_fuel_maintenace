@@ -25,6 +25,7 @@ public class DestinationInvoiceService {
 
     private DestinationInvoiceRepository invoiceRepository;
     private DestinationInvoiceVerifyRepository verifyRepository;
+    private TruckMaintenanceOperationGate maintenanceOperationGate;
 
     public DestinationInvoice save(DestinationInvoice invoice) {
         return invoiceRepository.save(invoice);
@@ -68,6 +69,7 @@ public class DestinationInvoiceService {
 
         DestinationInvoice invoice = invoiceRepository.findById(invoiceId)
                 .orElseThrow(() -> new RuntimeException("Invoice not found: " + invoiceId));
+        if(invoice.getDestination()!=null && invoice.getDestination().getTruck()!=null) maintenanceOperationGate.requireAvailable(invoice.getDestination().getTruck().getId());
 
         DestinationInvoiceVerify verify = verifyRepository.findByInvoiceId(invoiceId)
                 .orElse(new DestinationInvoiceVerify());
@@ -94,6 +96,7 @@ public class DestinationInvoiceService {
 
         DestinationInvoice invoice = invoiceRepository.findById(invoiceId)
                 .orElseThrow(() -> new RuntimeException("Invoice not found: " + invoiceId));
+        if(invoice.getDestination()!=null && invoice.getDestination().getTruck()!=null) maintenanceOperationGate.requireAvailable(invoice.getDestination().getTruck().getId());
 
         DestinationInvoiceVerify verify = verifyRepository.findByInvoiceId(invoiceId)
                 .orElse(new DestinationInvoiceVerify());

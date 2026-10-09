@@ -2,7 +2,7 @@
     <div class="small-truck-cards space-y-4 px-2">
 
         <div th:each="data, iterStat : ${trucks}"
-            th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}"
+            th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}, maintenanceGate=${maintenanceGateStatuses != null ? maintenanceGateStatuses[data.truck.id] : null}, maintenanceBlocked=${maintenanceGate != null and maintenanceGate.blocked}"
             th:classappend="${fuelBalance.depleted ? 'fuel-loan-danger' : ''}"
             class="do-record mobile-view-row small-truck-card bg-white dark:bg-gray-800">
 
@@ -199,8 +199,9 @@
                 </div>
             </div>
 
+            <th:block th:replace="~{partials/truck-maintenance-operation :: panel(${data},${maintenanceGate},'company-small-trucks')}"></th:block>
             <!-- Action Buttons -->
-            <div class="truck-card-actions flex gap-2">
+            <div th:if="${!maintenanceBlocked}" class="truck-card-actions flex gap-2">
                 <button th:if="${data.status.name == 'PENDING' and fuelBalance.depleted}"
                     type="button" disabled aria-disabled="true" title="Total Fuel is 0 L"
                     class="flex-1 cursor-not-allowed rounded-lg bg-gray-200 px-4 py-2 text-center font-semibold text-gray-500 dark:bg-gray-700 dark:text-gray-400">

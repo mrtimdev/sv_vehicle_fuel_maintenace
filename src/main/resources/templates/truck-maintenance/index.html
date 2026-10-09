@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:insert="~{layouts/main :: head}"></th:block>
+</head>
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Truck Maintenance Status')}">
+    <th:block th:fragment="content">
+        <link rel="stylesheet" href="/css/truck-maintenance.css">
+        <main class="maintenance maintenance-list"
+            th:attr="data-opening-page=${openingPage},data-opened-page=${openedPage},data-records-url=@{/truck-maintenance/ajax}">
+            <div id="maintenance-records-view">
+                <div th:if="${success}" class="notice good" role="status" th:text="${success}"></div>
+                <div th:if="${error}" class="notice bad" role="alert" th:text="${error}"></div>
+                <header class="hero">
+                    <div>
+                        <h1 th:text="${openedPage == true ? 'Opened requests' : openingPage == true ? 'Change maintenance status' : 'Truck maintenance'}"></h1>
+                        <div class="hero-record-count" role="status"><strong
+                                id="maintenance-total-count">…</strong><span> records</span></div>
+                    </div>
+                    <div class="maintenance-hero-actions">
+                        <div class="maintenance-bulk-actions">
+                            <button type="button" class="button export-selected" data-export-selected disabled><i class="fas fa-file-export" aria-hidden="true"></i><span th:text="#{maintenance.action.exportSelected}">Export selected</span></button>
+                            <button th:if="${admin}" type="button" class="button delete-selected" data-delete-selected disabled><i class="fas fa-trash" aria-hidden="true"></i><span th:text="#{maintenance.action.deleteSelected}">Delete selected</span></button>
+                        </div><button th:if="${admin and openingPage != true and openedPage != true}" type="button" class="button secondary" data-maintenance-import th:attr="data-modal-url=@{/truck-maintenance/import-modal}"><i class="fas fa-file-import" aria-hidden="true"></i><span th:text="#{maintenance.import.action}">Import</span></button><a th:if="${admin}" class="button" href="/truck-maintenance/new">＋ New record</a></div>
+                </header>
+                <section class="panel tools">
+                    <details class="filter-panel">
+                        <summary><i class="fas fa-filter" aria-hidden="true"></i> Filters <span>Search and refine
+                                records</span></summary>
+                        <form method="get"
+                            th:action="${openedPage == true} ? @{/truck-maintenance/open-requests} : (${openingPage == true} ? @{/truck-maintenance/change-status} : @{/truck-maintenance})"
+                            id="maintenance-filters" class="filters" th:object="${filters}">
+                            <label>Find a truck<input name="q" type="search" placeholder="License plate or department"
+                                    th:field="*{q}"></label>
+                            <label th:unless="${openingPage == true or openedPage == true}">Status<select th:field="*{status}">
+                                    <option value="">All statuses</option>
+                                    <option value="CLOSED"
+                                        th:selected="${status != null and status.name() == 'CLOSED'}">Closed</option>
+                                    <option value="OPENED"
+                                        th:selected="${status != null and status.name() == 'OPENED'}">Opened</option>
+                                </select></label>
+                            <label><span th:text="#{maintenance.type}">Maintenance type</span><select th:field="*{type}">
+                                    <option value="">All types</option>
+                                    <option th:each="type : ${T(sv.timdev.enums.TruckMaintenanceType).values()}"
+                                        th:value="${type}" th:text="${#messages.msg('maintenance.type.' + type.name())}"></option>
+                                </select></label>
+                            <label><span th:text="#{maintenance.department}">Department</span><select th:field="*{department}">
+                                    <option value="">All departments</option>
+                                    <option value="រថយន្តផ្នែកការរ៉ាស់ព្រៃស">រថយន្តផ្នែកការរ៉ាស់ព្រៃស</option>
+                                    <option value="រថយន្តផ្នែកការរ៉ាស់បាគូ">រថយន្តផ្នែកការរ៉ាស់បាគូ</option>
+                                </select></label>
+                            <label th:if="${openingPage != true and openedPage != true}">Model<input type="search" th:field="*{model}" placeholder="Search model"></label>
+                            <label>Requested from<input type="text" class="maintenance-date flatpickr-input"
+                                    placeholder="YYYY-MM-DD" autocomplete="off"
+                                    th:field="*{startDate}"></label><label>Requested until<input type="text"
+                                    class="maintenance-date flatpickr-input" placeholder="YYYY-MM-DD" autocomplete="off"
+                                    th:field="*{endDate}"></label>
+                            <label>Page size<select th:field="*{size}">
+                                    <option value="25">25</option>
+                                    <option value="50">50</option>
+                                    <option value="100">100</option>
+                                    <option value="200">200</option>
+                                    <option value="all">All</option>
+                                </select></label>
+                            <button class="button">Search</button><button type="button"
+                                class="button secondary js-maintenance-reset">Reset</button>
+                        </form>
+                    </details>
+                </section>
+                <div id="maintenance-list-error" class="notice bad" role="alert" hidden></div>
+                <div id="maintenance-list-notice" class="notice good" role="status" hidden></div>
+                <div id="maintenance-records-host" aria-live="polite" aria-busy="true">
+                    <div class="records-skeleton">
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                    </div>
+                </div>
+            </div>
+            <dialog id="maintenance-status-dialog" class="status-dialog" th:attr="data-change-title=#{maintenance.modal.change_title},data-details-title=#{maintenance.modal.details_title},data-loading=#{maintenance.modal.loading},data-updated=#{maintenance.modal.updated},data-saved=#{maintenance.modal.saved},data-done=#{maintenance.modal.done},data-refresh-note=#{maintenance.modal.refresh_note},data-session-error=#{maintenance.modal.session_error},data-permission-error=#{maintenance.modal.permission_error},data-load-error=#{maintenance.modal.load_error},data-form-error=#{maintenance.modal.form_error},data-confirm-error=#{maintenance.modal.confirm_error}" aria-labelledby="maintenance-status-title">
+                <header class="status-dialog-header">
+                    <div><span class="eyebrow" th:text="#{maintenance.modal.request}">MAINTENANCE REQUEST</span>
+                        <h2 id="maintenance-status-title" th:text="#{maintenance.modal.change_title}">Change maintenance status</h2>
+                    </div><button type="button" class="modal-close" data-status-close
+                        aria-label="Close status dialog" th:aria-label="#{maintenance.modal.close_dialog}">×</button>
+                </header>
+                <div id="maintenance-status-error" class="notice bad" role="alert" hidden></div>
+                <div id="maintenance-status-body" aria-live="polite"></div>
+            </dialog>
+            <dialog th:if="${admin and openingPage != true and openedPage != true}" id="maintenance-import-dialog" class="status-dialog maintenance-import-dialog" aria-labelledby="maintenance-import-title" th:attr="data-loading=#{maintenance.import.loading},data-error=#{maintenance.import.error},data-uploading=#{maintenance.import.uploading},data-success=#{maintenance.import.success},data-refresh-error=#{maintenance.modal.refresh_note},data-done=#{maintenance.modal.done}">
+                <header class="status-dialog-header"><h2 id="maintenance-import-title" th:text="#{maintenance.import.title}">Import maintenance records</h2><button type="button" class="modal-close" data-import-close th:aria-label="#{maintenance.import.close}">×</button></header>
+                <div id="maintenance-import-body" class="maintenance-import-body" aria-live="polite"></div>
+            </dialog>
+            <button id="maintenance-back-top" type="button" class="back-to-top" aria-label="Back to top"
+                title="Back to top" hidden><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+            <script src="/js/truck-maintenance-dates.js" defer></script>
+            <script src="/js/truck-maintenance-records.js" defer></script>
+            <script src="/js/truck-maintenance-status.js" defer></script>
+            <script src="/js/truck-maintenance-import.js" defer></script>
+        </main>
+    </th:block>
+</th:block>
+
+</html>

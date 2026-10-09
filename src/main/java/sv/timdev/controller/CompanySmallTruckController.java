@@ -76,6 +76,7 @@ public class CompanySmallTruckController {
     private DestinationService destinationService;
     private DestinationSettingService destinationSettingService;
     private TruckMaintenanceStatusService truckMaintenanceStatusService;
+    private sv.timdev.service.TruckMaintenanceOperationGate maintenanceOperationGate;
 
     // @GetMapping
     // public Object index(Model model,
@@ -718,6 +719,9 @@ public class CompanySmallTruckController {
 
         switch (action.toUpperCase()) {
             case "DEDUCTED" -> {
+                if(maintenanceOperationGate.blockedForOperation(truck.getTruck().getId())) {
+                    redirectAttributes.addFlashAttribute("error",maintenanceOperationGate.blockedMessage());return "redirect:"+backUrl;
+                }
                 if (truck.getStatus() == Status.DEDUCTED) return "redirect:" + backUrl;
                 sv.timdev.entity.FuelShift operationShift;
                 try { operationShift = fuelShiftService.operationShift(user); }
@@ -979,6 +983,7 @@ public class CompanySmallTruckController {
         }
 
         model.addAttribute("trucks", trucks);
+        model.addAttribute("maintenanceGateStatuses",maintenanceOperationGate.statuses(trucks.stream().map(r->r.getTruck().getId()).distinct().toList()));
         model.addAttribute("currentPage", page);
         model.addAttribute("totalPages", totalPages);
         model.addAttribute("pageSize", sizeParam);

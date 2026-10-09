@@ -118,6 +118,9 @@
                     </li>
                 </ul>
 
+                <ul sec:authorize="hasRole('ADMIN') or hasAuthority('TRUCK_MAINTENANCE_MANAGE') or hasAuthority('TRUCK_MAINTENANCE_ACCESS')"><li><a href="/truck-maintenance" class="flex items-center space-x-3 p-2 rounded-lg font-medium text-white hover:bg-gray-700" th:classappend="${requestURI.startsWith('/truck-maintenance') and !requestURI.startsWith('/truck-maintenance/open-requests') and !requestURI.startsWith('/truck-maintenance/change-status')} ? 'bg-gray-700 active-menu'"><i class="menu-icon fas fa-oil-can"></i><span>Truck Maintenance Status</span></a></li></ul>
+                <ul sec:authorize="!hasRole('ADMIN') and hasAuthority('TRUCK_MAINTENANCE_CHANGE_STATUS')"><li><a href="/truck-maintenance/change-status" class="flex items-center space-x-3 p-2 rounded-lg font-medium text-white hover:bg-gray-700" th:classappend="${requestURI.startsWith('/truck-maintenance/change-status')} ? 'bg-gray-700 active-menu'"><i class="menu-icon fas fa-unlock"></i><span>Change Maintenance Status</span></a></li></ul>
+                <ul sec:authorize="!hasRole('ADMIN') and hasAuthority('TRUCK_MAINTENANCE_OPENED_ACCESS')"><li><a href="/truck-maintenance/open-requests" class="flex items-center space-x-3 p-2 rounded-lg font-medium text-white hover:bg-gray-700" th:classappend="${requestURI.startsWith('/truck-maintenance/open-requests')} ? 'bg-gray-700 active-menu'"><i class="menu-icon fas fa-history"></i><span>Opened Maintenance Requests</span></a></li></ul>
                 <!-- Group: User Dashboard -->
                 <ul sec:authorize="hasRole('USER')">
                     <li sec:authorize="hasAuthority('DESTINATION_VIEW')">
