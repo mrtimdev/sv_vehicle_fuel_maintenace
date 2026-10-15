@@ -1,0 +1,15 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
+<div th:fragment="field(invoice, field)" th:if="${invoice != null}" th:with="verify=${invoice.verify}">
+<strong th:text="${invoice.getFieldQuantity(field)}"></strong>
+<span th:if="${verify == null or verify.getFieldVerified(field) == null}">Pending</span>
+<span th:if="${verify != null and verify.isFieldVerified(field)}" class="text-green-600">គ្រប់ (Sufficient)</span>
+<span th:if="${verify != null and verify.isFieldRejected(field)}" class="text-red-600">មិនគ្រប់ (Missing)</span>
+<p th:if="${verify != null and verify.isFieldRejected(field)}" th:text="${verify.getFieldReason(field)}"></p>
+<button th:if="${invoice.getRequiredFields().contains(field)}" type="button" class="small-invoice-review border rounded px-2 py-1" th:attr="data-invoice-id=${invoice.id},data-field=${field},data-reason-only=${field == 'other' and invoice.customReasonRequired}">Review</button>
+</div>
+<div th:fragment="mobile(record)" class="border rounded p-3">
+<p>Deduction Date: <span th:text="${record.deductionDate ?: '—'}"></span></p>
+<strong>Invoices Verify</strong>
+<div th:each="field : ${ {'khb','coke','fsmcg','other'} }"><span th:text="${field == 'fsmcg' ? 'FSMCG' : #strings.toUpperCase(field)}"></span><div th:replace="~{partials/small-truck-invoice :: field(${record.smallTruckInvoice}, ${field})}"></div></div>
+</div>
+</body></html>

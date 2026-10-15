@@ -120,6 +120,7 @@ public class CompanySmallTruckService {
         existing.setMeasurement(dto.getMeasurement());
         existing.setLitreQuantity(dto.getLitreQuantity());
         existing.setNote(dto.getNote());
+        applyInvoiceDetails(existing, dto);
         existing.setOtherOils(dto.getOtherOils());
         existing.setTotalOilsChange(dto.getTotalOilsChange());
         existing.setUpdatedAt(LocalDateTime.now());
@@ -144,6 +145,7 @@ public class CompanySmallTruckService {
         truck.setMeasurement(dto.getMeasurement());
         truck.setLitreQuantity(dto.getLitreQuantity());
         truck.setNote(dto.getNote());
+        applyInvoiceDetails(truck, dto);
         truck.setOtherOils(dto.getOtherOils());
         truck.setTotalOilsChange(dto.getTotalOilsChange());
         truck.setCreatedAt(dto.getCreatedAt());
@@ -164,6 +166,13 @@ public class CompanySmallTruckService {
         dto.setMeasurement(entity.getMeasurement());
         dto.setLitreQuantity(entity.getLitreQuantity());
         dto.setNote(entity.getNote());
+        dto.setDeductionDate(entity.getDeductionDate());
+        if (entity.getSmallTruckInvoice() != null) {
+            dto.setKhb(entity.getSmallTruckInvoice().getKhb());
+            dto.setCoke(entity.getSmallTruckInvoice().getCoke());
+            dto.setFsmcg(entity.getSmallTruckInvoice().getFsmcg());
+            dto.setOther(entity.getSmallTruckInvoice().getOther());
+        }
         dto.setOtherOils(entity.getOtherOils());
         dto.setTotalOilsChange(entity.getTotalOilsChange());
         dto.setCreatedAt(entity.getCreatedAt());
@@ -394,5 +403,28 @@ public class CompanySmallTruckService {
         if (record.getReviseStatus() == ReviseStatus.REVISED) {
             throw new IllegalStateException("Revised records cannot be edited or deleted");
         }
+    }
+    private void applyInvoiceDetails(CompanySmallTruck truck, CompanySmallTruckRequestDTO dto) {
+        for (Integer quantity : new Integer[] {dto.getKhb(), dto.getCoke(), dto.getFsmcg(), dto.getOther()}) {
+            if (quantity != null && quantity < 0) throw new IllegalArgumentException("Invoice quantities must be non-negative.");
+        }
+        truck.setDeductionDate(dto.getDeductionDate());
+        var invoice = truck.getSmallTruckInvoice();
+        if (invoice == null) invoice = new sv.timdev.entity.SmallTruckInvoice();
+        invoice.setCompanySmallTruck(truck);
+        if (!java.util.Objects.equals(invoice.getKhb(), dto.getKhb()) && invoice.getVerify() != null)
+            invoice.getVerify().setFieldVerified("khb", null, null);
+        invoice.setKhb(dto.getKhb());
+        if (!java.util.Objects.equals(invoice.getCoke(), dto.getCoke()) && invoice.getVerify() != null)
+            invoice.getVerify().setFieldVerified("coke", null, null);
+        invoice.setCoke(dto.getCoke());
+        if (!java.util.Objects.equals(invoice.getFsmcg(), dto.getFsmcg()) && invoice.getVerify() != null)
+            invoice.getVerify().setFieldVerified("fsmcg", null, null);
+        invoice.setFsmcg(dto.getFsmcg());
+        if (!java.util.Objects.equals(invoice.getOther(), dto.getOther()) && invoice.getVerify() != null)
+            invoice.getVerify().setFieldVerified("other", null, null);
+        invoice.setOther(dto.getOther());
+        invoice.setTotal(invoice.calculateTotal());
+        truck.setSmallTruckInvoice(invoice);
     }
 }

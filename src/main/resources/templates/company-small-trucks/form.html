@@ -121,7 +121,13 @@
                             </div>
 
 
-                            <!-- Note -->
+                            <div><label for="deductionDate" class="block mb-2">Deduction Date (Optional)</label>
+<input type="date" th:field="*{deductionDate}" class="w-full border rounded-lg px-4 py-2 dark:bg-gray-700"></div>
+<div><label for="khb" class="block mb-2">KHB Invoices</label><input type="number" min="0" step="1" th:field="*{khb}" class="w-full border rounded-lg px-4 py-2 dark:bg-gray-700"></div>
+<div><label for="coke" class="block mb-2">Coke Invoices</label><input type="number" min="0" step="1" th:field="*{coke}" class="w-full border rounded-lg px-4 py-2 dark:bg-gray-700"></div>
+<div><label for="fsmcg" class="block mb-2">FSMCG Invoices</label><input type="number" min="0" step="1" th:field="*{fsmcg}" class="w-full border rounded-lg px-4 py-2 dark:bg-gray-700"></div>
+<div><label for="other" class="block mb-2">Other Invoices</label><input type="number" min="0" step="1" th:field="*{other}" class="w-full border rounded-lg px-4 py-2 dark:bg-gray-700"></div>
+<!-- Note -->
                             <div class="md:col-span-2">
                                 <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300"
                                     th:text="#{note}"></label>

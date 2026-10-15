@@ -734,6 +734,11 @@ public class CompanyTruckController {
 
         switch (action.toUpperCase()) {
             case "DEDUCTED" -> {
+                if (truck.getClearStatus() == sv.timdev.enums.ClearStatus.CLEARED) {
+                    redirectAttributes.addFlashAttribute("error", "This record has been cleared from the deduction report.");
+                    return "redirect:" + backUrl;
+                }
+
                 if(maintenanceOperationGate.blockedForOperation(truck.getTruck().getId())) {
                     redirectAttributes.addFlashAttribute("error",maintenanceOperationGate.blockedMessage());return "redirect:"+backUrl;
                 }

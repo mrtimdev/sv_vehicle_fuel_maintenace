@@ -26,6 +26,120 @@
         .api-toggle-section {
             display: none;
         }
+        .invoice-field-card {
+            transition: all 0.2s ease;
+        }
+
+        .invoice-field-card.verified {
+            background: #f0fdf4 !important;
+            border-left: 4px solid #22c55e !important;
+            border-color: #bbf7d0;
+        }
+
+        .dark .invoice-field-card.verified {
+            background: rgba(22, 163, 74, 0.15) !important;
+            border-color: #166534;
+            border-left-color: #22c55e !important;
+        }
+
+        .invoice-field-card.rejected {
+            background: #fef2f2 !important;
+            border-left: 4px solid #ef4444 !important;
+            border-color: #fecaca;
+        }
+
+        .dark .invoice-field-card.rejected {
+            background: rgba(239, 68, 68, 0.15) !important;
+            border-color: #991b1b;
+            border-left-color: #ef4444 !important;
+        }
+
+        /* Checkbox label styling */
+        .invoice-check-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            color: #6b7280;
+            padding: 4px 6px;
+            border-radius: 6px;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+
+        .dark .invoice-check-label {
+            color: #9ca3af;
+        }
+
+        .invoice-check-label:hover {
+            background: #f3f4f6;
+        }
+
+        .dark .invoice-check-label:hover {
+            background: #374151;
+        }
+
+        .invoice-check-label input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #22c55e;
+            cursor: pointer;
+        }
+
+        .invoice-check-label.reject-label input[type="checkbox"] {
+            accent-color: #ef4444;
+        }
+
+        .invoice-field-card.verified .invoice-check-label.approve-label {
+            color: #16a34a;
+            background: #dcfce7;
+        }
+
+        .dark .invoice-field-card.verified .invoice-check-label.approve-label {
+            color: #4ade80;
+            background: rgba(22, 163, 74, 0.2);
+        }
+
+        .invoice-field-card.rejected .invoice-check-label.reject-label {
+            color: #dc2626;
+            background: #fee2e2;
+        }
+
+        .dark .invoice-field-card.rejected .invoice-check-label.reject-label {
+            color: #f87171;
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .invoice-progress-bar {
+            transition: width 0.5s ease-out;
+        }
+
+        .invoice-lock-msg {
+            transition: all 0.3s ease;
+        }
+
+        .small-mark-deducted-submit {
+            transition: all 0.2s ease;
+        }
+
+        .small-mark-deducted-submit:disabled {
+            pointer-events: none;
+        }
+
+        @media (max-width: 640px) {
+            .invoice-check-label {
+                font-size: 12px;
+                padding: 6px 8px;
+                min-height: 36px;
+            }
+
+            .invoice-check-label input[type="checkbox"] {
+                width: 18px;
+                height: 18px;
+            }
+        }
     </style>
 <link rel="stylesheet" href="/css/truck-maintenance-operation.css"><script src="/js/truck-maintenance-operation.js" defer></script></head>
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Company Small Trucks')}">
@@ -208,6 +322,7 @@
 
 
 <th:block th:fragment="~{layouts/main :: body-scripts}">
+    <script src="/js/small-truck-user-invoices.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
 
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
@@ -231,6 +346,7 @@
 
             })
             $('.toggle-details').click(function () {
+                if (this.disabled) return;
                 var $card = $(this).closest('.bg-white, .dark\\:bg-gray-800');
                 var $section = $card.find('.toggle-section');
 
@@ -241,6 +357,7 @@
                 $icon.toggleClass('fa-chevron-down fa-chevron-up');
             });
             $('.api-toggle-details').click(function () {
+                if (this.disabled) return;
                 const $card = $(this).closest('.mobile-view-row');
                 var $section = $card.find('.api-toggle-section');
                 $section.slideToggle(200);

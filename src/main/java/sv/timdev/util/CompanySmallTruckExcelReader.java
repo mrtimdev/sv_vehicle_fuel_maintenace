@@ -13,7 +13,7 @@ import org.apache.poi.ss.usermodel.*;
 import org.springframework.web.multipart.MultipartFile;
 import sv.timdev.dto.CompanySmallTruckRequestDTO;
 
-/** Shared eight-column small-truck import format, with records beginning at Excel row 4. */
+/** Small-truck import format (legacy A-H plus optional deduction date and invoice columns I-M), with records beginning at Excel row 4. */
 public final class CompanySmallTruckExcelReader {
     private CompanySmallTruckExcelReader() {}
 
@@ -29,7 +29,7 @@ public final class CompanySmallTruckExcelReader {
                 Row row = sheet.getRow(index);
                 if (row == null) continue;
                 try {
-                    String[] values = new String[8];
+                    String[] values = new String[13];
                     boolean empty = true;
                     for (int column = 0; column < values.length; column++) {
                         values[column] = value(row.getCell(column), evaluator);
@@ -45,6 +45,12 @@ public final class CompanySmallTruckExcelReader {
                     dto.setMeasurement(values[5]);
                     dto.setLitreQuantity(parseLitre(values[6]));
                     dto.setTotalOilsChange(parseLitre(values[7]));
+                    dto.setDeductionDate(values[8].isBlank() ? null : parseDate(values[8]));
+                    dto.setKhb(parseInvoiceQuantity(values[9]));
+                    dto.setCoke(parseInvoiceQuantity(values[10]));
+                    dto.setFsmcg(parseInvoiceQuantity(values[11]));
+                    dto.setOther(parseInvoiceQuantity(values[12]));
+
                     rows.add(new ImportRow(index + 1, dto, null));
                 } catch (RuntimeException ex) {
                     rows.add(new ImportRow(index + 1, null, ex.getMessage()));
@@ -167,4 +173,14 @@ public final class CompanySmallTruckExcelReader {
                 .trim();
     }
 
+    private static Integer parseInvoiceQuantity(String value) {
+        if (value.isBlank()) return null;
+        try {
+            int quantity = new java.math.BigDecimal(value.replace(",", "")).intValueExact();
+            if (quantity < 0) throw new IllegalArgumentException("Invoice quantities must be non-negative.");
+            return quantity;
+        } catch (ArithmeticException | NumberFormatException ex) {
+            throw new IllegalArgumentException("Invoice quantities must be whole numbers.");
+        }
+    }
 }

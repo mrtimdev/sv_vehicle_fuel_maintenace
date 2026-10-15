@@ -62,6 +62,10 @@
             background: #e5e7eb;
         }
 
+        .sticky-table thead tr:nth-child(2) th {
+            top: var(--invoice-header-height, 50px);
+        }
+
         .dark .sticky-table thead th {
             background: #374151;
         }
@@ -315,63 +319,71 @@
                         <table class="w-full sticky-table">
                             <thead>
                                 <tr class="bg-gray-200 dark:bg-gray-700 text-left transition-colors duration-300">
-                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                    <th rowspan="2" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                         th:text="#{no}" style="width: 10px;">No</th>
-                                    <th style="width: 120px;"
+                                    <th rowspan="2" style="width: 120px;"
                                         class="p-3 text-center text-gray-700 dark:text-gray-300 scl scl-0"
                                         th:text="#{date}">កាលបរិច្ឆេទ</th>
-                                    <th style="width: 80px;"
+                                    <th rowspan="2" style="width: 80px;"
                                         class="p-3 text-center text-gray-700 dark:text-gray-300 scl scl-1 license-plate"
                                         th:text="#{license_plate}">លេខឡាន</th>
-                                    <th th:if="${setting.showFatsAndOilMaintenance}" class="p-3 text-center border">
+                                    <th rowspan="2" th:if="${setting.showFatsAndOilMaintenance}" class="p-3 text-center border">
                                         ស្ថានភាពបាញ់ខ្លាញ់</th>
-                                    <th th:if="${setting.showFatsAndOilMaintenance}" class="p-3 text-center border">
+                                    <th rowspan="2" th:if="${setting.showFatsAndOilMaintenance}" class="p-3 text-center border">
                                         ស្ថានភាពប្តូរប្រេង</th>
-                                    <th th:if="${setting.showFatsAndOilMaintenance}" class="p-3 text-center border">
+                                    <th rowspan="2" th:if="${setting.showFatsAndOilMaintenance}" class="p-3 text-center border">
                                         ព័ត៌មានគីឡូ</th>
-                                    <th style="width: 80px;"
+                                    <th rowspan="2" style="width: 80px;"
                                         class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                         th:text="#{truck_size}"></th>
-                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                    <th rowspan="2" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                         th:text="#{total_destination}">គោលដៅសរុប</th>
-                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                    <th rowspan="2" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                         th:text="#{total_km}"></th>
-                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                    <th rowspan="2" class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                         th:text="#{measurement}"></th>
-                                    <th style="width: 120px;"
+                                    <th rowspan="2" style="width: 120px;"
                                         class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                         th:text="#{fuel_quantity}">ចំនួនប្រេង</th>
-                                    <th class="p-3 border border-gray-300 dark:border-gray-700">ប្រេងខ្ចី (Loan)</th>
-                                    <th style="width: 150px;"
+                                    <th rowspan="2" class="p-3 border border-gray-300 dark:border-gray-700">ប្រេងខ្ចី (Loan)</th>
+                                    <th rowspan="2" style="width: 150px;"
                                         class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                         th:text="#{total_fuel}">សរុបប្រេងចាក់អោយឡាន</th>
-                                    <th style="width: 100px;"
+                                    <th rowspan="2" style="width: 100px;"
                                         class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                         th:text="#{status}">ស្ថានភាព</th>
-                                    <th style="width: 130px;"
+                                    <th rowspan="2" style="width: 130px;"
                                         class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
                                         Revise Status</th>
 
-                                    <th scope="col" class="do-table-heading">DO Number</th>
+                                    <th rowspan="2" class="p-3">Deduction Date</th>
+                                    <th colspan="4" class="p-3 text-center">Invoices Verify (ផ្ទៀងផ្ទាត់បុង)</th>
+                                    <th rowspan="2" scope="col" class="do-table-heading">DO Number</th>
 
-                                    <th style="width: 160px;"
+                                    <th rowspan="2" style="width: 160px;"
                                         class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                         th:text="#{deducted_by}">ចាក់ប្រេងដោយ</th>
-                                    <th style="width: 160px;"
+                                    <th rowspan="2" style="width: 160px;"
                                         class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                         th:text="#{deducted_at}">ចាក់ប្រេងនៅ</th>
-                                    <th style="width: 160px;"
+                                    <th rowspan="2" style="width: 160px;"
                                         class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                         th:text="#{created_at}">បង្កើតនៅ</th>
 
-                                    <th style="width: 250px;"
+                                    <th rowspan="2" style="width: 250px;"
                                         class="p-3 text-center text-gray-700 dark:text-gray-300 scr scr-2"
                                         th:text="#{fuel_actions}"></th>
-                                    <th class="p-3 text-center text-gray-700 dark:text-gray-300 scr scr-1">DO Action
+                                    <th rowspan="2" class="p-3 text-center text-gray-700 dark:text-gray-300 scr scr-1">DO Action
                                     </th>
-                                    <th style="width: 80px;"
+                                    <th rowspan="2" style="width: 80px;"
                                         class="p-3 text-center text-gray-700 dark:text-gray-300 scr scr-0"
                                         th:text="#{actions}">សកម្មភាព</th>
+                                </tr>
+                                <tr>
+                                    <th class="p-3 text-center">KHB</th>
+                                    <th class="p-3 text-center">Coke</th>
+                                    <th class="p-3 text-center">FSMCG</th>
+                                    <th class="p-3 text-center">Other</th>
                                 </tr>
                             </thead>
 
@@ -498,7 +510,9 @@
                                             th:text="${data.reviseStatus ?: 'NONE'}">NONE</span>
                                     </td>
 
-                                    <td class="do-table-cell">
+                                    <td class="p-3" th:text="${data.deductionDate ?: '—'}"></td>
+<td class="p-3" th:each="field : ${ {'khb','coke','fsmcg','other'} }"><div th:replace="~{partials/small-truck-invoice :: field(${data.smallTruckInvoice}, ${field})}"></div></td>
+<td class="do-table-cell">
                                         <th:block
                                             th:replace="~{partials/delivery-order :: number-with-image(${data}, '/company-small-trucks')}">
                                         </th:block>
@@ -734,6 +748,7 @@
                                     class="block rounded-lg bg-red-600 px-3 py-2 text-center text-white"><i
                                         class="fa fa-arrow-alt-circle-left"></i> Change to Pending</a>
                             </div>
+                            <div th:replace="~{partials/small-truck-invoice :: mobile(${data})}"></div>
                             <div
                                 th:replace="~{partials/delivery-order :: mobile-details(${data}, '/company-small-trucks')}">
                             </div>
@@ -921,7 +936,13 @@
         <th:block th:replace="~{partials/delivery-order :: modal}"></th:block>
         <div id="action-dropdown-panel"></div>
 
-        <!-- Deduction Date Modal -->
+        <dialog id="smallInvoiceDialog" class="rounded-lg p-6 dark:bg-gray-800 dark:text-white">
+<form id="smallInvoiceReviewForm"><h2 class="font-bold mb-3">Invoice verification</h2>
+<label for="smallInvoiceAction">Result</label><select id="smallInvoiceAction" class="border p-2 dark:bg-gray-700"><option value="true">Sufficient</option><option value="false">Missing / Other reason</option></select>
+<label for="smallInvoiceReason" class="block mt-3">Reason (required when missing)</label><textarea id="smallInvoiceReason" class="border p-2 w-full dark:bg-gray-700"></textarea>
+<p id="smallInvoiceError" role="alert" class="text-red-600"></p>
+<button type="submit" class="border rounded px-3 py-2">Save</button><button type="button" onclick="document.getElementById('smallInvoiceDialog').close()" class="px-3 py-2">Cancel</button></form></dialog>
+<!-- Deduction Date Modal -->
         <div id="deduction-date-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">
             <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl p-6 w-full max-w-sm mx-4">
                 <h3 class="text-lg font-bold text-gray-800 dark:text-gray-100 mb-4">
@@ -951,6 +972,7 @@
 
 
 <th:block th:fragment="~{layouts/main :: body-scripts}">
+    <script src="/js/small-truck-invoices.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
 
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>

@@ -196,6 +196,7 @@ public interface CompanySmallTruckRepository extends JpaRepository<CompanySmallT
                                         OR LOWER(c.totalDestination) LIKE LOWER(CONCAT('%', :query, '%'))
                                 )
                                 AND (:status IS NULL OR c.status = :status)
+                                AND (:status <> sv.timdev.dto.Status.PENDING OR c.clearStatus = sv.timdev.enums.ClearStatus.PENDING OR :status IS NULL)
                         """)
         Page<CompanySmallTruck> findByFilterQueriesPageAndStatus(
                         @Param("startDate") LocalDate startDate,
@@ -249,6 +250,7 @@ public interface CompanySmallTruckRepository extends JpaRepository<CompanySmallT
                                         OR LOWER(c.totalDestination) LIKE LOWER(CONCAT('%', :query, '%'))
                                 )
                                 AND (:status IS NULL OR c.status = :status)
+                                AND (:status <> sv.timdev.dto.Status.PENDING OR c.clearStatus = sv.timdev.enums.ClearStatus.PENDING OR :status IS NULL)
                         """)
         List<CompanySmallTruck> findByFilterQueriesListAndSortAndStatus(
                         @Param("startDate") LocalDate startDate,

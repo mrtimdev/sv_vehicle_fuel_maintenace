@@ -32,14 +32,14 @@ public final class CompanyTruckImportTemplate {
     }
 
     public static void writeSmallTrucks(OutputStream output) throws IOException {
-        // CompanySmallTruckService.readExcel reads columns A-H starting at Excel row 4.
+        // Small-truck records start at row 4; optional invoice fields occupy columns I-M.
         write(output, "Company Small Trucks", new String[] {
                 "Enter records from row 4; keep rows 1-3 and all columns in place. Dates: yyyy-MM-dd. "
                         + "Use existing license plates and destination codes. Enter numbers without units; fuel quantities are in litres."
         }, new String[] {
                 "Date", "License Plate", "Truck Size", "Destination Code", "Total KM", "Measurement",
-                "Litre Quantity", "Total Fuel (L)"
-        }, new int[] {4, 6, 7});
+                "Litre Quantity", "Total Fuel (L)", "Deduction Date (Optional)", "KHB", "Coke", "FSMCG", "Other"
+        }, new int[] {4, 6, 7, 9, 10, 11, 12});
     }
 
     public static void writeTemporaryBigTrucks(OutputStream output) throws IOException {
@@ -108,6 +108,9 @@ public final class CompanyTruckImportTemplate {
                 sheet.setDefaultColumnStyle(i, textStyle);
             }
             sheet.setDefaultColumnStyle(0, dateStyle);
+            for (int i = 1; i < headers.length; i++) {
+                if (headers[i].startsWith("Deduction Date")) sheet.setDefaultColumnStyle(i, dateStyle);
+            }
             for (int column : numericColumns) {
                 sheet.setDefaultColumnStyle(column, numberStyle);
             }

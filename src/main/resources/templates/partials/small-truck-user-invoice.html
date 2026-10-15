@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<body>
+    <div th:fragment="verification" th:if="${!maintenanceBlocked and data.smallTruckInvoice != null}"
+        class="small-user-invoice mb-4" th:with="inv=${data.smallTruckInvoice}, vfy=${data.smallTruckInvoice.verify}">
+
+        <div class="flex items-center gap-2 mb-2 mt-2">
+            <span
+                class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold bg-amber-500 text-white">1</span>
+            <span class="text-xs font-semibold text-gray-600 dark:text-gray-300">ផ្ទៀងផ្ទាត់បុងដឹកទំនិញ · Invoices
+                Verify</span>
+        </div>
+
+        <div class="rounded-xl overflow-hidden shadow-md border-2 transition-colors duration-300"
+            th:classappend="${invoiceOk} ? 'border-green-400 dark:border-green-600' : 'border-amber-300 dark:border-amber-700'">
+
+            <!-- Gradient Header -->
+            <div class="bg-gradient-to-r px-4 py-2.5 flex items-center justify-between"
+                th:classappend="${invoiceOk} ? 'from-green-500 to-emerald-500 dark:from-green-700 dark:to-emerald-700' : 'from-amber-400 to-orange-400 dark:from-amber-700 dark:to-orange-700'">
+                <span class="text-sm font-bold text-white flex items-center gap-1.5">
+                    <i class="fas" th:classappend="${invoiceOk} ? 'fa-check-circle' : 'fa-receipt'"></i>
+                    <span th:text="${invoiceOk} ? 'ផ្ទៀងផ្ទាត់រួចរាល់!' : 'ចំនួនបុងដឹកទំនិញ'"></span>
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/90 text-gray-800"
+                    th:if="${!inv.positiveFields.isEmpty()}"
+                    th:text="'Total: ' + (${inv.total ?: inv.calculateTotal()})"></span>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="px-4 pt-3 pb-1.5">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[11px] font-medium text-gray-600 dark:text-gray-300">ការផ្ទៀងផ្ទាត់</span>
+                    <span class="invoice-action-counter text-[11px] font-bold"
+                        th:classappend="${vfy != null and vfy.allActioned} ? 'text-green-600' : 'text-amber-600'"
+                        th:text="${(vfy != null ? vfy.actionedCount : 0) + '/' + inv.requiredVerificationCount}">0/1</span>
+                </div>
+                <div class="w-full h-2 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden">
+                    <div class="invoice-progress-bar h-full rounded-full"
+                        th:classappend="${vfy != null and vfy.allActioned} ? 'bg-green-500' : 'bg-amber-400'"
+                        th:style="'width:' + ${(vfy != null ? vfy.actionedCount : 0) * 100.0 / inv.requiredVerificationCount} + '%'">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Field Grid (2-col mobile) -->
+            <div class="invoice-verify-section p-3 grid gap-2"
+                th:classappend="${inv.positiveFields.size() <= 1} ? 'grid-cols-1' : 'grid-cols-2'"
+                th:attr="data-invoice-id=${inv.id}">
+
+                <div th:each="field : ${inv.positiveFields}"
+                    class="invoice-field-card rounded-lg p-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700/50"
+                    th:classappend="${(vfy != null and vfy.isFieldVerified(field)) ? 'verified' : ((vfy != null and vfy.isFieldRejected(field)) ? 'rejected' : '')}"
+                    th:attr="data-field=${field}, data-verified=${(vfy != null and vfy.isFieldVerified(field)) ? 'true' : ((vfy != null and vfy.isFieldRejected(field)) ? 'false' : '')}, data-reason=${(vfy != null and vfy.getFieldReason(field) != null) ? vfy.getFieldReason(field) : ''}">
+                    <div class="flex items-center justify-between mb-2">
+                        <span
+                            class="text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider"
+                            th:text="${field == 'khb' ? 'KHB' : (field == 'coke' ? 'Coke' : (field == 'fsmcg' ? 'FSMCG' : 'Other'))}"></span>
+                        <strong class="text-sm font-bold text-gray-800 dark:text-gray-100"
+                            th:text="${inv.getFieldQuantity(field)}">0</strong>
+                    </div>
+                    <div class="flex gap-3 mt-1">
+                        <label class="invoice-check-label approve-label"
+                            th:attr="data-action='approve', data-field=${field}, data-invoice-id=${inv.id}">
+                            <input type="checkbox" class="invoice-verify-check" data-action="approve"
+                                th:checked="${vfy != null and vfy.isFieldVerified(field)}" />
+                            <span>គ្រប់</span>
+                        </label>
+                        <label class="invoice-check-label reject-label"
+                            th:attr="data-action='reject', data-field=${field}, data-invoice-id=${inv.id}"
+                            th:title="${(vfy != null and vfy.isFieldRejected(field) and vfy.getFieldReason(field) != null) ? vfy.getFieldReason(field) : ''}">
+                            <input type="checkbox" class="invoice-verify-check" data-action="reject"
+                                th:checked="${vfy != null and vfy.isFieldRejected(field)}" />
+                            <span>មិនគ្រប់</span>
+                        </label>
+                    </div>
+                </div>
+                <div th:if="${inv.customReasonRequired}"
+                    class="invoice-field-card rounded-lg p-3 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700/50"
+                    th:classappend="${inv.positiveFields.size() > 1} ? 'col-span-2' : ''" data-field="other"
+                    data-reason-only="true"
+                    th:attr="data-verified=${vfy != null and !#strings.isEmpty(#strings.trim(vfy.otherReason)) ? 'false' : ''}, data-reason=${vfy != null ? vfy.otherReason : ''}">
+                    <label class="block text-sm font-semibold text-gray-700 dark:text-gray-200">
+                        <span>មូលហេតុបន្ថែម (តម្រូវឱ្យបញ្ចូល)</span>
+                        <textarea name="otherReason"
+                            class="invoice-zero-reason mt-2 block w-full rounded-lg border border-gray-300 p-2 text-sm dark:bg-gray-800 dark:border-gray-600"
+                            rows="3" required placeholder="សូមបញ្ចូលមូលហេតុមុនពេលបន្ត"
+                            th:text="${vfy != null ? vfy.otherReason : ''}"></textarea>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Status Footer -->
+            <div class="px-4 py-2.5 border-t border-gray-200 dark:border-gray-600"
+                th:classappend="${invoiceOk} ? 'bg-green-50 dark:bg-green-900/10' : 'bg-gray-50 dark:bg-gray-700/50'">
+                <div class="invoice-status-complete flex items-center gap-2 text-green-600 dark:text-green-400"
+                    th:classappend="${!invoiceOk} ? 'hidden' : ''">
+                    <i class="fas fa-check-circle"></i>
+                    <span class="text-xs font-semibold">រួចរាល់! អាចបន្តទៅជំហានបន្ទាប់</span>
+                </div>
+                <div class="invoice-status-pending flex items-center gap-2 text-amber-600 dark:text-amber-400"
+                    th:classappend="${invoiceOk} ? 'hidden' : ''">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <span class="text-xs font-semibold">សូមបំពេញព័ត៌មានបុងដឹកទំនិញមុនពេលបន្ត</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+</body>
+
+</html>

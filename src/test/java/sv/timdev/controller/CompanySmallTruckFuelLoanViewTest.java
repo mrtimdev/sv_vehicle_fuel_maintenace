@@ -84,6 +84,7 @@ class CompanySmallTruckFuelLoanViewTest {
             assertEquals(danger, html.contains("fuel-loan-danger"), view);
             assertEquals(danger, html.contains("aria-disabled=\"true\""), view);
             assertEquals(!danger, html.contains("action=DEDUCTED"), view);
+            assertEquals(danger, html.contains("/user-record/1/clear"), view);
             assertTrue(html.contains(remaining), view);
             assertTrue(html.contains(used + " L"), view);
         }

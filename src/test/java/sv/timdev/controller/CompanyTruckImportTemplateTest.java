@@ -93,9 +93,9 @@ class CompanyTruckImportTemplateTest {
     void filledSmallTruckTemplateMatchesImporter(boolean excelDate) throws Exception {
         byte[] bytes = fillTemplate("company-small-trucks", 3, new String[] {
                 "Date", "License Plate", "Truck Size", "Destination Code", "Total KM", "Measurement",
-                "Litre Quantity", "Total Fuel (L)"
+                "Litre Quantity", "Total Fuel (L)", "Deduction Date (Optional)", "KHB", "Coke", "FSMCG", "Other"
         }, new Object[] {
-                excelDate ? DATE : DATE.toString(), "00456", "5T", "DEST-02", 75.5, "MILD", 20.0, 25.0
+                excelDate ? DATE : DATE.toString(), "00456", "5T", "DEST-02", 75.5, "MILD", 20.0, 25.0, DATE.toString(), 1, 2, 3, 4
         });
 
         var records = new CompanySmallTruckService().readExcel(upload(bytes));
@@ -109,6 +109,8 @@ class CompanyTruckImportTemplateTest {
         assertEquals("MILD", dto.getMeasurement());
         assertEquals(20.0, dto.getLitreQuantity());
         assertEquals(25.0, dto.getTotalOilsChange());
+        assertEquals(DATE, dto.getDeductionDate());
+        assertEquals(2, dto.getCoke());
     }
 
     private byte[] fillTemplate(String path, int firstDataRow, String[] headers, Object[] values) throws Exception {

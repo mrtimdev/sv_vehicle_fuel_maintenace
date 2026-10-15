@@ -50,6 +50,24 @@ public class CompanySmallTruck {
     public FuelShift getFuelShift() { return fuelShift; }
     public void setFuelShift(FuelShift shift) { fuelShift = shift; }
 
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @jakarta.persistence.Column(name = "clear_status", nullable = false)
+    private sv.timdev.enums.ClearStatus clearStatus = sv.timdev.enums.ClearStatus.PENDING;
+
+    @jakarta.persistence.ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
+    @jakarta.persistence.JoinColumn(name = "cleared_by")
+    private User clearedBy;
+
+    @jakarta.persistence.Column(name = "cleared_at")
+    private java.time.LocalDateTime clearedAt;
+
+    public sv.timdev.enums.ClearStatus getClearStatus() { return clearStatus; }
+    public void setClearStatus(sv.timdev.enums.ClearStatus value) { clearStatus = value; }
+    public User getClearedBy() { return clearedBy; }
+    public void setClearedBy(User value) { clearedBy = value; }
+    public java.time.LocalDateTime getClearedAt() { return clearedAt; }
+    public void setClearedAt(java.time.LocalDateTime value) { clearedAt = value; }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -184,6 +202,20 @@ public class CompanySmallTruck {
     @Column(name = "updated_at")
     @LastModifiedDate
     private LocalDateTime updatedAt;
+
+    @Column(name = "deduction_date")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate deductionDate;
+
+    @OneToOne(mappedBy = "companySmallTruck", cascade = jakarta.persistence.CascadeType.ALL,
+            orphanRemoval = true, fetch = FetchType.LAZY)
+    @JsonIgnore
+    private SmallTruckInvoice smallTruckInvoice;
+
+    public LocalDate getDeductionDate() { return deductionDate; }
+    public void setDeductionDate(LocalDate value) { deductionDate = value; }
+    public SmallTruckInvoice getSmallTruckInvoice() { return smallTruckInvoice; }
+    public void setSmallTruckInvoice(SmallTruckInvoice value) { smallTruckInvoice = value; }
 
     // Constructors
     public CompanySmallTruck() {

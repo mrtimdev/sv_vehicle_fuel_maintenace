@@ -2,7 +2,7 @@
     <div class="small-truck-cards space-y-4 px-2">
 
         <div th:each="data, iterStat : ${trucks}"
-            th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}, maintenanceGate=${maintenanceGateStatuses != null ? maintenanceGateStatuses[data.truck.id] : null}, maintenanceBlocked=${maintenanceGate != null and maintenanceGate.blocked}"
+            th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}, maintenanceGate=${maintenanceGateStatuses != null ? maintenanceGateStatuses[data.truck.id] : null}, maintenanceBlocked=${maintenanceGate != null and maintenanceGate.blocked}, invoiceOk=${data.smallTruckInvoice == null or (data.smallTruckInvoice.verify != null and data.smallTruckInvoice.verify.allActioned)}"
             th:classappend="${fuelBalance.depleted ? 'fuel-loan-danger' : ''}"
             class="do-record mobile-view-row small-truck-card bg-white dark:bg-gray-800">
 
@@ -23,7 +23,8 @@
                         <span th:text="#{${#strings.capitalize(data.status.name.toLowerCase())}}"></span>
                     </div>
                     <button type="button"
-                        aria-label="Toggle truck details" class="toggle-details text-blue-700 dark:text-blue-300 p-2">
+                        aria-label="Toggle truck details" class="toggle-details text-blue-700 dark:text-blue-300 p-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                        th:disabled="${!invoiceOk}" th:attr="aria-disabled=${!invoiceOk}">
                         <i class="fa fa-chevron-down"></i>
                     </button>
                 </div>
@@ -35,7 +36,6 @@
                     <i class="far fa-calendar-alt" aria-hidden="true"></i>
                     <div><p class="card-label" th:text="#{date}">Date</p>
                         <p class="card-value" th:text="${#temporals.format(data.date, 'MMM dd, yyyy')}"></p>
-                        <p class="card-label" th:text="${#temporals.format(data.date, 'EEEE')}"></p>
                     </div>
                 </div>
                 <div class="truck-identity-item">
@@ -46,173 +46,192 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-3 mb-4 text-sm" th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}">
-                <div class="rounded-lg p-2" th:if="${maintenance.hasApprovedFatsRequest()}"
-                    th:classappend="${maintenance?.fats?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.fats?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' bg-white text-gray-800 border dark:bg-gray-700 dark:text-gray-100')}">
-                    <p class="opacity-75">ស្ថានភាពបាញ់ខ្លាញ់</p>
-                    <span class="inline-block mt-1 px-2 py-1 rounded-md text-xs font-semibold"
-                        th:if="${maintenance?.fats != null}" th:text="${maintenance.fats.status}"></span>
-                    <span th:if="${maintenance?.fats == null}">—</span>
-                </div>
-                <div class="rounded-lg p-2" th:if="${maintenance.hasApprovedOilsRequest()}"
-                    th:classappend="${maintenance?.oils?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.oils?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' bg-white text-gray-800 border dark:bg-gray-700 dark:text-gray-100')}">
-                    <p class="opacity-75">ស្ថានភាពប្តូរប្រេង</p>
-                    <span class="inline-block mt-1 px-2 py-1 rounded-md text-xs font-semibold"
-                        th:if="${maintenance?.oils != null}" th:text="${maintenance.oils.status}"></span>
-                    <span th:if="${maintenance?.oils == null}">—</span>
+            <div th:replace="~{partials/small-truck-user-invoice :: verification}"></div>
+            <div th:if="${!maintenanceBlocked and data.smallTruckInvoice != null}" class="invoice-lock-msg mb-4"
+                th:classappend="${invoiceOk} ? 'hidden' : ''" role="status">
+                <div class="rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-600 p-6 text-center bg-gray-50 dark:bg-gray-800">
+                    <i class="fas fa-lock text-3xl text-gray-300 dark:text-gray-600 mb-3" aria-hidden="true"></i>
+                    <p class="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-1">សូមបំពេញព័ត៌មានបុងដឹកទំនិញជាមុន</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Complete the required invoice information to proceed</p>
                 </div>
             </div>
-
-            <div class="grid grid-cols-2 gap-3 mb-4 text-sm" th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}">
-                <div th:if="${maintenance != null and maintenance.hasAnyApprovedRequest()}"
-                    class="inline-flex gap-2 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
-                    <i class="fas fa-bullhorn"></i> <span>បានដាក់សំណើរ</span>
-                </div>
-                <div th:if="${maintenance == null or !maintenance.hasAnyApprovedRequest()}"
-                    class="inline-flex gap-2 items-center justify-center rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 dark:border-red-700 dark:bg-red-700 dark:text-red-300">
-                    <i class="fas fa-exclamation"></i> <span>មិនទាន់ដាក់សំណើរ</span>
-
-
-                </div>
-                <button type="button"
-                    class="api-toggle-details flex w-full items-center justify-center gap-2 rounded-lg border border-blue-300 px-3 py-2 text-sm font-semibold text-blue-600 dark:border-blue-700 dark:text-blue-400">
-                    <i class="fa fa-eye"></i>
-                    <span>មើលបន្ថែម</span>
-                </button>
-            </div>
-
-
-
-            <div class="api-toggle-section" th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}">
-                <div class="grid grid-cols-2 gap-3 mb-4 text-sm">
-                    <div class="rounded-lg bg-gray-50 dark:bg-gray-700 p-2">
-                        <p class="text-gray-400">ផ្នែកការរ៉ាស់</p>
-                        <p class="font-semibold text-gray-800 dark:text-gray-100"
-                            th:text="${maintenance?.groupName != null ? maintenance.groupName : '—'}"></p>
-                    </div>
-                    <div class="rounded-lg bg-gray-50 dark:bg-gray-700 p-2">
-                        <p class="text-gray-400">គីឡូនៅសល់: លើស(-) / សល់(+)</p>
-                        <p
-                            th:text="${maintenance?.fats?.remainingKm != null ? 'ខ្លាញ់: ' + #numbers.formatDecimal(maintenance.fats.remainingKm, 1, 2) + ' km' : 'ខ្លាញ់: —'}">
-                        </p>
-                        <p
-                            th:text="${maintenance?.oils?.remainingKm != null ? 'ប្រេង: ' + #numbers.formatDecimal(maintenance.oils.remainingKm, 1, 2) + ' km' : 'ប្រេង: —'}">
-                        </p>
-                    </div>
-                    <div class="rounded-lg bg-gray-50 dark:bg-gray-700 p-2">
-                        <p class="text-gray-400">គីឡូកំណត់ប្ដូរប្រេង និង បាញ់ខ្លាញ់</p>
-                        <p
-                            th:text="${maintenance?.fats?.serviceIntervalKm != null ? 'ខ្លាញ់: ' + #numbers.formatDecimal(maintenance.fats.serviceIntervalKm, 1, 2) + ' km' : 'ខ្លាញ់: —'}">
-                        </p>
-                        <p
-                            th:text="${maintenance?.oils?.serviceIntervalKm != null ? 'ប្រេង: ' + #numbers.formatDecimal(maintenance.oils.serviceIntervalKm, 1, 2) + ' km' : 'ប្រេង: —'}">
-                        </p>
-                    </div>
-                    <div class="rounded-lg bg-gray-50 dark:bg-gray-700 p-2">
-                        <p class="text-gray-400">គីឡូបច្ចុប្បន្ន</p>
-                        <p
-                            th:text="${maintenance?.currentKm != null ? #numbers.formatDecimal(maintenance.currentKm, 1, 2) + ' km' : '—'}">
-                        </p>
-                    </div>
-                    <div th:if="${maintenance != null and maintenance.hasApprovedFatsRequest()}"
-                        class="col-span-2 rounded-lg border border-red-100 bg-red-50 p-3 text-xs text-gray-700 dark:border-red-900 dark:bg-red-900/20 dark:text-gray-200">
-                        <p class="mb-2 font-bold text-red-700 dark:text-red-300">សំណើនៅលើស្ថានភាពរបាញ់ខ្លាញ់</p>
-                        <div class="grid grid-cols-2 gap-2">
-
-                            <p class="col-span-2">Created:
-                                <b
-                                    th:text="${maintenance.fats.request.createdAt != null ? #temporals.format(maintenance.fats.request.createdAt, 'dd MMM yyyy hh:mm a') : '—'}"></b>
-                            </p>
-                            <p class="col-span-2">Requester:
-                                <b
-                                    th:text="${maintenance.fats.request.requester != null ? maintenance.fats.request.requester.name + ' (#' + maintenance.fats.request.requester.id + ')' : '—'}"></b>
-                            </p>
-                            <p class="col-span-2">Reason:
-                                <b th:text="${maintenance.fats.request.reason ?: '—'}"></b>
-                            </p>
-                            <p class="col-span-2">Approved by: <b th:text="${maintenance.fats.request.approvedBy?.name ?: '—'}"></b></p>
-                            <p class="col-span-2">Deduction: <b th:text="${maintenance.fats.request.deductionStatus ?: 'PENDING'}"></b></p>
-                        </div>
-                    </div>
-                    <div th:if="${maintenance != null and maintenance.hasApprovedOilsRequest()}"
-                        class="col-span-2 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-gray-700 dark:border-blue-900 dark:bg-blue-900/20 dark:text-gray-200">
-                        <p class="mb-2 font-bold text-blue-700 dark:text-blue-300">សំណើនៅលើស្ថានភាពប្តូរប្រេង</p>
-                        <div class="grid grid-cols-2 gap-2">
-
-                            <p class="col-span-2">Created At:
-                                <b
-                                    th:text="${maintenance.oils.request.createdAt != null ? #temporals.format(maintenance.oils.request.createdAt, 'dd MMM yyyy hh:mm a') : '—'}"></b>
-                            </p>
-                            <p class="col-span-2">Requester By:
-                                <b
-                                    th:text="${maintenance.oils.request.requester != null ? maintenance.oils.request.requester.name + ' (#' + maintenance.oils.request.requester.id + ')' : '—'}"></b>
-                            </p>
-                            <p class="col-span-2">Reason:
-                                <b th:text="${maintenance.oils.request.reason ?: '—'}"></b>
-                            </p>
-                            <p class="col-span-2">Approved by: <b th:text="${maintenance.oils.request.approvedBy?.name ?: '—'}"></b></p>
-                            <p class="col-span-2">Deduction: <b th:text="${maintenance.oils.request.deductionStatus ?: 'PENDING'}"></b></p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="truck-destination">
-                <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
-                <div><p class="card-label" th:text="#{destination}">Destination</p>
-                    <p class="card-value" th:text="${data.totalDestination ?: '—'}"></p>
-                </div>
-            </div>
-
-            <!-- Toggleable Sections -->
-            <div class="toggle-section space-y-4 mb-4">
-
-                <!-- Metrics Grid -->
-                <div class="grid grid-cols-3 gap-3 text-center text-sm">
-                    <div class="truck-metric metric-distance">
-                        <i class="fas fa-route" aria-hidden="true"></i><p class="card-label" th:text="#{distance}">Distance</p>
-                        <p class="font-bold text-gray-800 dark:text-gray-100" th:text="${data.getTotalKmFormat()}">
-                        </p>
-                    </div>
-                    <div class="truck-metric metric-measurement">
-                        <i class="fas fa-ruler" aria-hidden="true"></i><p class="card-label" th:text="#{measurement}">Measurement</p>
-                        <p class="font-semibold text-gray-800 dark:text-gray-100" th:text="${#strings.isEmpty(data.measurement) ? '—' : data.measurement}"></p>
-                    </div>
-                    <div class="truck-metric metric-fuel">
-                        <i class="fas fa-gas-pump" aria-hidden="true"></i><p class="card-label" th:text="#{fuel_quantity}">Fuel Quantity</p>
-                        <p class="font-bold text-blue-600 dark:text-blue-400"
-                            th:text="${data.getLitreQuantityFormat()}"></p>
-                    </div>
-                </div>
-
-            </div>
-
-            <div class="truck-loan-summary">
-                <i class="fas fa-hand-holding" aria-hidden="true"></i>
-                <div><p>ប្រេងខ្ចី (Loan)</p><p class="summary-value" th:text="${fuelBalance.loanQuantityFormat}"></p></div>
-            </div>
-            <div class="truck-fuel-summary" th:classappend="${fuelBalance.depleted ? 'is-depleted' : ''}">
-                <i class="fas fa-gas-pump" aria-hidden="true"></i>
-                <div><p class="card-label" th:text="#{total_fuel_fill_for_truck}">Total Fuel For Truck</p>
-                    <p class="summary-value" th:text="${fuelBalance.remainingQuantityFormat}"></p>
-                    <p th:if="${fuelBalance.depleted}" class="fuel-empty-note" role="status">Total Fuel is 0 L · Cannot mark deducted</p>
-                </div>
-            </div>
-
             <th:block th:replace="~{partials/truck-maintenance-operation :: panel(${data},${maintenanceGate},'company-small-trucks')}"></th:block>
-            <!-- Action Buttons -->
-            <div th:if="${!maintenanceBlocked}" class="truck-card-actions flex gap-2">
-                <button th:if="${data.status.name == 'PENDING' and fuelBalance.depleted}"
-                    type="button" disabled aria-disabled="true" title="Total Fuel is 0 L"
-                    class="flex-1 cursor-not-allowed rounded-lg bg-gray-200 px-4 py-2 text-center font-semibold text-gray-500 dark:bg-gray-700 dark:text-gray-400">
-                    <i class="fa fa-check-double mr-2"></i> <span th:text="#{mark_as_deducted}">Mark Deducted</span>
-                </button>
-                <a th:if="${data.status.name == 'PENDING' and !fuelBalance.depleted}"
-                    th:href="@{/company-small-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, backUrl=${requestPathWithParams})}"
-                    class="flex-1 px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-lg hover:from-blue-600 hover:to-blue-700 text-center transition">
-                    <i class="fa fa-check-double mr-2"></i> <span th:text="#{mark_as_deducted}">Mark Deducted</span>
-                </a>
-            </div>
+            <div class="invoice-gated" th:classappend="${!invoiceOk} ? 'hidden' : ''"
+                th:attr="inert=${!invoiceOk ? 'inert' : null},aria-hidden=${!invoiceOk}">
+                <div class="grid grid-cols-2 gap-3 mb-4 text-sm" th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}">
+                    <div class="rounded-lg p-2" th:if="${maintenance.hasApprovedFatsRequest()}"
+                        th:classappend="${maintenance?.fats?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.fats?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' bg-white text-gray-800 border dark:bg-gray-700 dark:text-gray-100')}">
+                        <p class="opacity-75">ស្ថានភាពបាញ់ខ្លាញ់</p>
+                        <span class="inline-block mt-1 px-2 py-1 rounded-md text-xs font-semibold"
+                            th:if="${maintenance?.fats != null}" th:text="${maintenance.fats.status}"></span>
+                        <span th:if="${maintenance?.fats == null}">—</span>
+                    </div>
+                    <div class="rounded-lg p-2" th:if="${maintenance.hasApprovedOilsRequest()}"
+                        th:classappend="${maintenance?.oils?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.oils?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' bg-white text-gray-800 border dark:bg-gray-700 dark:text-gray-100')}">
+                        <p class="opacity-75">ស្ថានភាពប្តូរប្រេង</p>
+                        <span class="inline-block mt-1 px-2 py-1 rounded-md text-xs font-semibold"
+                            th:if="${maintenance?.oils != null}" th:text="${maintenance.oils.status}"></span>
+                        <span th:if="${maintenance?.oils == null}">—</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mb-4 text-sm" th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}">
+                    <div th:if="${maintenance != null and maintenance.hasAnyApprovedRequest()}"
+                        class="inline-flex gap-2 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
+                        <i class="fas fa-bullhorn"></i> <span>បានដាក់សំណើរ</span>
+                    </div>
+                    <div th:if="${maintenance == null or !maintenance.hasAnyApprovedRequest()}"
+                        class="inline-flex gap-2 items-center justify-center rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 dark:border-red-700 dark:bg-red-700 dark:text-red-300">
+                        <i class="fas fa-exclamation"></i> <span>មិនទាន់ដាក់សំណើរ</span>
+
+
+                    </div>
+                    <button type="button"
+                        class="api-toggle-details flex w-full items-center justify-center gap-2 rounded-lg border border-blue-300 px-3 py-2 text-sm font-semibold text-blue-600 dark:border-blue-700 dark:text-blue-400">
+                        <i class="fa fa-eye"></i>
+                        <span>មើលបន្ថែម</span>
+                    </button>
+                </div>
+
+
+
+                <div class="api-toggle-section" th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}">
+                    <div class="grid grid-cols-2 gap-3 mb-4 text-sm">
+                        <div class="rounded-lg bg-gray-50 dark:bg-gray-700 p-2">
+                            <p class="text-gray-400">ផ្នែកការរ៉ាស់</p>
+                            <p class="font-semibold text-gray-800 dark:text-gray-100"
+                                th:text="${maintenance?.groupName != null ? maintenance.groupName : '—'}"></p>
+                        </div>
+                        <div class="rounded-lg bg-gray-50 dark:bg-gray-700 p-2">
+                            <p class="text-gray-400">គីឡូនៅសល់: លើស(-) / សល់(+)</p>
+                            <p
+                                th:text="${maintenance?.fats?.remainingKm != null ? 'ខ្លាញ់: ' + #numbers.formatDecimal(maintenance.fats.remainingKm, 1, 2) + ' km' : 'ខ្លាញ់: —'}">
+                            </p>
+                            <p
+                                th:text="${maintenance?.oils?.remainingKm != null ? 'ប្រេង: ' + #numbers.formatDecimal(maintenance.oils.remainingKm, 1, 2) + ' km' : 'ប្រេង: —'}">
+                            </p>
+                        </div>
+                        <div class="rounded-lg bg-gray-50 dark:bg-gray-700 p-2">
+                            <p class="text-gray-400">គីឡូកំណត់ប្ដូរប្រេង និង បាញ់ខ្លាញ់</p>
+                            <p
+                                th:text="${maintenance?.fats?.serviceIntervalKm != null ? 'ខ្លាញ់: ' + #numbers.formatDecimal(maintenance.fats.serviceIntervalKm, 1, 2) + ' km' : 'ខ្លាញ់: —'}">
+                            </p>
+                            <p
+                                th:text="${maintenance?.oils?.serviceIntervalKm != null ? 'ប្រេង: ' + #numbers.formatDecimal(maintenance.oils.serviceIntervalKm, 1, 2) + ' km' : 'ប្រេង: —'}">
+                            </p>
+                        </div>
+                        <div class="rounded-lg bg-gray-50 dark:bg-gray-700 p-2">
+                            <p class="text-gray-400">គីឡូបច្ចុប្បន្ន</p>
+                            <p
+                                th:text="${maintenance?.currentKm != null ? #numbers.formatDecimal(maintenance.currentKm, 1, 2) + ' km' : '—'}">
+                            </p>
+                        </div>
+                        <div th:if="${maintenance != null and maintenance.hasApprovedFatsRequest()}"
+                            class="col-span-2 rounded-lg border border-red-100 bg-red-50 p-3 text-xs text-gray-700 dark:border-red-900 dark:bg-red-900/20 dark:text-gray-200">
+                            <p class="mb-2 font-bold text-red-700 dark:text-red-300">សំណើនៅលើស្ថានភាពរបាញ់ខ្លាញ់</p>
+                            <div class="grid grid-cols-2 gap-2">
+
+                                <p class="col-span-2">Created:
+                                    <b
+                                        th:text="${maintenance.fats.request.createdAt != null ? #temporals.format(maintenance.fats.request.createdAt, 'dd MMM yyyy hh:mm a') : '—'}"></b>
+                                </p>
+                                <p class="col-span-2">Requester:
+                                    <b
+                                        th:text="${maintenance.fats.request.requester != null ? maintenance.fats.request.requester.name + ' (#' + maintenance.fats.request.requester.id + ')' : '—'}"></b>
+                                </p>
+                                <p class="col-span-2">Reason:
+                                    <b th:text="${maintenance.fats.request.reason ?: '—'}"></b>
+                                </p>
+                                <p class="col-span-2">Approved by: <b th:text="${maintenance.fats.request.approvedBy?.name ?: '—'}"></b></p>
+                                <p class="col-span-2">Deduction: <b th:text="${maintenance.fats.request.deductionStatus ?: 'PENDING'}"></b></p>
+                            </div>
+                        </div>
+                        <div th:if="${maintenance != null and maintenance.hasApprovedOilsRequest()}"
+                            class="col-span-2 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-gray-700 dark:border-blue-900 dark:bg-blue-900/20 dark:text-gray-200">
+                            <p class="mb-2 font-bold text-blue-700 dark:text-blue-300">សំណើនៅលើស្ថានភាពប្តូរប្រេង</p>
+                            <div class="grid grid-cols-2 gap-2">
+
+                                <p class="col-span-2">Created At:
+                                    <b
+                                        th:text="${maintenance.oils.request.createdAt != null ? #temporals.format(maintenance.oils.request.createdAt, 'dd MMM yyyy hh:mm a') : '—'}"></b>
+                                </p>
+                                <p class="col-span-2">Requester By:
+                                    <b
+                                        th:text="${maintenance.oils.request.requester != null ? maintenance.oils.request.requester.name + ' (#' + maintenance.oils.request.requester.id + ')' : '—'}"></b>
+                                </p>
+                                <p class="col-span-2">Reason:
+                                    <b th:text="${maintenance.oils.request.reason ?: '—'}"></b>
+                                </p>
+                                <p class="col-span-2">Approved by: <b th:text="${maintenance.oils.request.approvedBy?.name ?: '—'}"></b></p>
+                                <p class="col-span-2">Deduction: <b th:text="${maintenance.oils.request.deductionStatus ?: 'PENDING'}"></b></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <div class="truck-destination">
+                    <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                    <div><p class="card-label" th:text="#{destination}">Destination</p>
+                        <p class="card-value" th:text="${data.totalDestination ?: '—'}"></p>
+                    </div>
+                </div>
+
+                <!-- Toggleable Sections -->
+                <div class="toggle-section space-y-4 mb-4">
+
+                    <!-- Metrics Grid -->
+                    <div class="grid grid-cols-3 gap-3 text-center text-sm">
+                        <div class="truck-metric metric-distance">
+                            <i class="fas fa-route" aria-hidden="true"></i><p class="card-label" th:text="#{distance}">Distance</p>
+                            <p class="font-bold text-gray-800 dark:text-gray-100" th:text="${data.getTotalKmFormat()}">
+                            </p>
+                        </div>
+                        <div class="truck-metric metric-measurement">
+                            <i class="fas fa-ruler" aria-hidden="true"></i><p class="card-label" th:text="#{measurement}">Measurement</p>
+                            <p class="font-semibold text-gray-800 dark:text-gray-100" th:text="${#strings.isEmpty(data.measurement) ? '—' : data.measurement}"></p>
+                        </div>
+                        <div class="truck-metric metric-fuel">
+                            <i class="fas fa-gas-pump" aria-hidden="true"></i><p class="card-label" th:text="#{fuel_quantity}">Fuel Quantity</p>
+                            <p class="font-bold text-blue-600 dark:text-blue-400"
+                                th:text="${data.getLitreQuantityFormat()}"></p>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="truck-loan-summary">
+                    <i class="fas fa-hand-holding" aria-hidden="true"></i>
+                    <div><p>ប្រេងខ្ចី (Loan)</p><p class="summary-value" th:text="${fuelBalance.loanQuantityFormat}"></p></div>
+                </div>
+                <div class="truck-fuel-summary" th:classappend="${fuelBalance.depleted ? 'is-depleted' : ''}">
+                    <i class="fas fa-gas-pump" aria-hidden="true"></i>
+                    <div><p class="card-label" th:text="#{total_fuel_fill_for_truck}">Total Fuel For Truck</p>
+                        <p class="summary-value" th:text="${fuelBalance.remainingQuantityFormat}"></p>
+                        <p th:if="${fuelBalance.depleted}" class="fuel-empty-note" role="status">Total Fuel is 0 L · Cannot mark deducted</p>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div th:if="${!maintenanceBlocked}" class="truck-card-actions flex gap-2">
+                    <button th:if="${data.status.name == 'PENDING' and fuelBalance.depleted}"
+                        type="button" disabled aria-disabled="true" title="Total Fuel is 0 L"
+                        class="flex-1 cursor-not-allowed rounded-lg bg-gray-200 px-4 py-2 text-center font-semibold text-gray-500 dark:bg-gray-700 dark:text-gray-400">
+                        <i class="fa fa-check-double mr-2"></i> <span th:text="#{mark_as_deducted}">Mark Deducted</span>
+                    </button>
+                    <button th:if="${data.status.name == 'PENDING' and !fuelBalance.depleted and data.smallTruckInvoice != null}"
+                        type="button" class="small-mark-deducted-submit rounded-lg bg-blue-600 text-white px-4 py-3 disabled:opacity-50 disabled:cursor-not-allowed"
+                        th:disabled="${!invoiceOk}" th:attr="aria-disabled=${!invoiceOk},data-invoice-id=${data.smallTruckInvoice.id},data-deduction-url=@{/company-small-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, backUrl=${requestPathWithParams})}">
+                        <i class="fa fa-check-double mr-2"></i> <span th:text="#{mark_as_deducted}">Mark Deducted</span>
+                    </button>
+                    <a th:if="${data.status.name == 'PENDING' and !fuelBalance.depleted and data.smallTruckInvoice == null}"
+                        th:href="@{/company-small-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, backUrl=${requestPathWithParams})}"
+                        class="flex-1 px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-lg hover:from-blue-600 hover:to-blue-700 text-center transition">
+                        <i class="fa fa-check-double mr-2"></i> <span th:text="#{mark_as_deducted}">Mark Deducted</span>
+                    </a>
+                </div>
+            </div><!-- Invoice-gated details and deduction -->
+            <th:block th:replace="~{partials/truck-clear-report :: control(${data}, '/company-small-trucks')}"></th:block>
         </div>
 
 

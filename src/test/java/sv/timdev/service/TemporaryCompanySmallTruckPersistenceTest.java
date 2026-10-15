@@ -335,6 +335,63 @@ class TemporaryCompanySmallTruckPersistenceTest {
         assertEquals(mainId, temp.getCompanySmallTruck().getId());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"form", "import"})
+    void smallInvoiceDetailsPersistAndQuantityChangesClearOnlyTheirVerification(String flow) {
+        var request = companyDto(); request.setDeductionDate(LocalDate.of(2026, 10, 14));
+        request.setKhb(1); request.setCoke(2); request.setFsmcg(3); request.setOther(4);
+        Long id;
+        if (flow.equals("form")) id = originalService.createTruck(request).getId();
+        else {
+            originalService.saveTruckFromExcel(request, user);
+            id = originals.findAll().get(0).getId();
+        }
+        entityManager.flush(); entityManager.clear();
+        var saved = originals.findById(id).orElseThrow();
+        assertEquals(request.getDeductionDate(), saved.getDeductionDate());
+        var invoice = saved.getSmallTruckInvoice();
+        assertEquals(10, invoice.getTotal()); assertEquals(2, invoice.getCoke());
+        var verification = new sv.timdev.entity.SmallTruckInvoicesVerify();
+        verification.setInvoice(invoice); verification.setKhbVerified(true); verification.setCokeVerified(true);
+        invoice.setVerify(verification);
+        entityManager.persist(verification); entityManager.flush(); entityManager.clear();
+        var edit = originalService.convertToDto(originals.findById(id).orElseThrow());
+        assertEquals(3, edit.getFsmcg()); edit.setKhb(5); edit.setUpdatedBy(user.getId());
+        originalService.updateTruck(id, edit); entityManager.flush(); entityManager.clear();
+        saved = originals.findById(id).orElseThrow();
+        assertEquals(14, saved.getSmallTruckInvoice().getTotal());
+        assertNull(saved.getSmallTruckInvoice().getVerify().getKhbVerified());
+        assertTrue(saved.getSmallTruckInvoice().getVerify().getCokeVerified());
+        originalService.deleteTruck(id); entityManager.flush();
+        assertEquals(0L, entityManager.createQuery("select count(i) from SmallTruckInvoice i", Long.class).getSingleResult());
+        assertEquals(0L, entityManager.createQuery("select count(v) from SmallTruckInvoicesVerify v", Long.class).getSingleResult());
+    }
+
+    @Autowired CompanyTruckRepository bigTruckRecords;
+
+    @Test
+    void clearedRecordsPersistAuditAndAreExcludedFromBothPendingListQueries() {
+        var smallRecord = originalService.createTruck(companyDto());
+        var bigRecord = new sv.timdev.entity.CompanyTruck();
+        bigRecord.setMeasurement(sv.timdev.dto.Measurement.MILD);
+        bigRecord.setTruck(truck); bigRecord.setDate(LocalDate.of(2026, 10, 15)); bigRecord.setTotalDestination("Depot");
+        bigTruckRecords.save(bigRecord);
+        smallRecord.setClearStatus(sv.timdev.enums.ClearStatus.CLEARED); smallRecord.setClearedBy(user); smallRecord.setClearedAt(java.time.LocalDateTime.now());
+        bigRecord.setClearStatus(sv.timdev.enums.ClearStatus.CLEARED); bigRecord.setClearedBy(user); bigRecord.setClearedAt(java.time.LocalDateTime.now());
+        entityManager.flush(); entityManager.clear();
+        var saved = originals.findById(smallRecord.getId()).orElseThrow();
+        assertEquals(sv.timdev.enums.ClearStatus.CLEARED, saved.getClearStatus());
+        assertEquals(user.getId(), saved.getClearedBy().getId()); assertNotNull(saved.getClearedAt());
+        var savedBig = bigTruckRecords.findById(bigRecord.getId()).orElseThrow();
+        assertEquals(user.getId(), savedBig.getClearedBy().getId()); assertNotNull(savedBig.getClearedAt());
+        var sort = org.springframework.data.domain.Sort.by("id");
+        assertTrue(originals.findByFilterQueriesListAndSortAndStatus(null, null, null, sort, Status.PENDING).isEmpty());
+        assertTrue(originals.findByFilterQueriesPageAndStatus(null, null, null, PageRequest.of(0, 20), Status.PENDING).isEmpty());
+        assertTrue(bigTruckRecords.findByFilterQueriesListAndSortAndStatus(null, null, null, sort, Status.PENDING).isEmpty());
+        assertTrue(bigTruckRecords.findByFilterQueriesPageAndStatus(null, null, null, PageRequest.of(0, 20), Status.PENDING).isEmpty());
+        assertTrue(originals.existsById(saved.getId())); assertTrue(bigTruckRecords.existsById(savedBig.getId()));
+    }
+
     private CompanySmallTruckRequestDTO companyDto() {
         var dto = new CompanySmallTruckRequestDTO();
         dto.setDate(LocalDate.of(2026, 9, 10)); dto.setTruckId(truck.getId()); dto.setLicensePlate("00123");

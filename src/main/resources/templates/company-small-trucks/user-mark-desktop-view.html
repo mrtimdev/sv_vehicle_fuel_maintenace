@@ -60,7 +60,7 @@
 
                 <tbody>
                     <tr th:each="data, iterStat : ${trucks}"
-                        th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}, maintenanceGate=${maintenanceGateStatuses != null ? maintenanceGateStatuses[data.truck.id] : null}, maintenanceBlocked=${maintenanceGate != null and maintenanceGate.blocked}"
+                        th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}, maintenanceGate=${maintenanceGateStatuses != null ? maintenanceGateStatuses[data.truck.id] : null}, maintenanceBlocked=${maintenanceGate != null and maintenanceGate.blocked}, invoiceOk=${data.smallTruckInvoice == null or (data.smallTruckInvoice.verify != null and data.smallTruckInvoice.verify.allActioned)}"
                         th:classappend="${fuelBalance.depleted ? 'fuel-loan-danger' : ''}"
                         class="do-record border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300">
                         <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
@@ -165,6 +165,9 @@
                         <td
                             class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700">
 
+            <div th:replace="~{partials/small-truck-user-invoice :: verification}"></div>
+            <p th:if="${!maintenanceBlocked and !invoiceOk}" class="invoice-lock-msg mb-3 text-amber-600" role="status">Complete invoice verification before marking deduction.</p>
+            <th:block th:replace="~{partials/truck-clear-report :: control(${data}, '/company-small-trucks')}"></th:block>
                             <th:block th:replace="~{partials/truck-maintenance-operation :: panel(${data},${maintenanceGate},'company-small-trucks')}"></th:block>
                             <div th:if="${!maintenanceBlocked}" class="flex gap-2 items-center justify-center">
                                 <button th:if="${data.status.name == 'PENDING' and fuelBalance.depleted}"
@@ -172,7 +175,12 @@
                                     class="cursor-not-allowed rounded-lg bg-gray-200 px-3 py-1 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
                                     <i class="fa fa-check-double"></i> <span th:text="#{mark_as_deducted}">Mark Deducted</span>
                                 </button>
-                                <a th:if="${data.status.name == 'PENDING' and !fuelBalance.depleted}"
+                                <button th:if="${data.status.name == 'PENDING' and !fuelBalance.depleted and data.smallTruckInvoice != null}"
+                    type="button" class="small-mark-deducted-submit rounded-lg bg-blue-600 text-white px-4 py-3 disabled:opacity-50 disabled:cursor-not-allowed"
+                    th:disabled="${!invoiceOk}" th:attr="aria-disabled=${!invoiceOk},data-invoice-id=${data.smallTruckInvoice.id},data-deduction-url=@{/company-small-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, backUrl=${requestPathWithParams})}">
+                    <i class="fa fa-check-double mr-2"></i> <span th:text="#{mark_as_deducted}">Mark Deducted</span>
+                </button>
+                <a th:if="${data.status.name == 'PENDING' and !fuelBalance.depleted and data.smallTruckInvoice == null}"
                                     th:href="@{/company-small-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, backUrl=${requestPathWithParams})}"
                                     class="cursor-pointer bg-blue-600 text-white px-3 py-1 rounded-lg shadow">
                                     <i class="fa fa-check-double"></i> <span th:text="#{mark_as_deducted}"></span>

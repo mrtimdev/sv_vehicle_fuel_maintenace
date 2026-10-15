@@ -255,6 +255,7 @@
                         <td
                             class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700">
 
+            <th:block th:replace="~{partials/truck-clear-report :: control(${data}, '/company-trucks')}"></th:block>
                             <th:block th:replace="~{partials/truck-maintenance-operation :: panel(${data},${maintenanceGate},'company-trucks')}"></th:block>
                             <div th:if="${!maintenanceBlocked}" class="flex gap-2 items-center justify-center"
                                 th:with="deductionUrl=@{/company-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, backUrl=${requestPathWithParams})}">

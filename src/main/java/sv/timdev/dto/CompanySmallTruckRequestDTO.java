@@ -60,6 +60,23 @@ public class CompanySmallTruckRequestDTO {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate deductionDate;
+    public LocalDate getDeductionDate() { return deductionDate; }
+    public void setDeductionDate(LocalDate value) { deductionDate = value; }
+    private Integer khb;
+    public Integer getKhb() { return khb; }
+    public void setKhb(Integer value) { khb = value; }
+    private Integer coke;
+    public Integer getCoke() { return coke; }
+    public void setCoke(Integer value) { coke = value; }
+    private Integer fsmcg;
+    public Integer getFsmcg() { return fsmcg; }
+    public void setFsmcg(Integer value) { fsmcg = value; }
+    private Integer other;
+    public Integer getOther() { return other; }
+    public void setOther(Integer value) { other = value; }
+
     public LocalDate getDate() {
         return date;
     }
