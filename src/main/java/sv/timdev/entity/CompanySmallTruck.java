@@ -68,6 +68,12 @@ public class CompanySmallTruck {
     public java.time.LocalDateTime getClearedAt() { return clearedAt; }
     public void setClearedAt(java.time.LocalDateTime value) { clearedAt = value; }
 
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @jakarta.persistence.Column(name = "clear_source")
+    private sv.timdev.enums.ClearSource clearSource;
+    public sv.timdev.enums.ClearSource getClearSource() { return clearSource; }
+    public void setClearSource(sv.timdev.enums.ClearSource value) { clearSource = value; }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

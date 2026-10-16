@@ -336,6 +336,9 @@
                 <div class="flex justify-between items-center mb-6">
                     <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200">Company Big Trucks Reports Histories
                     </h1>
+                    <a sec:authorize="hasRole('ADMIN') or hasAuthority('DUPLICATE_DATA_ACCESS')"
+                        th:href="@{/duplicate-data(query=${query},licensePlate=${licensePlate},status=${status != null ? status.name() : 'PENDING'},startDate=${startDate != null ? #temporals.format(startDate,'yyyy-MM-dd') : null},endDate=${endDate != null ? #temporals.format(endDate,'yyyy-MM-dd') : null})}"
+                        class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700"><i class="fas fa-copy" aria-hidden="true"></i> Duplicate Data</a>
 
                     <div class="flex gap-2 items-center">
                         <a th:href="@{/company-trucks/create}"
@@ -353,7 +356,7 @@
                         page=${currentPage},
                         size=${pageSize},
                         all=${showAll},
-                        query=${query != null ? query : ''},
+                        query=${query != null ? query : ''}, licensePlate=${licensePlate},
                         startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
                         endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
                         status=${status != null ? status.name() : ''},
@@ -368,7 +371,7 @@
 
                 <div class="mb-2">
                     <form method="get"
-                        th:class="${startDate != null or endDate != null or query != null or status != null} ? '' : 'hidden'"
+                        th:class="${startDate != null or endDate != null or query != null or licensePlate != null or status != null} ? '' : 'hidden'"
                         id="filterContent">
                         <fieldset class="p-5 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm">
                             <legend class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Filters</legend>
@@ -400,6 +403,11 @@
                                     </label>
                                     <input id="searchInput" type="text" name="query" th:value="${query}"
                                         placeholder="Search by truck or destination"
+                                        class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
+                                </div>
+                                <div>
+                                    <label for="licensePlate" class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">License plate</label>
+                                    <input id="licensePlate" name="licensePlate" type="search" th:value="${licensePlate}" placeholder="Search license plate"
                                         class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
                                 </div>
                                 <div>
@@ -438,6 +446,7 @@
 
                             <!-- keep filters -->
                             <input type="hidden" name="query" th:value="${query}" />
+                            <input type="hidden" name="licensePlate" th:value="${licensePlate}" />
                             <input type="hidden" name="startDate"
                                 th:value="${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''}" />
                             <input type="hidden" name="endDate"
@@ -1044,7 +1053,7 @@
                             page=${i},
                             size=${pageSize},
                             all=${showAll},
-                            query=${query != null ? query : ''},
+                            query=${query != null ? query : ''}, licensePlate=${licensePlate},
                             startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
                             endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
                             status=${status != null ? status.name() : ''},
@@ -1081,7 +1090,7 @@
                     <!-- Pagination -->
                     <div class="flex items-center space-x-2" th:if="${isDesktop and totalPages > 1}">
                         <!-- First Page -->
-                        <a th:href="@{/company-trucks(page=0, size=${pageSize}, query=${query != null ? query : ''},
+                        <a th:href="@{/company-trucks(page=0, size=${pageSize}, query=${query != null ? query : ''}, licensePlate=${licensePlate},
                             startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
                             endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
                             th:if="${currentPage > 0}"
@@ -1091,7 +1100,7 @@
                         </a>
 
                         <!-- Previous Page -->
-                        <a th:href="@{/company-trucks(page=${currentPage - 1}, size=${pageSize}, query=${query != null ? query : ''},
+                        <a th:href="@{/company-trucks(page=${currentPage - 1}, size=${pageSize}, query=${query != null ? query : ''}, licensePlate=${licensePlate},
                             startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
                             endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
                             th:if="${currentPage > 0}"
@@ -1104,7 +1113,7 @@
                         <div class="flex items-center space-x-1">
                             <span th:if="${paginationStart > 0}" class="px-1 text-gray-500">…</span>
                             <span th:each="i : ${#numbers.sequence(paginationStart, paginationEnd)}">
-                                <a th:href="@{/company-trucks(page=${i}, size=${pageSize}, query=${query != null ? query : ''},
+                                <a th:href="@{/company-trucks(page=${i}, size=${pageSize}, query=${query != null ? query : ''}, licensePlate=${licensePlate},
                                     startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
                                     endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
                                     th:text="${i + 1}"
@@ -1118,7 +1127,7 @@
                         </div>
 
                         <!-- Next Page -->
-                        <a th:href="@{/company-trucks(page=${currentPage + 1}, size=${pageSize}, query=${query != null ? query : ''},
+                        <a th:href="@{/company-trucks(page=${currentPage + 1}, size=${pageSize}, query=${query != null ? query : ''}, licensePlate=${licensePlate},
                             startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
                             endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
                             th:if="${currentPage < totalPages - 1}"
@@ -1128,7 +1137,7 @@
                         </a>
 
                         <!-- Last Page -->
-                        <a th:href="@{/company-trucks(page=${totalPages - 1}, size=${pageSize}, query=${query != null ? query : ''},
+                        <a th:href="@{/company-trucks(page=${totalPages - 1}, size=${pageSize}, query=${query != null ? query : ''}, licensePlate=${licensePlate},
                             startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
                             endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
                             th:if="${currentPage < totalPages - 1}"
@@ -1139,11 +1148,11 @@
                     </div>
                     <div class="flex items-center gap-3" th:if="${!isDesktop and totalPages > 1}">
                         <a th:if="${currentPage > 0}"
-                            th:href="@{/company-trucks(page=${currentPage - 1},size=${pageSize},query=${query},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},status=${status})}"
+                            th:href="@{/company-trucks(page=${currentPage - 1},size=${pageSize},query=${query},licensePlate=${licensePlate},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},status=${status})}"
                             class="rounded-lg border px-3 py-2"><i class="fa fa-angle-left"></i></a>
                         <span class="text-sm" th:text="${(currentPage + 1) + ' / ' + totalPages}"></span>
                         <a th:if="${currentPage < totalPages - 1}"
-                            th:href="@{/company-trucks(page=${currentPage + 1},size=${pageSize},query=${query},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},status=${status})}"
+                            th:href="@{/company-trucks(page=${currentPage + 1},size=${pageSize},query=${query},licensePlate=${licensePlate},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},status=${status})}"
                             class="rounded-lg border px-3 py-2"><i class="fa fa-angle-right"></i></a>
                     </div>
                 </div>

@@ -75,6 +75,27 @@ public class CompanyTruck {
     public java.time.LocalDate getDeductionDate() { return deductionDate; }
     public void setDeductionDate(java.time.LocalDate value) { deductionDate = value; }
 
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @jakarta.persistence.Column(name = "clear_source")
+    private sv.timdev.enums.ClearSource clearSource;
+    public sv.timdev.enums.ClearSource getClearSource() { return clearSource; }
+    public void setClearSource(sv.timdev.enums.ClearSource value) { clearSource = value; }
+
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @jakarta.persistence.Column(name = "check_status", nullable = false)
+    private sv.timdev.enums.CheckStatus checkStatus = sv.timdev.enums.CheckStatus.PENDING;
+    @jakarta.persistence.ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
+    @jakarta.persistence.JoinColumn(name = "checked_by")
+    private User checkedBy;
+    @jakarta.persistence.Column(name = "checked_at")
+    private java.time.LocalDateTime checkedAt;
+    public sv.timdev.enums.CheckStatus getCheckStatus() { return checkStatus; }
+    public void setCheckStatus(sv.timdev.enums.CheckStatus value) { checkStatus = value; }
+    public User getCheckedBy() { return checkedBy; }
+    public void setCheckedBy(User value) { checkedBy = value; }
+    public java.time.LocalDateTime getCheckedAt() { return checkedAt; }
+    public void setCheckedAt(java.time.LocalDateTime value) { checkedAt = value; }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

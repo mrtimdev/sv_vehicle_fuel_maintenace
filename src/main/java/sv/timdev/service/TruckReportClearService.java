@@ -37,7 +37,7 @@ public class TruckReportClearService {
             throw new IllegalArgumentException("Complete invoice verification before clearing this record.");
         var balance = loans.companyTruckBalances(List.of(record)).get(id);
         requireClearable(record.getStatus(), balance != null && balance.isDepleted());
-        record.setClearStatus(ClearStatus.CLEARED); record.setClearedBy(user); record.setClearedAt(LocalDateTime.now());
+        record.setClearStatus(ClearStatus.CLEARED); record.setClearSource(sv.timdev.enums.ClearSource.FUEL_DEDUCTION); record.setClearedBy(user); record.setClearedAt(LocalDateTime.now());
         big.save(record);
     }
 
@@ -53,7 +53,7 @@ public class TruckReportClearService {
             throw new IllegalArgumentException("Complete invoice verification before clearing this record.");
         var balance = loans.companySmallTruckBalances(List.of(record)).get(id);
         requireClearable(record.getStatus(), balance != null && balance.isDepleted());
-        record.setClearStatus(ClearStatus.CLEARED); record.setClearedBy(user); record.setClearedAt(LocalDateTime.now());
+        record.setClearStatus(ClearStatus.CLEARED); record.setClearSource(sv.timdev.enums.ClearSource.FUEL_DEDUCTION); record.setClearedBy(user); record.setClearedAt(LocalDateTime.now());
         small.save(record);
     }
 

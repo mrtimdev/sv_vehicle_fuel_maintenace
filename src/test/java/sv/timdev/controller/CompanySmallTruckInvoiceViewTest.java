@@ -77,7 +77,7 @@ class CompanySmallTruckInvoiceViewTest {
             assertTrue(html.contains("invoice-verify-rejected"));
             assertTrue(html.contains("invoice-verify-reason"));
         }
-        assertEquals(4, html.split("class=\"small-invoice-review", -1).length - 1);
+        assertEquals(desktop ? 0 : 4, html.split("class=\"small-invoice-review", -1).length - 1);
     }
 
 }

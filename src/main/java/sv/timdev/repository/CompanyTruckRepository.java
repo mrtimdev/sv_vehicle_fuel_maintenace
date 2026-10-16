@@ -220,6 +220,28 @@ public interface CompanyTruckRepository extends JpaRepository<CompanyTruck, Long
         @Query("""
                                 SELECT c
                                 FROM CompanyTruck c
+                                WHERE (:startDate IS NULL OR DATE(c.deductedAt) >= :startDate)
+                                AND (:endDate IS NULL OR DATE(c.deductedAt) <= :endDate)
+                                AND (
+                                        :query IS NULL
+                                        OR LOWER(c.truck.licensePlate) LIKE LOWER(CONCAT('%', :query, '%'))
+                                        OR LOWER(c.totalDestination) LIKE LOWER(CONCAT('%', :query, '%'))
+                                )
+                                AND (:licensePlate IS NULL OR :licensePlate = '' OR LOWER(c.truck.licensePlate) LIKE LOWER(CONCAT('%', :licensePlate, '%')))
+                                AND (:status IS NULL OR c.status = :status)
+                                AND (:status <> sv.timdev.dto.Status.PENDING OR c.clearStatus = sv.timdev.enums.ClearStatus.PENDING OR :status IS NULL)
+                        """)
+        Page<CompanyTruck> findReportWithLicensePlate(
+                        @Param("startDate") LocalDate startDate,
+                        @Param("endDate") LocalDate endDate,
+                        @Param("query") String query,
+                        @Param("licensePlate") String licensePlate,
+                        Pageable pageable,
+                        @Param("status") Status status);
+
+        @Query("""
+                                SELECT c
+                                FROM CompanyTruck c
                                 WHERE (:startDate IS NULL OR c.date >= :startDate)
                                 AND (:endDate IS NULL OR c.date <= :endDate)
                                 AND (

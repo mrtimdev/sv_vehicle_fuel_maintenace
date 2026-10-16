@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<th:block th:fragment="~{layouts/main :: head}">
+    <link rel="stylesheet" th:href="@{/css/duplicate-data.css}">
+</th:block>
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Duplicate Data')}">
+    <th:block th:fragment="content">
+        <div id="duplicate-data" class="dup-page mx-auto sm:px-6 lg:px-8" th:attr="data-admin=${canManage}">
+            <header class="dup-header">
+                <div><span class="dup-eyebrow">COMPANY BIG TRUCKS</span>
+                    <h1>Duplicate Data</h1>
+                    <p>Compare matching records, keep the correct entry, and clear duplicates from the fuel report.</p>
+                </div><button id="dup-refresh" type="button" class="dup-button"><i class="fas fa-sync-alt"
+                        aria-hidden="true"></i> Refresh</button>
+            </header>
+            <div class="dup-tabs" role="tablist" aria-label="Duplicate check">
+                <button type="button" role="tab" id="dup-tab-1" data-mode="1" aria-selected="true"
+                    aria-controls="dup-results">1. Same date · full route</button>
+                <button type="button" role="tab" id="dup-tab-2" data-mode="2" aria-selected="false"
+                    aria-controls="dup-results" tabindex="-1">2. Same date · first 3 segments</button>
+                <button type="button" role="tab" id="dup-tab-3" data-mode="3" aria-selected="false"
+                    aria-controls="dup-results" tabindex="-1">3. Any date · first 3 segments</button>
+            </div>
+            <p id="dup-description" class="dup-description"></p>
+            <form id="dup-filters" class="dup-filters">
+                <label class="dup-search">Truck / destination<input name="query" type="search" maxlength="500"
+                        placeholder="Search a plate or route…"></label>
+                <label>License plate<input name="licensePlate" type="search" maxlength="100"
+                        placeholder="Search license plate"></label>
+                <label>Start date<input name="startDate" type="text" class="dup-date flatpickr-input"
+                        placeholder="Select start date"></label><label>End date<input name="endDate" type="text"
+                        class="dup-date flatpickr-input" placeholder="Select end date"></label>
+                <label>Fuel status<select name="status">
+                        <option value="PENDING">Pending</option>
+                        <option value="DEDUCTED">Deducted</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="ALL">All</option>
+                    </select></label>
+                <label>Check status<select name="checkStatus">
+                        <option value="ALL">All</option>
+                        <option value="PENDING">Pending</option>
+                        <option value="CHECKED">Checked</option>
+                    </select></label>
+                <label>Cleared status<select name="clearStatus">
+                        <option value="PENDING">Uncleared</option>
+                        <option value="CLEARED">Cleared</option>
+                        <option value="ALL">All</option>
+                    </select></label>
+                <label>Groups / page<select name="size">
+                        <option value="5">5</option>
+                        <option value="10" selected>10</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                    </select></label>
+                <button type="submit" class="dup-button dup-primary">Apply filters</button>
+                <button type="button" id="dup-reset" class="dup-button">Reset</button>
+            </form>
+            <div class="dup-export-bar">
+                <label for="dup-export-scope">Excel export</label>
+                <select id="dup-export-scope"><option value="page">Current page</option><option value="all">All filtered results</option></select>
+                <button id="dup-export" type="button" class="dup-button dup-export-button"><i class="fas fa-file-excel" aria-hidden="true"></i> Export Excel</button>
+                <span>Uses the selected tab and filters. Includes full record and audit details.</span>
+            </div>
+            <div id="dup-summary" class="dup-summary" aria-live="polite"></div>
+            <p id="dup-notice" class="dup-notice" role="status" hidden></p>
+            <section id="dup-results" role="tabpanel" aria-labelledby="dup-tab-1" aria-busy="true">
+                <div id="dup-state" class="dup-state" role="status">Loading duplicate groups…</div>
+                <div id="dup-table-wrap" class="dup-table-wrap" hidden>
+                    <table class="dup-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Group</th>
+                                <th scope="col" class="dup-sticky-date">Date</th>
+                                <th scope="col" class="dup-sticky-truck">Truck No.</th>
+                                <th scope="col">Matching route</th>
+                                <th scope="col">Record / full destination</th>
+                                <th scope="col">Fuel recorded</th>
+                                <th scope="col">Check status</th>
+                                <th scope="col">Cleared status / source</th>
+                                <th scope="col" class="dup-sticky-actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dup-body"></tbody>
+                    </table>
+                </div>
+            </section>
+            <nav id="dup-pagination" class="dup-pagination" aria-label="Duplicate groups pagination"></nav>
+            <p class="dup-footnote">Groups stay together on one page. Route segments are separated by “ - ”; the first
+                three segments are highlighted. “Clear” also marks the record checked and preserves its
+                original fuel data.</p>
+        </div>
+        <dialog id="dup-clear-dialog" class="dup-confirm" aria-labelledby="dup-clear-title">
+            <form id="dup-clear-form">
+                <h2 id="dup-clear-title">Clear this duplicate?</h2>
+                <p id="dup-clear-text"></p>
+                <p>The record and its fuel history are kept. It will be marked Checked and Cleared from Duplicate
+                    checked.</p>
+                <p id="dup-clear-error" role="alert"></p>
+                <div class="dup-confirm-actions"><button type="button" id="dup-clear-cancel"
+                        class="dup-button">Cancel</button><button type="submit" id="dup-clear-confirm"
+                        class="dup-button dup-danger" title="Clear this record from fuel report">Clear</button></div>
+            </form>
+        </dialog>
+        <dialog id="truck-record-details-dialog" class="truck-details-dialog" aria-labelledby="truck-details-title">
+            <header class="truck-details-dialog-header">
+                <div><span class="truck-details-eyebrow">Company big trucks</span>
+                    <h2 id="truck-details-title">Record details</h2>
+                </div><button type="button" data-details-close aria-label="Close details"><i class="fas fa-times"
+                        aria-hidden="true"></i></button>
+            </header>
+            <div id="truck-details-body" aria-live="polite"></div>
+        </dialog>
+        <link rel="stylesheet" th:href="@{/css/truck-record-details.css}">
+    </th:block>
+</th:block>
+<th:block th:fragment="~{layouts/main :: body-scripts}">
+    <script src="/js/duplicate-data.js" defer></script>
+    <script src="/js/truck-record-details.js" defer></script>
+</th:block>
+
+</html>

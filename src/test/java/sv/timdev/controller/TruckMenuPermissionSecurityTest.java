@@ -26,6 +26,8 @@ class TruckMenuPermissionSecurityTest {
         @Bean TemporaryLinkedTruckDetailsController linkedDetails() {
             return new TemporaryLinkedTruckDetailsController(temporaryService(), mock(TemporaryCompanySmallTruckService.class), mock(FuelLoanService.class));
         }
+        @Bean DuplicateDataService duplicateService() { return mock(DuplicateDataService.class); }
+        @Bean DuplicateDataController duplicates() { return new DuplicateDataController(duplicateService()); }
         @Bean TruckRevisionController revisions() { return new TruckRevisionController(mock(TruckRevisionService.class)); }
         @Bean TemporaryCompanyTruckService temporaryService() { return mock(TemporaryCompanyTruckService.class); }
         @Bean TemporaryCompanyTruckController big() {
@@ -43,7 +45,7 @@ class TruckMenuPermissionSecurityTest {
     @ParameterizedTest @ValueSource(strings = {"ROLE_USER", "ROLE_MANAGER"})
     void blocksEveryModuleEndpointWhenPermissionIsAbsent(String role) {
         authenticate(role, "COMPANY_TRUCK_VIEW");
-        for (Class<?> type : List.of(TruckRevisionController.class, TemporaryCompanyTruckController.class, TemporaryCompanySmallTruckController.class, TemporaryLinkedTruckDetailsController.class)) {
+        for (Class<?> type : List.of(DuplicateDataController.class, TruckRevisionController.class, TemporaryCompanyTruckController.class, TemporaryCompanySmallTruckController.class, TemporaryLinkedTruckDetailsController.class)) {
             Object controller = context.getBean(type);
             for (var method : type.getDeclaredMethods()) {
                 if (!AnnotatedElementUtils.hasAnnotation(method, RequestMapping.class)) continue;
@@ -182,6 +184,36 @@ class TruckMenuPermissionSecurityTest {
         dto.setId(null);
         authenticate("ROLE_USER", "TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS");
         assertEquals("redirect:/temporary/company-small-trucks", controller.save(dto, errors, user, model, redirect));
+    }
+
+    @org.junit.jupiter.api.Test
+    void duplicateViewPermissionNeverAllowsReviewMutations() throws Exception {
+        var controller = context.getBean(DuplicateDataController.class);
+        var service = context.getBean(DuplicateDataService.class);
+        var model = new org.springframework.ui.ExtendedModelMap();
+        var account = new sv.timdev.entity.User(); account.setRole(sv.timdev.enums.RoleType.ADMIN);
+        var principal = new sv.timdev.dto.CustomUserDetails(account);
+        authenticate("ROLE_USER", "DUPLICATE_DATA_ACCESS");
+        assertEquals("duplicate-data/index", controller.index(model, null));
+        assertEquals(false, model.get("canManage"));
+        verifyNoInteractions(service);
+        controller.data(1, 0, 10, null, null, "", "", "PENDING", "ALL", "PENDING");
+        verify(service).list(any(), eq(0), eq(10));
+        var response = new org.springframework.mock.web.MockHttpServletResponse();
+        controller.export(1, 0, 10, null, null, "route", "plate", "PENDING", "ALL", "PENDING", "all", response);
+        assertEquals("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", response.getContentType());
+        assertTrue(response.getHeader("Content-Disposition").contains(".xlsx"));
+        verify(service).exportExcel(argThat(filter -> "plate".equals(filter.licensePlate()) && "route".equals(filter.query())), eq(0), eq(10), eq("all"), any());
+
+        assertThrows(AccessDeniedException.class, () -> controller.check(1L, 1, principal));
+        assertThrows(AccessDeniedException.class, () -> controller.clear(1L, 1, principal));
+        verify(service, never()).review(any(), anyInt(), anyBoolean(), any());
+        authenticate("ROLE_ADMIN");
+        assertEquals("duplicate-data/index", controller.index(model, principal));
+        assertEquals(true, model.get("canManage"));
+        controller.check(1L, 1, principal); controller.clear(1L, 2, principal);
+        verify(service).review(1L, 1, false, account);
+        verify(service).review(1L, 2, true, account);
     }
 
     private void authenticate(String... authorities) {

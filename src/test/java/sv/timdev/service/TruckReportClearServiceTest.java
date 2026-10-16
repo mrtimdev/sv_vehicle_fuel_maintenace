@@ -46,6 +46,7 @@ class TruckReportClearServiceTest {
         var at = isBig ? record.getClearedAt() : smallRecord.getClearedAt(); assertNotNull(at);
         assertEquals(ClearStatus.CLEARED, isBig ? record.getClearStatus() : smallRecord.getClearStatus());
         assertSame(user, isBig ? record.getClearedBy() : smallRecord.getClearedBy());
+        assertEquals(sv.timdev.enums.ClearSource.FUEL_DEDUCTION, isBig ? record.getClearSource() : smallRecord.getClearSource());
         if (isBig) service.clearBig(1L, new User()); else service.clearSmall(1L, new User());
         assertEquals(at, isBig ? record.getClearedAt() : smallRecord.getClearedAt());
         assertSame(user, isBig ? record.getClearedBy() : smallRecord.getClearedBy());

@@ -183,6 +183,7 @@ public class CompanyTruckController {
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "20") String sizeParam,
             @RequestParam(value = "query", required = false) String query,
+            @RequestParam(value = "licensePlate", required = false) String licensePlate,
             @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
             @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
             @RequestParam(value = "status", required = false) Status status,
@@ -207,7 +208,7 @@ public class CompanyTruckController {
                 : PageRequest.of(page, size, sort);
 
         // ===== QUERY =====
-        Page<CompanyTruck> resultPage = service.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable,
+        Page<CompanyTruck> resultPage = service.findReportWithLicensePlate(startDate, endDate, query, licensePlate, pageable,
                 status);
 
         List<CompanyTruck> trucks = resultPage.getContent();
@@ -238,6 +239,7 @@ public class CompanyTruckController {
         model.addAttribute("pageSize", sizeParam);
         model.addAttribute("pageSizeNumber", size);
         model.addAttribute("query", query);
+        model.addAttribute("licensePlate", licensePlate);
         model.addAttribute("startDate", startDate);
         model.addAttribute("endDate", endDate);
         model.addAttribute("statuses", Status.values());

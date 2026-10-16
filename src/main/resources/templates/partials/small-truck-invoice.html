@@ -29,9 +29,7 @@
         <span th:if="${verify == null or verify.getFieldVerified(field) == null}" class="invoice-verify-badge invoice-verify-pending">
             <i class="fas fa-clock" aria-hidden="true"></i> រង់ចាំ
         </span>
-        <button th:if="${invoice.getRequiredFields().contains(field)}" type="button"
-            class="small-invoice-review border rounded px-2 py-1 text-xs text-gray-700 dark:text-gray-200"
-            th:attr="data-invoice-id=${invoice.id},data-field=${field},data-reason-only=${field == 'other' and invoice.customReasonRequired}">Review</button>
+
     </div>
 </th:block>
 </body></html>

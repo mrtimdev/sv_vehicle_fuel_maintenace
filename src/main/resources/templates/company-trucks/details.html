@@ -43,7 +43,11 @@
             <div><dt>Updated at</dt><dd th:text="${record.updatedAt != null ? #temporals.format(record.updatedAt, 'dd MMM yyyy, hh:mm a') : '—'}"></dd></div>
             <div><dt>Deducted by</dt><dd th:text="${record.deductedBy?.fullName() ?: '—'}"></dd></div>
             <div><dt>Deducted at</dt><dd th:text="${record.deductedAt != null ? #temporals.format(record.deductedAt, 'dd MMM yyyy, hh:mm a') : '—'}"></dd></div>
+            <div><dt>Check status</dt><dd th:text="${record.checkStatus}"></dd></div>
+            <div><dt>Checked by</dt><dd th:text="${record.checkedBy?.fullName() ?: '—'}"></dd></div>
+            <div><dt>Checked at</dt><dd th:text="${record.checkedAt != null ? #temporals.format(record.checkedAt, 'dd MMM yyyy, hh:mm a') : '—'}"></dd></div>
             <div><dt>Clear status</dt><dd th:text="${record.clearStatus}"></dd></div>
+            <div><dt>Cleared from</dt><dd th:text="${record.clearSource ?: '—'}"></dd></div>
             <div><dt>Cleared by</dt><dd th:text="${record.clearedBy?.fullName() ?: '—'}"></dd></div>
             <div><dt>Cleared at</dt><dd th:text="${record.clearedAt != null ? #temporals.format(record.clearedAt, 'dd MMM yyyy, hh:mm a') : '—'}"></dd></div>
         </dl>

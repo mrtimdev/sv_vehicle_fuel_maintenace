@@ -262,6 +262,12 @@ public class CompanyTruckService {
         return repository.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable, status);
     }
 
+    public Page<CompanyTruck> findReportWithLicensePlate(LocalDate startDate, LocalDate endDate, String query,
+            String licensePlate, Pageable pageable, Status status) {
+        return repository.findReportWithLicensePlate(startDate, endDate, query,
+                licensePlate == null ? null : licensePlate.trim(), pageable, status);
+    }
+
     public List<CompanyTruck> findByFilterQueriesList(LocalDate startDate, LocalDate endDate, String query,
             Pageable pageable) {
 

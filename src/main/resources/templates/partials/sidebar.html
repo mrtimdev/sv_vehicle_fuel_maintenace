@@ -25,6 +25,12 @@
                 </ul>
             </div>
 
+            <div class="mb-4" sec:authorize="hasRole('ADMIN') or hasAuthority('DUPLICATE_DATA_ACCESS')">
+                <a href="/duplicate-data" class="flex items-center space-x-3 p-2 rounded-lg font-medium transition duration-200"
+                    th:classappend="${requestURI.startsWith('/duplicate-data')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'">
+                    <i class="menu-icon fas fa-copy" aria-hidden="true"></i><span>Duplicate Data</span>
+                </a>
+            </div>
             <!-- Group: Trucks Management -->
             <div class="mb-4">
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1">Transactions</h3>
