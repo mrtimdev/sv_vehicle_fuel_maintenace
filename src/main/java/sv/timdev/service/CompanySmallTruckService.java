@@ -94,6 +94,7 @@ public class CompanySmallTruckService {
 
     @Transactional
     public CompanySmallTruck createTruck(CompanySmallTruckRequestDTO dto) {
+        requireDeductionDate(dto);
         truckRepository.lockForFuelLoanCalculation(List.of(dto.getTruckId()));
         CompanySmallTruck truck = convertToEntity(dto);
         truck.setCreatedAt(LocalDateTime.now());
@@ -107,6 +108,7 @@ public class CompanySmallTruckService {
 
     @Transactional
     public CompanySmallTruck updateTruck(Long id, CompanySmallTruckRequestDTO dto) {
+        requireDeductionDate(dto);
         CompanySmallTruck existing = getTruckById(id);
         requireNotRevised(existing);
         Long previousTruckId = existing.getTruck().getId();
@@ -327,6 +329,8 @@ public class CompanySmallTruckService {
                 // Preserve the original import's required-column handling.
                 if (dto.getDate() != null && dto.getLicensePlate() != null
                         && dto.getTotalOilsChange() != null && dto.getTotalDestination() != null) {
+                    if (dto.getDeductionDate() == null)
+                        throw new IllegalArgumentException("Row " + row.number() + ": Deduction Date is required (column I)");
                     data.add(dto);
                 }
             }
@@ -338,6 +342,7 @@ public class CompanySmallTruckService {
 
     @Transactional
     public void saveTruckFromExcel(CompanySmallTruckRequestDTO dto, User user) {
+        requireDeductionDate(dto);
         // Validate required fields
         if (dto.getLicensePlate() == null || dto.getLicensePlate().trim().isEmpty()) {
             throw new RuntimeException("License plate is required");
@@ -404,6 +409,10 @@ public class CompanySmallTruckService {
             throw new IllegalStateException("Revised records cannot be edited or deleted");
         }
     }
+    private void requireDeductionDate(CompanySmallTruckRequestDTO dto) {
+        if (dto.getDeductionDate() == null) throw new IllegalArgumentException("Deduction Date is required");
+    }
+
     private void applyInvoiceDetails(CompanySmallTruck truck, CompanySmallTruckRequestDTO dto) {
         for (Integer quantity : new Integer[] {dto.getKhb(), dto.getCoke(), dto.getFsmcg(), dto.getOther()}) {
             if (quantity != null && quantity < 0) throw new IllegalArgumentException("Invoice quantities must be non-negative.");

@@ -19,6 +19,22 @@ public class TemporaryCompanySmallTruckRequestDTO {
     @DateTimeFormat(pattern = "MMM dd, yyyy")
     private LocalDate date;
 
+    @NotNull(message = "Deduction Date is required")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate deductionDate;
+
+    @jakarta.validation.constraints.Min(value = 0, message = "KHB invoice quantity must be non-negative")
+    private Integer khb;
+
+    @jakarta.validation.constraints.Min(value = 0, message = "COKE invoice quantity must be non-negative")
+    private Integer coke;
+
+    @jakarta.validation.constraints.Min(value = 0, message = "FSMCG invoice quantity must be non-negative")
+    private Integer fsmcg;
+
+    @jakarta.validation.constraints.Min(value = 0, message = "OTHER invoice quantity must be non-negative")
+    private Integer other;
+
     @NotNull(message = "Truck is required")
     private Long truckId;
 

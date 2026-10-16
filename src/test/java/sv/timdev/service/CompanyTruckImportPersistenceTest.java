@@ -106,7 +106,7 @@ class CompanyTruckImportPersistenceTest {
     @Test void movingAndDeletingReportReleasesOnlyItsPreviousDestination() {
         var dto = request();
         Long id = service.createTruck(dto).getId();
-        dto.setDate(LocalDate.of(2026, 9, 11)); dto.setDestinationId(null);
+        dto.setDate(LocalDate.of(2026, 9, 11)); dto.setDeductionDate(LocalDate.of(2026, 9, 11)); dto.setDestinationId(null);
         service.updateTruck(id, dto);
         assertEquals(Status.PENDING, destinations.findByDateAndTruckIdAndSettingId(
                 LocalDate.of(2026, 9, 10), truck.getId(), setting.getId()).get(0).getStatus());
@@ -126,7 +126,7 @@ class CompanyTruckImportPersistenceTest {
 
     private sv.timdev.dto.CompanyTruckRequestDTO request() {
         var dto = new sv.timdev.dto.CompanyTruckRequestDTO();
-        dto.setTruckId(truck.getId()); dto.setDate(LocalDate.of(2026, 9, 10)); dto.setTotalDestination("D-1");
+        dto.setTruckId(truck.getId()); dto.setDate(LocalDate.of(2026, 9, 10)); dto.setDeductionDate(LocalDate.of(2026, 9, 10)); dto.setTotalDestination("D-1");
         dto.setCreatedBy(user.getId()); dto.setUpdatedBy(user.getId()); dto.setLitreQuantity(50.0);
         dto.setTotalOilsChange(50.0); dto.setMeasurement(sv.timdev.dto.Measurement.MODERATE);
         return dto;
@@ -148,6 +148,7 @@ class CompanyTruckImportPersistenceTest {
                 row.createCell(4).setCellValue(125); row.createCell(5).setCellValue(0.4);
                 row.createCell(6).setCellValue("MODERATE"); row.createCell(7).setCellValue(50);
                 row.createCell(9).setCellValue(50);
+                row.createCell(10).setCellValue(LocalDate.of(2026, 9, index == 5 ? 10 : secondDay).toString());
             }
             workbook.write(output);
             return new MockMultipartFile("file", "trucks.xlsx", "application/octet-stream", output.toByteArray());

@@ -73,7 +73,7 @@ class CompanySmallTruckImportDuplicateTest {
 
     private static CompanySmallTruckRequestDTO dto(LocalDate date, String plate, String destination, Double km) {
         CompanySmallTruckRequestDTO dto = new CompanySmallTruckRequestDTO();
-        dto.setDate(date);
+        dto.setDate(date); dto.setDeductionDate(date);
         dto.setLicensePlate(plate);
         dto.setTotalDestination(destination);
         dto.setTotalKm(km);

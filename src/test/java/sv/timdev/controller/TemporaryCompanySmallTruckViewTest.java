@@ -10,6 +10,12 @@ import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.thymeleaf.extras.springsecurity6.dialect.SpringSecurityDialect;
 import org.springframework.format.support.DefaultFormattingConversionService;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -33,9 +39,45 @@ import sv.timdev.entity.TemporaryCompanySmallTruck;
 import sv.timdev.entity.Truck;
 
 class TemporaryCompanySmallTruckViewTest {
+    @BeforeEach void authenticateAdmin() { authenticate("ROLE_ADMIN"); }
+    @AfterEach void clearAuthentication() { SecurityContextHolder.clearContext(); }
+
+    private void authenticate(String... authorities) {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("tester", null,
+                java.util.Arrays.stream(authorities).filter(authority -> !authority.isBlank()).map(SimpleGrantedAuthority::new).toList()));
+    }
+
+
+    @Test
+    void actionsDependOnPermissionsInEveryStatus() {
+        var entry = new TemporaryCompanySmallTruck(); entry.setId(7L); entry.setTruck(truck());
+        entry.setDate(LocalDate.of(2026, 9, 11)); entry.setMeasurement("MODERATE");
+        entry.setLitreQuantity(50.0);
+        var linked = new sv.timdev.entity.CompanySmallTruck(); linked.setId(8L); entry.setCompanySmallTruck(linked);
+        var model = new HashMap<String, Object>(Map.of("trucks", List.of(entry), "pageSize", "20",
+                "startIndex", 1, "endIndex", 1, "totalElements", 1, "currentPage", 0, "totalPages", 1));
+        for (Status status : Status.values()) {
+            entry.setStatus(status);
+            for (String permission : List.of("", "TEMPORARY_COMPANY_SMALL_TRUCK_UPDATE", "TEMPORARY_COMPANY_SMALL_TRUCK_DELETE", "ROLE_ADMIN")) {
+                authenticate("ROLE_USER", "TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS", permission);
+                String html = render("index", model);
+                assertEquals(status == Status.DEDUCTED, html.contains("/temporary/company-small-trucks/7/company-details"));
+                boolean edit = permission.equals("ROLE_ADMIN") || permission.endsWith("_UPDATE");
+                boolean delete = permission.equals("ROLE_ADMIN") || permission.endsWith("_DELETE");
+                assertEquals(edit, html.contains("href=\"/temporary/company-small-trucks/edit/7\""));
+                assertEquals(delete, html.contains("action=\"/temporary/company-small-trucks/delete/7\""));
+                assertEquals(!edit, html.contains("title=\"Edit permission is required\""));
+                assertEquals(!delete, html.contains("title=\"Delete permission is required\""));
+                assertTrue(html.contains("data-preserve-actions=\"true\""));
+            }
+        }
+    }
+
     @Test
     void rendersListAndPaginationWithOnlyTemporaryActions() {
         var entry = new TemporaryCompanySmallTruck(); entry.setId(7L); entry.setDate(LocalDate.of(2026, 9, 11));
+        entry.setDeductionDate(LocalDate.of(2026, 9, 12));
+        var invoice = new sv.timdev.entity.TemporarySmallTruckInvoice(); invoice.setTemporaryCompanySmallTruck(entry); invoice.setKhb(2); entry.setInvoice(invoice);
         entry.setTruck(truck()); entry.setTotalDestination("Depot to Port"); entry.setTotalKm(100.5);
         entry.setMeasurement("Per trip"); entry.setLitreQuantity(40.2);
         entry.setTotalOilsChange(35.2); entry.setNote("<script>alert(1)</script>");
@@ -63,12 +105,16 @@ class TemporaryCompanySmallTruckViewTest {
         assertFalse(html.contains("/company-small-trucks/status"));
         assertFalse(html.contains("reviseStatus"));
 
+        assertFalse(html.contains("/temporary/company-small-trucks/7/company-details"));
+        var linked = new sv.timdev.entity.CompanySmallTruck(); linked.setId(8L); entry.setCompanySmallTruck(linked);
         entry.setStatus(Status.DEDUCTED);
         String deducted = render("index", model);
         assertTrue(deducted.contains(">DEDUCTED</span>"));
-        assertFalse(deducted.contains("/temporary/company-small-trucks/edit/7"));
-        assertFalse(deducted.contains("/temporary/company-small-trucks/delete/7"));
-        assertEquals(2, deducted.split("aria-disabled=\"true\"", -1).length - 1);
+        assertTrue(deducted.contains("/temporary/company-small-trucks/7/company-details"));
+        assertTrue(deducted.contains("aria-label=\"View linked company truck record\""));
+        assertTrue(deducted.contains("/temporary/company-small-trucks/edit/7"));
+        assertTrue(deducted.contains("/temporary/company-small-trucks/delete/7"));
+        assertEquals(0, deducted.split("aria-disabled=\"true\"", -1).length - 1);
         entry.setStatus(Status.COMPLETED);
         assertTrue(render("index", model).contains(">COMPLETED</span>"));
 
@@ -100,6 +146,11 @@ class TemporaryCompanySmallTruckViewTest {
         assertTrue(html.contains("name=\"measurement\" value=\"Per trip\""));
         assertTrue(html.contains("Total Fuel is required"));
         assertTrue(html.contains("name=\"status\""));
+        assertTrue(html.contains("name=\"deductionDate\""));
+        assertTrue(html.contains("name=\"khb\""));
+        assertTrue(html.contains("name=\"coke\""));
+        assertTrue(html.contains("name=\"fsmcg\""));
+        assertTrue(html.contains("name=\"other\""));
         assertTrue(html.contains("value=\"DEDUCTED\" selected=\"selected\""));
         assertFalse(html.contains("destinationId"));
         assertFalse(html.contains("/destinations/"));
@@ -124,10 +175,13 @@ class TemporaryCompanySmallTruckViewTest {
     private String render(String template, Map<String, Object> model) {
         var servletContext = new MockServletContext();
         var applicationContext = new StaticWebApplicationContext();
-        applicationContext.setServletContext(servletContext); applicationContext.refresh();
+        applicationContext.setServletContext(servletContext);
+        applicationContext.getBeanFactory().registerSingleton("webSecurityExpressionHandler", new org.springframework.security.web.access.expression.DefaultWebSecurityExpressionHandler());
+        applicationContext.refresh();
         servletContext.setAttribute(WebApplicationContext.ROOT_WEB_APPLICATION_CONTEXT_ATTRIBUTE, applicationContext);
         var request = new MockHttpServletRequest(servletContext);
         request.setRequestURI("/temporary/company-small-trucks"); request.addPreferredLocale(Locale.ENGLISH);
+        request.setUserPrincipal(SecurityContextHolder.getContext().getAuthentication());
         var response = new MockHttpServletResponse();
         var exchange = JakartaServletWebApplication.buildApplication(servletContext).buildExchange(request, response);
         var context = new WebContext(exchange, Locale.ENGLISH, model);
@@ -137,7 +191,7 @@ class TemporaryCompanySmallTruckViewTest {
                 new SpringWebMvcThymeleafRequestContext(requestContext, request));
         var resolver = new ClassLoaderTemplateResolver();
         resolver.setPrefix("templates/"); resolver.setSuffix(".html"); resolver.setTemplateMode(TemplateMode.HTML);
-        var engine = new SpringTemplateEngine(); engine.setTemplateResolver(resolver);
+        var engine = new SpringTemplateEngine(); engine.setTemplateResolver(resolver); engine.addDialect(new SpringSecurityDialect());
         try {
             return engine.process(new TemplateSpec("temporary/company-small-trucks/" + template,
                     Set.of("content"), TemplateMode.HTML, null), context);

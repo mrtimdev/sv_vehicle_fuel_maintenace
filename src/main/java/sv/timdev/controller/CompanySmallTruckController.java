@@ -235,6 +235,15 @@ public class CompanySmallTruckController {
     }
 
     // --- Create Form ---
+    @GetMapping("/{id}/details")
+    public String details(@PathVariable Long id, Model model) {
+        CompanySmallTruck record = service.findById(id).orElseThrow(() ->
+                new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Record not found"));
+        model.addAttribute("record", record);
+        model.addAttribute("balance", fuelLoanService.companySmallTruckBalances(List.of(record)).get(id));
+        return "company-small-trucks/details :: details";
+    }
+
     @GetMapping("/create")
     public String createForm(@RequestParam(name = "truck_id", required = false) Long truckId, Model model) {
         CompanySmallTruckRequestDTO dto = new CompanySmallTruckRequestDTO();
@@ -274,6 +283,10 @@ public class CompanySmallTruckController {
             @ModelAttribute("truckDto") CompanySmallTruckRequestDTO dto,
             RedirectAttributes redirectAttributes,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
+        if (dto.getDeductionDate() == null) {
+            redirectAttributes.addFlashAttribute("error", "Deduction Date is required");
+            return "redirect:/company-small-trucks";
+        }
         if (dto.getId() != null && service.getTruckById(dto.getId()).getReviseStatus() == ReviseStatus.REVISED) {
             redirectAttributes.addFlashAttribute("error", "Revised records cannot be edited or deleted");
             return "redirect:/company-small-trucks";

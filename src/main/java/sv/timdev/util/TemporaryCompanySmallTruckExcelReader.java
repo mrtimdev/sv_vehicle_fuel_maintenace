@@ -31,7 +31,17 @@ public final class TemporaryCompanySmallTruckExcelReader {
                 continue;
             }
             var source = row.dto();
+            if (source.getDeductionDate() == null) {
+                rows.add(new ImportRow(row.number(), null, "Deduction Date is required (column I)"));
+                continue;
+            }
             var dto = new TemporaryCompanySmallTruckRequestDTO();
+            dto.setDeductionDate(source.getDeductionDate());
+            dto.setKhb(source.getKhb());
+            dto.setCoke(source.getCoke());
+            dto.setFsmcg(source.getFsmcg());
+            dto.setOther(source.getOther());
+
             dto.setDate(source.getDate());
             dto.setLicensePlate(source.getLicensePlate());
             dto.setTotalDestination(source.getTotalDestination());

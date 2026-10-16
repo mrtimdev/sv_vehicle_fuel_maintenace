@@ -42,6 +42,10 @@ class CompanyTruckInvoiceViewTest {
 
         assertFalse(html.contains("Destination Invoices (ចំនួនបុងដឹកទំនិញ)"));
         assertTrue(html.contains("colspan=\"8\""));
+        assertTrue(html.contains("Cleared Status"));
+        assertTrue(html.contains("View cleared record details"));
+        assertFalse(html.contains("class=\"deduction-date-btn"));
+        assertTrue(html.indexOf("Revise Status") < html.indexOf("Cleared Status"));
         assertTrue(html.contains("Invoices Verify (ផ្ទៀងផ្ទាត់បុង)"));
         assertEquals(8, html.split("class=\"invoice-verify-cell", -1).length - 1);
         assertEquals(8, html.split("class=\"invoice-verify-content", -1).length - 1);
@@ -125,6 +129,7 @@ class CompanyTruckInvoiceViewTest {
         invoice.setVerify(verify);
 
         CompanyTruck record = new CompanyTruck();
+        record.setClearStatus(sv.timdev.enums.ClearStatus.CLEARED);
         record.setId(10L);
         record.setDate(LocalDate.of(2026, 9, 18));
         record.setCreatedAt(LocalDateTime.of(2026, 9, 18, 8, 30));

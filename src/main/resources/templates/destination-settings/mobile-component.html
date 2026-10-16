@@ -63,12 +63,12 @@
                 <div class="flex gap-3">
                     <div sec:authorize="hasAuthority('DESTINATION_SETTINGS_UPDATE') || hasAuthority('DESTINATION_SETTINGS_DELETE')">
                         <a sec:authorize="hasAuthority('DESTINATION_SETTINGS_UPDATE')" th:href="@{'/destination-settings/edit/' + ${item.id}}" 
-                        class="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
+                        class="ds-action ds-action-edit" aria-label="Edit destination">
                             <i class="fa fa-edit"></i>
                         </a>
                         <a sec:authorize="hasAuthority('DESTINATION_SETTINGS_DELETE')" th:href="@{'/destination-settings/delete/' + ${item.id}}" 
                         onclick="return confirm('Delete this destination?')"
-                        class="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300">
+                        class="ds-action ds-action-delete" aria-label="Delete destination">
                             <i class="fa fa-trash"></i>
                         </a>
                     </div>
@@ -126,31 +126,8 @@
             </span>
         </div>
         
-        <!-- Pagination -->
         <div th:if="${totalPages > 1}">
-            <div class="flex justify-between items-center">
-                <!-- Previous Button -->
-                <a th:href="@{/destination-settings(page=${currentPage - 1}, size=${pageSize}, sortBy=${sortBy}, order=${order}, search=${search})}"
-                   th:if="${currentPage > 0}"
-                   class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600">
-                    <i class="fa fa-chevron-left mr-1"></i> Previous
-                </a>
-                <div th:unless="${currentPage > 0}" class="px-4 py-2 opacity-50"></div>
-                
-                <!-- Page Info -->
-                <span class="text-gray-600 dark:text-gray-400 text-sm">
-                    Page <span th:text="${currentPage + 1}"></span> of <span th:text="${totalPages}"></span>
-                </span>
-                
-                <!-- Next Button -->
-                <a th:href="@{/destination-settings(page=${currentPage + 1}, size=${pageSize}, sortBy=${sortBy}, order=${order}, search=${search})}"
-                   th:if="${currentPage < totalPages - 1}"
-                   class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600">
-                    Next <i class="fa fa-chevron-right ml-1"></i>
-                </a>
-                <div th:unless="${currentPage < totalPages - 1}" class="px-4 py-2 opacity-50"></div>
-            </div>
-            
+            <div th:replace="~{destination-settings/pagination :: pages}"></div>
             <!-- Show All Button -->
             <div class="mt-4 text-center">
                 <a th:href="@{/destination-settings(all=true)}"

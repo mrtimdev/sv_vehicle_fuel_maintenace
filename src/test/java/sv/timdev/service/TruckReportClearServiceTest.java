@@ -16,7 +16,8 @@ class TruckReportClearServiceTest {
     void clearsOnlyDepletedPendingRecordsAndKeepsOriginalAuditOnRetry(boolean isBig) {
         var big = mock(CompanyTruckRepository.class); var small = mock(CompanySmallTruckRepository.class);
         var trucks = mock(TruckRepository.class); var loans = mock(FuelLoanService.class);
-        var service = new TruckReportClearService(big, small, trucks, loans);
+        var gate = mock(TruckMaintenanceOperationGate.class);
+        var service = new TruckReportClearService(big, small, trucks, loans, gate);
         var user = new User(); var record = new CompanyTruck(); var smallRecord = new CompanySmallTruck();
         assertEquals(ClearStatus.PENDING, record.getClearStatus()); assertEquals(ClearStatus.PENDING, smallRecord.getClearStatus());
         when(big.findGarageArrivalTruckId(1L)).thenReturn(Optional.of(10L)); when(small.findGarageArrivalTruckId(1L)).thenReturn(Optional.of(10L));
@@ -30,6 +31,17 @@ class TruckReportClearServiceTest {
         record.setStatus(Status.DEDUCTED); smallRecord.setStatus(Status.DEDUCTED);
         assertThrows(IllegalArgumentException.class, () -> { if (isBig) service.clearBig(1L, user); else service.clearSmall(1L, user); });
         record.setStatus(Status.PENDING); smallRecord.setStatus(Status.PENDING);
+        when(gate.blockedForOperation(10L)).thenReturn(true);
+        assertThrows(IllegalArgumentException.class, () -> { if (isBig) service.clearBig(1L, user); else service.clearSmall(1L, user); });
+        when(gate.blockedForOperation(10L)).thenReturn(false);
+        var destination = new Destination(); var invoice = new DestinationInvoice(); invoice.setDestination(destination);
+        destination.setInvoice(invoice); record.setDestination(destination);
+        var smallInvoice = new SmallTruckInvoice(); smallRecord.setSmallTruckInvoice(smallInvoice);
+        assertThrows(IllegalArgumentException.class, () -> { if (isBig) service.clearBig(1L, user); else service.clearSmall(1L, user); });
+        var verification = new DestinationInvoiceVerify(); verification.setInvoice(invoice);
+        verification.setOtherVerified(false); verification.setOtherReason("No other invoices"); invoice.setVerify(verification);
+        var smallVerification = new SmallTruckInvoicesVerify(); smallVerification.setInvoice(smallInvoice);
+        smallVerification.setOtherVerified(false); smallVerification.setOtherReason("No other invoices"); smallInvoice.setVerify(smallVerification);
         if (isBig) service.clearBig(1L, user); else service.clearSmall(1L, user);
         var at = isBig ? record.getClearedAt() : smallRecord.getClearedAt(); assertNotNull(at);
         assertEquals(ClearStatus.CLEARED, isBig ? record.getClearStatus() : smallRecord.getClearStatus());

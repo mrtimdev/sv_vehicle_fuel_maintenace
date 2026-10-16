@@ -60,6 +60,19 @@
                 });
                 actions.replaceChildren(...disabledActions);
             }
+            if (actions && !actions.querySelector('.truck-details-open')) {
+                const view = element('button', 'truck-details-open truck-details-linked-button', '');
+                view.type = 'button';
+                view.dataset.detailsUrl = base + '/' + id + '/company-details';
+                view.setAttribute('aria-haspopup', 'dialog');
+                view.setAttribute('aria-controls', 'truck-record-details-dialog');
+                view.setAttribute('aria-label', 'View linked company truck record');
+                view.title = 'View linked company truck record';
+                const icon = element('i', 'fas fa-eye', '');
+                icon.setAttribute('aria-hidden', 'true');
+                view.append(icon);
+                actions.prepend(view);
+            }
         }
         async function deduct(match, card, button, error, badge, message) {
             if (button.disabled) return;

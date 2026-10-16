@@ -19,6 +19,12 @@ public class TemporaryCompanyTruckRequestDTO {
     @DateTimeFormat(pattern = "MMM dd, yyyy")
     private LocalDate date;
 
+    @NotNull(message = "Deduction Date is required")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate deductionDate;
+    public LocalDate getDeductionDate() { return deductionDate; }
+    public void setDeductionDate(LocalDate value) { deductionDate = value; }
+
     @NotNull(message = "Truck is required")
     private Long truckId;
 

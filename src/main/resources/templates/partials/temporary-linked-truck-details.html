@@ -1,0 +1,21 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
+<button th:fragment="control(entry, linked, base)"
+    th:if="${entry.status.name() == 'DEDUCTED' and linked != null}"
+    type="button" class="truck-details-open truck-details-linked-button"
+    aria-haspopup="dialog" aria-controls="truck-record-details-dialog"
+    aria-label="View linked company truck record" title="View linked company truck record"
+    th:attr="data-details-url=@{${base} + '/' + ${entry.id} + '/company-details'}">
+    <i class="fas fa-eye" aria-hidden="true"></i>
+</button>
+<th:block th:fragment="modal(label)">
+    <link rel="stylesheet" th:href="@{/css/truck-record-details.css}">
+    <dialog id="truck-record-details-dialog" class="truck-details-dialog" aria-labelledby="truck-details-title">
+        <header class="truck-details-dialog-header">
+            <div><span class="truck-details-eyebrow" th:text="${label}"></span><h2 id="truck-details-title">Linked company record</h2></div>
+            <button type="button" data-details-close aria-label="Close details"><i class="fas fa-times" aria-hidden="true"></i></button>
+        </header>
+        <div id="truck-details-body" aria-live="polite"></div>
+    </dialog>
+    <script th:src="@{/js/truck-record-details.js}" defer></script>
+</th:block>
+</body></html>

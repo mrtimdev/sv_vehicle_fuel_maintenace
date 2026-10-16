@@ -21,6 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         row.querySelectorAll('.invoice-status-complete').forEach(el => el.classList.toggle('hidden', !done));
         row.querySelectorAll('.invoice-status-pending, .invoice-lock-msg').forEach(el => el.classList.toggle('hidden', done));
+        row.querySelectorAll('.truck-clear-report').forEach(form => form.classList.toggle('hidden', !done));
         row.querySelectorAll('.invoice-gated').forEach(details => {
             details.classList.toggle('hidden', !done);
             details.inert = !done;

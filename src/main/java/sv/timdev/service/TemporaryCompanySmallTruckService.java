@@ -53,6 +53,13 @@ public class TemporaryCompanySmallTruckService {
         var dto = new TemporaryCompanySmallTruckRequestDTO();
         dto.setId(record.getId());
         dto.setDate(record.getDate());
+        dto.setDeductionDate(record.getDeductionDate());
+        if (record.getInvoice() != null) {
+            dto.setKhb(record.getInvoice().getKhb());
+            dto.setCoke(record.getInvoice().getCoke());
+            dto.setFsmcg(record.getInvoice().getFsmcg());
+            dto.setOther(record.getInvoice().getOther());
+        }
         dto.setTruckId(record.getTruck().getId());
         dto.setTotalDestination(record.getTotalDestination());
         dto.setTotalKm(record.getTotalKm());
@@ -110,6 +117,10 @@ public class TemporaryCompanySmallTruckService {
     private void apply(TemporaryCompanySmallTruck record, TemporaryCompanySmallTruckRequestDTO dto,
             Truck truck, User user) {
         if (dto.getDate() == null) throw new IllegalArgumentException("Date is required");
+        if (dto.getDeductionDate() == null) throw new IllegalArgumentException("Deduction Date is required");
+        for (Integer quantity : new Integer[] {dto.getKhb(), dto.getCoke(), dto.getFsmcg(), dto.getOther()}) {
+            if (quantity != null && quantity < 0) throw new IllegalArgumentException("Invoice quantities must be non-negative whole numbers");
+        }
         if (dto.getTotalDestination() == null || dto.getTotalDestination().isBlank()) {
             throw new IllegalArgumentException("Total Destination is required");
         }
@@ -121,6 +132,15 @@ public class TemporaryCompanySmallTruckService {
             throw new IllegalArgumentException("Note cannot exceed 500 characters");
         }
         record.setDate(dto.getDate());
+        record.setDeductionDate(dto.getDeductionDate());
+        var invoice = record.getInvoice();
+        if (invoice == null) invoice = new sv.timdev.entity.TemporarySmallTruckInvoice();
+        invoice.setTemporaryCompanySmallTruck(record);
+        invoice.setKhb(dto.getKhb());
+        invoice.setCoke(dto.getCoke());
+        invoice.setFsmcg(dto.getFsmcg());
+        invoice.setOther(dto.getOther());
+        record.setInvoice(invoice);
         record.setTruck(truck);
         record.setTotalDestination(dto.getTotalDestination().trim());
         record.setTotalKm(dto.getTotalKm());

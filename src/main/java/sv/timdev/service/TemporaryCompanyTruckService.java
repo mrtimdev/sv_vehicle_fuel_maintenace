@@ -67,6 +67,7 @@ public class TemporaryCompanyTruckService {
         TemporaryCompanyTruckRequestDTO dto = new TemporaryCompanyTruckRequestDTO();
         dto.setId(record.getId());
         dto.setDate(record.getDate());
+        dto.setDeductionDate(record.getDeductionDate());
         dto.setTruckId(record.getTruck().getId());
         dto.setTotalDestination(record.getTotalDestination());
         dto.setTotalKm(record.getTotalKm());
@@ -156,6 +157,7 @@ public class TemporaryCompanyTruckService {
 
     private void apply(TemporaryCompanyTruck record, TemporaryCompanyTruckRequestDTO dto, Truck truck,
             DestinationSetting setting, User user) {
+        if (dto.getDeductionDate() == null) throw new IllegalArgumentException("Deduction Date is required");
         if (dto.getDate() == null) {
             throw new IllegalArgumentException("Date is required");
         }
@@ -171,6 +173,7 @@ public class TemporaryCompanyTruckService {
             throw new IllegalArgumentException("Note cannot exceed 500 characters");
         }
         record.setDate(dto.getDate());
+        record.setDeductionDate(dto.getDeductionDate());
         record.setTruck(truck);
         record.setTotalDestination(setting.getName());
         record.setTotalKm(dto.getTotalKm());

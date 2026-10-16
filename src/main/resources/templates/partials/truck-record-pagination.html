@@ -1,0 +1,26 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
+<nav th:fragment="controls(basePath)" class="truck-record-pagination" aria-label="Record pagination">
+    <div class="truck-record-pagination-inner">
+        <div class="truck-record-page-links" th:with="first=${T(java.lang.Math).max(0, currentPage - 2)},last=${T(java.lang.Math).min(totalPages - 1, currentPage + 2)}">
+            <a th:if="${!showAll and currentPage > 0}"
+                th:href="@{${basePath}(page=${currentPage - 1},size=${pageSize},query=${query},licensePlate=${licensePlate},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : null},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : null})}"
+                aria-label="Previous page"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
+            <th:block th:if="${!showAll and totalPages > 1}">
+                <a th:each="i : ${#numbers.sequence(first,last)}" th:text="${i + 1}"
+                    th:href="@{${basePath}(page=${i},size=${pageSize},query=${query},licensePlate=${licensePlate},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : null},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : null})}"
+                    th:attr="aria-current=${i == currentPage ? 'page' : null}"></a>
+            </th:block>
+            <span th:if="${showAll or totalPages <= 1}" th:text="${showAll ? 'All records' : '1'}"></span>
+            <a th:if="${!showAll and currentPage + 1 < totalPages}"
+                th:href="@{${basePath}(page=${currentPage + 1},size=${pageSize},query=${query},licensePlate=${licensePlate},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : null},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : null})}"
+                aria-label="Next page"><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+        </div>
+        <a class="truck-record-show-all"
+            th:href="@{${basePath}(all=${!showAll},size=${pageSize},query=${query},licensePlate=${licensePlate},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : null},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : null})}"
+            th:text="${showAll ? 'Show pages' : 'Show All'}">Show All</a>
+        <button type="button" class="truck-record-back-top" aria-label="Back to top" title="Back to top">
+            <i class="fas fa-arrow-up" aria-hidden="true"></i>
+        </button>
+    </div>
+</nav>
+</body></html>

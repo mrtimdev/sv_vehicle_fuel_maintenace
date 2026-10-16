@@ -186,7 +186,7 @@ class CompanyTruckImportDuplicateTest {
     }
 
     private CompanyTruckRequestDTO dto() {
-        var dto = new CompanyTruckRequestDTO(); dto.setDate(date); dto.setLicensePlate(" ABC-123 "); dto.setTruckId(10L);
+        var dto = new CompanyTruckRequestDTO(); dto.setDate(date); dto.setDeductionDate(date); dto.setLicensePlate(" ABC-123 "); dto.setTruckId(10L);
         dto.setTotalDestination(" DEST-01 "); dto.setTotalKm(125.0); dto.setLitreQuantity(40.0);
         dto.setCreatedBy(20L); dto.setUpdatedBy(20L); return dto;
     }
@@ -195,7 +195,7 @@ class CompanyTruckImportDuplicateTest {
         try (var workbook = new XSSFWorkbook(); var output = new ByteArrayOutputStream()) {
             var sheet = workbook.createSheet();
             for (int index : new int[] {5, 7}) {
-                var row = sheet.createRow(index); row.createCell(0).setCellValue(date.toString());
+                var row = sheet.createRow(index); row.createCell(0).setCellValue(date.toString()); row.createCell(10).setCellValue(date.toString());
                 row.createCell(1).setCellValue("ABC-123"); row.createCell(3).setCellValue(index == 5 ? first : second);
                 row.createCell(6).setCellValue("MODERATE");
                 if (index == 5 || second != null) row.createCell(7).setCellValue(40);

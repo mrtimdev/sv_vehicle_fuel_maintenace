@@ -1,0 +1,34 @@
+.ds-table-scroll { overflow: auto; max-height: 72vh; position: relative; isolation: isolate; border-radius: 12px; border: 1px solid #d1d5db; --ds-actions-width: 180px; }
+.ds-table { width: 100%; min-width: 900px; border-collapse: separate !important; border-spacing: 0; }
+.ds-table th, .ds-table td { border-top: 0; border-left: 0; }
+.ds-table thead th { position: sticky; top: 0; z-index: 5; background: #e5e7eb; color: #374151; }
+.ds-table .checkbox-cell { position: sticky; left: 0; width: 48px; min-width: 48px; z-index: 2; background: #fff; }
+.ds-table .ds-distance { position: sticky; right: var(--ds-actions-width); z-index: 2; min-width: 130px; white-space: nowrap; background: #f8fafc; box-shadow: -4px 0 6px -5px #0f172a40; }
+.ds-table .ds-actions { position: sticky; right: 0; z-index: 2; min-width: 180px; white-space: nowrap; background: #fff; }
+.ds-table thead .checkbox-cell, .ds-table thead .ds-distance, .ds-table thead .ds-actions { z-index: 6; background: #e5e7eb; }
+.ds-table tbody tr:hover .checkbox-cell, .ds-table tbody tr:hover .ds-distance, .ds-table tbody tr:hover .ds-actions { background: #eff6ff; }
+.ds-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; min-width: 40px; padding: 8px 12px; border-radius: 8px; border: 1px solid transparent; font-size: 13px; font-weight: 600; text-decoration: none !important; }
+.ds-action-edit { color: #1d4ed8; background: #dbeafe; border-color: #bfdbfe; }
+.ds-action-edit:hover { background: #bfdbfe; }
+.ds-action-delete { color: #b91c1c; background: #fee2e2; border-color: #fecaca; }
+.ds-action-delete:hover { background: #fecaca; }
+.ds-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.ds-pagination a, .ds-pagination > span { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; min-height: 40px; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #374151; font-size: 14px; }
+.ds-pagination a:hover { background: #eff6ff; border-color: #93c5fd; }
+.ds-pagination a[aria-current="page"] { background: #2563eb; border-color: #2563eb; color: #fff; }
+.ds-pagination [aria-disabled="true"] { opacity: .5; }
+.ds-pagination .ds-page-gap { border-color: transparent; background: transparent; min-width: 24px; padding: 4px; }
+.ds-action:focus-visible, .ds-pagination a:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+.dark .ds-table-scroll { border-color: #374151; }
+.dark .ds-table .checkbox-cell, .dark .ds-table .ds-actions { background: #1f2937; }
+.dark .ds-table .ds-distance { background: #182234; }
+.dark .ds-table thead th, .dark .ds-table thead .checkbox-cell, .dark .ds-table thead .ds-distance, .dark .ds-table thead .ds-actions { background: #374151; color: #e5e7eb; }
+.dark .ds-table tbody tr:hover .checkbox-cell, .dark .ds-table tbody tr:hover .ds-distance, .dark .ds-table tbody tr:hover .ds-actions { background: #28364b; }
+.dark .ds-action-edit { color: #bfdbfe; background: #1e3a8a; border-color: #1d4ed8; }
+.dark .ds-action-edit:hover { background: #1d4ed8; }
+.dark .ds-action-delete { color: #fecaca; background: #7f1d1d; border-color: #991b1b; }
+.dark .ds-action-delete:hover { background: #991b1b; }
+.dark .ds-pagination a, .dark .ds-pagination > span { background: #1f2937; color: #e5e7eb; border-color: #4b5563; }
+.dark .ds-pagination a:hover { background: #374151; border-color: #60a5fa; }
+.dark .ds-pagination a[aria-current="page"] { background: #2563eb; border-color: #3b82f6; color: #fff; }
+.dark .ds-pagination .ds-page-gap { background: transparent; border-color: transparent; }

@@ -17,10 +17,11 @@ public class TruckReportClearService {
     private final CompanySmallTruckRepository small;
     private final TruckRepository trucks;
     private final FuelLoanService loans;
+    private final TruckMaintenanceOperationGate gate;
 
     public TruckReportClearService(CompanyTruckRepository big, CompanySmallTruckRepository small,
-            TruckRepository trucks, FuelLoanService loans) {
-        this.big = big; this.small = small; this.trucks = trucks; this.loans = loans;
+            TruckRepository trucks, FuelLoanService loans, TruckMaintenanceOperationGate gate) {
+        this.big = big; this.small = small; this.trucks = trucks; this.loans = loans; this.gate = gate;
     }
 
     @Transactional
@@ -30,6 +31,10 @@ public class TruckReportClearService {
         trucks.lockForFuelLoanCalculation(List.of(truckId));
         var record = big.findById(id).orElseThrow(() -> new IllegalArgumentException("Record not found."));
         if (record.getClearStatus() == ClearStatus.CLEARED) return;
+        requireMaintenanceOpen(truckId);
+        var invoice = record.getDestination() == null ? null : record.getDestination().getInvoice();
+        if (invoice != null && (invoice.getVerify() == null || !invoice.getVerify().isAllActioned()))
+            throw new IllegalArgumentException("Complete invoice verification before clearing this record.");
         var balance = loans.companyTruckBalances(List.of(record)).get(id);
         requireClearable(record.getStatus(), balance != null && balance.isDepleted());
         record.setClearStatus(ClearStatus.CLEARED); record.setClearedBy(user); record.setClearedAt(LocalDateTime.now());
@@ -42,10 +47,19 @@ public class TruckReportClearService {
         trucks.lockForFuelLoanCalculation(List.of(truckId));
         var record = small.findById(id).orElseThrow(() -> new IllegalArgumentException("Record not found."));
         if (record.getClearStatus() == ClearStatus.CLEARED) return;
+        requireMaintenanceOpen(truckId);
+        var invoice = record.getSmallTruckInvoice();
+        if (invoice != null && (invoice.getVerify() == null || !invoice.getVerify().isAllActioned()))
+            throw new IllegalArgumentException("Complete invoice verification before clearing this record.");
         var balance = loans.companySmallTruckBalances(List.of(record)).get(id);
         requireClearable(record.getStatus(), balance != null && balance.isDepleted());
         record.setClearStatus(ClearStatus.CLEARED); record.setClearedBy(user); record.setClearedAt(LocalDateTime.now());
         small.save(record);
+    }
+
+    private void requireMaintenanceOpen(Long truckId) {
+        if (gate.blockedForOperation(truckId))
+            throw new IllegalArgumentException("Maintenance must be opened before clearing this record.");
     }
 
     private void requireClearable(Status status, boolean depleted) {

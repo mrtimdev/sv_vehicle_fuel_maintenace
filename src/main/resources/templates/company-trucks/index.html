@@ -306,7 +306,7 @@
             color: #1d4ed8;
         }
     </style>
-</head>
+<link rel="stylesheet" href="/css/truck-record-details.css"></head>
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Dashboard')}">
     <th:block th:fragment="content">
         <div class="">
@@ -522,6 +522,8 @@
                                         ស្ថានភាពចាក់ប្រេង</th>
                                     <th class="p-3 text-center text-gray-700 dark:text-gray-300" style="min-width:130px"
                                         rowspan="2">Revise Status</th>
+                                    <th rowspan="2" class="p-3 text-center border border-gray-300 dark:border-gray-700">Cleared Status</th>
+                                    <th rowspan="2" class="p-3 text-center border border-gray-300 dark:border-gray-700">Deduction Date</th>
                                     <th class="p-3 text-center text-gray-700 dark:text-gray-300 do-table-heading"
                                         style="min-width:140px" rowspan="2">DO Number</th>
                                     <th class="p-3 text-center text-gray-700 dark:text-gray-300" style="min-width:150px"
@@ -714,6 +716,8 @@
                                             th:classappend="${data.reviseStatus != null and data.reviseStatus.name == 'PENDING' ? ' bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' : (data.reviseStatus != null and data.reviseStatus.name == 'REVISED' ? ' bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : ' bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200')}"
                                             th:text="${data.reviseStatus ?: 'NONE'}">NONE</span>
                                     </td>
+                                    <td class="p-3 text-center border border-gray-300 dark:border-gray-700"><span th:replace="~{partials/truck-clear-status :: badge(${data})}"></span></td>
+                                    <td class="p-3 text-center" th:text="${data.deductionDate ?: '—'}"></td>
 
                                     <!-- DO Number + Image icon merged -->
                                     <td class="do-table-cell p-3 text-center">
@@ -729,7 +733,8 @@
 
                                     <!-- RIGHT STICKY: Fuel Actions -->
                                     <td class="text-center p-3 text-gray-600 dark:text-gray-400 scr scr-2">
-                                        <div class="flex gap-2 items-center justify-center">
+                                        <th:block th:replace="~{partials/truck-clear-status :: details-button(${data}, '/company-trucks')}"></th:block>
+                                        <div th:unless="${data.clearStatus?.name() == 'CLEARED'}" class="flex gap-2 items-center justify-center">
                                             <button th:if="${data.status.name == 'PENDING'}" type="button"
                                                 class="deduction-date-btn cursor-pointer bg-green-600 text-white px-3 py-1 rounded-lg shadow text-xs"
                                                 th:attr="data-deduct-url=@{/company-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, isByAdmin=true, backUrl=${requestPathWithParams})}">
@@ -758,6 +763,7 @@
                                             <span>សកម្មភាព</span>
                                         </button>
                                         <div class="action-dd-items" style="display:none">
+                                            <button type="button" class="truck-details-open flex items-center gap-2 px-4 py-2 text-sm text-blue-700 dark:text-blue-300" aria-haspopup="dialog" aria-controls="truck-record-details-dialog" th:attr="data-details-url=@{/company-trucks/{id}/details(id=${data.id})}"><i class="fas fa-eye" aria-hidden="true"></i> View details</button>
                                             <a th:if="${data.reviseStatus == null or data.reviseStatus.name != 'REVISED'}"
                                                 th:href="@{/company-trucks/edit/{id}(id=${data.id})}"
                                                 class="flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 space-x-2">
@@ -972,6 +978,7 @@
                                             th:classappend="${data.reviseStatus != null and data.reviseStatus.name == 'PENDING' ? ' bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' : (data.reviseStatus != null and data.reviseStatus.name == 'REVISED' ? ' bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : ' bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200')}"
                                             th:text="${data.reviseStatus ?: 'NONE'}"></span></p>
                                 </div>
+                                <div><span class="text-gray-400">Cleared Status</span><p class="mt-1"><span th:replace="~{partials/truck-clear-status :: badge(${data})}"></span></p></div>
                                 <div><span class="text-gray-400">អ្នកចាក់</span>
                                     <p th:text="${data.deductedBy?.fullName ?: '—'}"></p>
                                 </div>
@@ -983,6 +990,8 @@
                             </div>
                             <div class="mt-3">
                                 <p class="mb-2 text-sm font-semibold text-gray-500">Fuel Actions</p>
+                                <th:block th:replace="~{partials/truck-clear-status :: details-button(${data}, '/company-trucks')}"></th:block>
+                                <th:block th:unless="${data.clearStatus?.name() == 'CLEARED'}">
                                 <button th:if="${data.status.name == 'PENDING'}" type="button"
                                     class="deduction-date-btn block w-full rounded-lg bg-green-600 px-3 py-2 text-center text-white"
                                     th:attr="data-deduct-url=@{/company-trucks/status/update(id=${data.id},action='DEDUCTED',requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null},isByAdmin=true,backUrl=${requestPathWithParams})}">
@@ -992,9 +1001,12 @@
                                     th:href="@{/company-trucks/status/update(id=${data.id},action='PENDING',isByAdmin=true,backUrl=${requestPathWithParams})}"
                                     class="block rounded-lg bg-red-600 px-3 py-2 text-center text-white"><i
                                         class="fa fa-arrow-alt-circle-left"></i> Change to Pending</a>
+
+                                </th:block>
                             </div>
                             <div th:replace="~{partials/delivery-order :: mobile-details(${data}, '/company-trucks')}">
                             </div>
+                            <button type="button" class="truck-details-open flex items-center gap-2 px-4 py-2 text-sm text-blue-700 dark:text-blue-300" aria-haspopup="dialog" aria-controls="truck-record-details-dialog" th:attr="data-details-url=@{/company-trucks/{id}/details(id=${data.id})}"><i class="fas fa-eye" aria-hidden="true"></i> View details</button>
                             <div class="mt-3 flex gap-2">
                                 <a th:if="${data.reviseStatus == null or data.reviseStatus.name != 'REVISED'}"
                                     th:href="@{/company-trucks/edit/{id}(id=${data.id})}"
@@ -1181,6 +1193,10 @@
         <!-- Fixed Action Dropdown Panel -->
         <div id="action-dropdown-panel"></div>
 
+        <dialog id="truck-record-details-dialog" class="truck-details-dialog" aria-labelledby="truck-details-title">
+            <header class="truck-details-dialog-header"><div><span class="truck-details-eyebrow">Company big trucks</span><h2 id="truck-details-title">Record details</h2></div><button type="button" data-details-close aria-label="Close details"><i class="fas fa-times" aria-hidden="true"></i></button></header>
+            <div id="truck-details-body" aria-live="polite"></div>
+        </dialog>
         <!-- Deduction Date Modal -->
         <div id="deduction-date-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">
             <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl p-6 w-full max-w-sm mx-4">
@@ -1211,6 +1227,7 @@
 
 
 <th:block th:fragment="~{layouts/main :: body-scripts}">
+    <script src="/js/truck-record-details.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
 
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>

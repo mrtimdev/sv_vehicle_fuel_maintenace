@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Temporary Company Small Trucks')}">
     <th:block th:fragment="content">
         <div class="mx-auto sm:px-6 lg:px-8">
@@ -52,28 +52,38 @@
                         <tr>
                             <th class="border border-gray-300 dark:border-gray-600 px-4 py-3">#</th>
                             <th class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="#{date}">Date</th>
+                            <th class="border border-gray-300 dark:border-gray-600 px-4 py-3">Deduction Date</th>
                             <th class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="#{license_plate}">License Plate</th>
                             <th class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="#{total_destination}">Total Destination</th>
                             <th class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="#{total_km}">Total KM</th>
                             <th class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="#{measurement}">Measurement</th>
                             <th class="border border-gray-300 dark:border-gray-600 px-4 py-3">Fuel Quantity</th>
                             <th class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="#{total_fuel_filling}">Total Fuel</th>
+                            <th class="border border-gray-300 dark:border-gray-600 px-4 py-3 bg-violet-50 dark:bg-violet-900/30">KHB</th>
+                            <th class="border border-gray-300 dark:border-gray-600 px-4 py-3 bg-violet-50 dark:bg-violet-900/30">Coke</th>
+                            <th class="border border-gray-300 dark:border-gray-600 px-4 py-3 bg-violet-50 dark:bg-violet-900/30">FSMCG</th>
+                            <th class="border border-gray-300 dark:border-gray-600 px-4 py-3 bg-violet-50 dark:bg-violet-900/30">Other</th>
                             <th class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="#{note}">Note</th>
                             <th class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="#{status}">Status</th>
                             <th class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="#{actions}">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700 text-gray-800 dark:text-gray-200">
-                        <tr th:if="${#lists.isEmpty(trucks)}"><td colspan="11" class="border border-gray-300 dark:border-gray-600 px-4 py-8 text-center">No temporary company small truck entries found.</td></tr>
+                        <tr th:if="${#lists.isEmpty(trucks)}"><td colspan="16" class="border border-gray-300 dark:border-gray-600 px-4 py-8 text-center">No temporary company small truck entries found.</td></tr>
                         <tr th:each="entry, loop : ${trucks}" th:attr="data-temporary-row=${entry.id}">
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="${startIndex + loop.index}"></td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3 whitespace-nowrap" th:text="${#temporals.format(entry.date, 'MMM dd, yyyy')}"></td>
+                            <td class="border border-gray-300 dark:border-gray-600 px-4 py-3 whitespace-nowrap" th:text="${entry.deductionDate != null ? #temporals.format(entry.deductionDate, 'MMM dd, yyyy') : '—'}"></td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3 whitespace-nowrap" th:text="${entry.truck.licensePlate}"></td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="${entry.totalDestination}"></td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3 whitespace-nowrap" th:text="${entry.totalKm != null ? #numbers.formatDecimal(entry.totalKm, 1, 'COMMA', 2, 'POINT') + ' km' : '—'}"></td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="${entry.measurement}"></td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3 whitespace-nowrap" th:text="${entry.litreQuantity != null ? #numbers.formatDecimal(entry.litreQuantity, 1, 'COMMA', 2, 'POINT') + ' L' : '—'}"></td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3 whitespace-nowrap" th:text="${entry.totalOilsChange != null ? #numbers.formatDecimal(entry.totalOilsChange, 1, 'COMMA', 2, 'POINT') + ' L' : '—'}"></td>
+                            <td class="border border-gray-300 dark:border-gray-600 px-4 py-3 text-center" th:text="${entry.invoice == null ? '—' : (entry.invoice.khb ?: 0)}"></td>
+                            <td class="border border-gray-300 dark:border-gray-600 px-4 py-3 text-center" th:text="${entry.invoice == null ? '—' : (entry.invoice.coke ?: 0)}"></td>
+                            <td class="border border-gray-300 dark:border-gray-600 px-4 py-3 text-center" th:text="${entry.invoice == null ? '—' : (entry.invoice.fsmcg ?: 0)}"></td>
+                            <td class="border border-gray-300 dark:border-gray-600 px-4 py-3 text-center" th:text="${entry.invoice == null ? '—' : (entry.invoice.other ?: 0)}"></td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="${entry.note}"></td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3">
                                 <span data-sync-status class="inline-flex rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap"
@@ -81,22 +91,23 @@
                                     th:text="${entry.status}"></span>
                             </td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3">
-                                <div data-sync-actions class="flex items-center gap-2 whitespace-nowrap" th:with="deducted=${entry.status.name() == 'DEDUCTED'}">
-                                    <a th:unless="${deducted}" th:href="@{/temporary/company-small-trucks/edit/{id}(id=${entry.id})}"
+                                <div data-sync-actions data-preserve-actions="true" class="flex items-center gap-2 whitespace-nowrap">
+                                    <th:block th:replace="~{partials/temporary-linked-truck-details :: control(${entry}, ${entry.companySmallTruck}, '/temporary/company-small-trucks')}"></th:block>
+                                    <a sec:authorize="hasRole('ADMIN') or (hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_UPDATE'))" th:href="@{/temporary/company-small-trucks/edit/{id}(id=${entry.id})}"
                                         class="inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
                                         <i class="fas fa-edit mr-1" aria-hidden="true"></i><span th:text="#{edit}">Edit</span>
                                     </a>
-                                    <button th:if="${deducted}" type="button" disabled aria-disabled="true" title="Edit is disabled for deducted entries"
+                                    <button sec:authorize="!hasRole('ADMIN') and !(hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_UPDATE'))" type="button" disabled aria-disabled="true" title="Edit permission is required"
                                         class="inline-flex items-center bg-blue-600 text-white px-3 py-2 rounded-md opacity-50 cursor-not-allowed">
                                         <i class="fas fa-edit mr-1" aria-hidden="true"></i><span th:text="#{edit}">Edit</span>
                                     </button>
-                                    <form th:unless="${deducted}" th:action="@{/temporary/company-small-trucks/delete/{id}(id=${entry.id})}" method="post"
-                                        onsubmit="return confirm('Delete this temporary company small truck entry?');">
+                                    <form sec:authorize="hasRole('ADMIN') or (hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_DELETE'))" th:action="@{/temporary/company-small-trucks/delete/{id}(id=${entry.id})}" method="post"
+                                        onsubmit="return confirm('Delete this temporary company truck entry?');">
                                         <button type="submit" class="inline-flex items-center bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500">
                                             <i class="fas fa-trash mr-1" aria-hidden="true"></i><span th:text="#{delete}">Delete</span>
                                         </button>
                                     </form>
-                                    <button th:if="${deducted}" type="button" disabled aria-disabled="true" title="Delete is disabled for deducted entries"
+                                    <button sec:authorize="!hasRole('ADMIN') and !(hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_DELETE'))" type="button" disabled aria-disabled="true" title="Delete permission is required"
                                         class="inline-flex items-center bg-red-600 text-white px-3 py-2 rounded-md opacity-50 cursor-not-allowed">
                                         <i class="fas fa-trash mr-1" aria-hidden="true"></i><span th:text="#{delete}">Delete</span>
                                     </button>
@@ -115,6 +126,7 @@
                 </div>
             </div>
         </div>
+        <th:block th:replace="~{partials/temporary-linked-truck-details :: modal('Company small trucks')}"></th:block>
         <th:block th:replace="~{partials/temporary-truck-sync :: modal('/temporary/company-small-trucks')}"></th:block>
     </th:block>
 </th:block>

@@ -21,6 +21,12 @@ public class CompanyTruckRequestDTO {
     @DateTimeFormat(pattern = "MMM dd, yyyy")
     private LocalDate date;
 
+    @NotNull(message = "Deduction Date is required")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate deductionDate;
+    public LocalDate getDeductionDate() { return deductionDate; }
+    public void setDeductionDate(LocalDate value) { deductionDate = value; }
+
     @NotNull(message = "Truck ID is required")
     private Long truckId; // from Truck entity
 

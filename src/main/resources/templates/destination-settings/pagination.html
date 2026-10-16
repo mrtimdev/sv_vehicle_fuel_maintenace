@@ -1,0 +1,15 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
+<nav th:fragment="pages" th:if="${totalPages > 1}" class="ds-pagination" aria-label="Destination settings pages"
+    th:with="first=${(currentPage / 10) * 10},last=${T(java.lang.Math).min(first + 9, totalPages - 1)}">
+    <a th:if="${currentPage > 0}" aria-label="Previous page" th:href="@{/destination-settings(page=${currentPage - 1},size=${pageSize},sortBy=${sortBy},order=${order},search=${search})}"><i class="fas fa-chevron-left" aria-hidden="true"></i> Prev</a>
+    <span th:unless="${currentPage > 0}" aria-disabled="true">Prev</span>
+    <a th:if="${first > 0}" th:href="@{/destination-settings(page=0,size=${pageSize},sortBy=${sortBy},order=${order},search=${search})}">1</a>
+    <span th:if="${first > 0}" class="ds-page-gap" aria-hidden="true">…</span>
+    <a th:each="i : ${#numbers.sequence(first,last)}" th:text="${i + 1}"
+        th:attr="aria-current=${i == currentPage ? 'page' : null}"
+        th:href="@{/destination-settings(page=${i},size=${pageSize},sortBy=${sortBy},order=${order},search=${search})}"></a>
+    <span th:if="${last < totalPages - 1}" class="ds-page-gap" aria-hidden="true">…</span>
+    <a th:if="${currentPage < totalPages - 1}" aria-label="Next page" th:href="@{/destination-settings(page=${currentPage + 1},size=${pageSize},sortBy=${sortBy},order=${order},search=${search})}">Next <i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+    <span th:unless="${currentPage < totalPages - 1}" aria-disabled="true">Next</span>
+</nav>
+</body></html>

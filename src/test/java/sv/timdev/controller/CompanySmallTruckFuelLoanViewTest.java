@@ -85,6 +85,12 @@ class CompanySmallTruckFuelLoanViewTest {
             assertEquals(danger, html.contains("aria-disabled=\"true\""), view);
             assertEquals(!danger, html.contains("action=DEDUCTED"), view);
             assertEquals(danger, html.contains("/user-record/1/clear"), view);
+            context.setVariable("maintenanceGateStatuses", Map.of(1L,
+                    new sv.timdev.service.TruckMaintenanceOperationGate.State(List.of(), true)));
+            String blockedHtml = engine.process(new TemplateSpec("company-small-trucks/" + view,
+                    Set.of(fragment), TemplateMode.HTML, null), context);
+            assertFalse(blockedHtml.contains("/user-record/1/clear"), view);
+            context.setVariable("maintenanceGateStatuses", Map.of());
             assertTrue(html.contains(remaining), view);
             assertTrue(html.contains(used + " L"), view);
         }

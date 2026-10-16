@@ -1,0 +1,46 @@
+.truck-details-dialog { --detail-bg: #fff; --detail-soft: #f8fafc; --detail-line: #e2e8f0; --detail-text: #172033; --detail-muted: #64748b; width: min(760px, calc(100% - 24px)); max-height: calc(100dvh - 40px); padding: 0; border: 1px solid var(--detail-line); border-radius: 20px; color: var(--detail-text); background: var(--detail-bg); box-shadow: 0 24px 80px #0f172a40; overflow-y: auto; }
+.dark .truck-details-dialog { --detail-bg: #111827; --detail-soft: #1f2937; --detail-line: #374151; --detail-text: #f1f5f9; --detail-muted: #94a3b8; color-scheme: dark; }
+.truck-details-dialog::backdrop { background: #0f172a80; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+.truck-details-dialog-header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; border-bottom: 1px solid var(--detail-line); background: var(--detail-bg); }
+.truck-details-dialog-header h2 { font-size: 20px; font-weight: 700; margin-top: 4px; }
+.truck-details-dialog-header button { width: 44px; height: 44px; border-radius: 12px; background: var(--detail-soft); }
+.truck-details-eyebrow { color: var(--detail-muted); font-size: 12px; font-weight: 600; }
+.truck-details-content { padding: 24px; }
+.truck-details-identity { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.truck-details-identity h3 { font-size: 28px; font-weight: 750; margin: 4px 0; }
+.truck-details-identity p, .truck-details-muted { color: var(--detail-muted); font-size: 13px; }
+.truck-details-status { border-radius: 999px; padding: 8px 12px; background: var(--detail-soft); font-size: 12px; font-weight: 700; }
+.truck-details-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 24px; }
+.truck-details-metrics > div { padding: 16px; border: 1px solid var(--detail-line); border-radius: 14px; background: var(--detail-soft); }
+.truck-details-metrics span { display: block; font-size: 12px; color: var(--detail-muted); }
+.truck-details-metrics strong { display: block; margin-top: 8px; font-size: 23px; }
+.truck-details-section { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--detail-line); }
+.truck-details-section h3 { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 16px; }
+.truck-details-section h3 i { color: #818cf8; }
+.truck-details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; }
+.truck-details-grid dt { color: var(--detail-muted); font-size: 12px; margin-bottom: 4px; }
+.truck-details-grid dd { font-size: 14px; overflow-wrap: anywhere; }
+.truck-details-invoices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.truck-details-invoice { padding: 14px; border: 1px solid var(--detail-line); border-radius: 12px; }
+.truck-details-invoice > div { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.truck-details-invoice > span { display: inline-flex; padding: 4px 8px; border-radius: 999px; font-size: 12px; }
+.truck-details-invoice p { font-size: 13px; margin-top: 8px; overflow-wrap: anywhere; }
+.truck-details-pending { color: #92400e; background: #fef3c7; }
+.truck-details-approved { color: #166534; background: #dcfce7; }
+.truck-details-rejected { color: #991b1b; background: #fee2e2; }
+.dark .truck-details-pending { color: #fde68a; background: #78350f; }
+.dark .truck-details-approved { color: #bbf7d0; background: #14532d; }
+.dark .truck-details-rejected { color: #fecaca; background: #7f1d1d; }
+.truck-details-note { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.7; }
+.truck-details-message { padding: 32px 24px; color: var(--detail-muted); text-align: center; }
+.truck-details-retry { display: block; margin: 0 auto 24px; padding: 12px 20px; border-radius: 10px; background: #2563eb; color: white; }
+.truck-details-dialog :focus-visible { outline: 3px solid #818cf8; outline-offset: 2px; }
+.truck-details-section a { color: #6366f1; text-decoration: underline; overflow-wrap: anywhere; }
+.dark .truck-details-section a { color: #a5b4fc; }
+@media (max-width: 480px) { .truck-details-content, .truck-details-dialog-header { padding: 16px; } .truck-details-metrics { gap: 6px; } .truck-details-metrics > div { padding: 12px 8px; } .truck-details-metrics strong { font-size: 20px; } .truck-details-grid { gap: 16px; } }
+
+.truck-details-linked-button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: 1px solid #c7d2fe; border-radius: 12px; background: #eef2ff; color: #4338ca; }
+.truck-details-linked-button:hover { background: #e0e7ff; }
+.truck-details-linked-button:focus-visible { outline: 3px solid #818cf8; outline-offset: 2px; }
+.dark .truck-details-linked-button { background: #312e81; color: #c7d2fe; border-color: #4f46e5; }
+.dark .truck-details-linked-button:hover { background: #3730a3; }

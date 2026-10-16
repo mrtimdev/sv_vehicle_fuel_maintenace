@@ -40,7 +40,7 @@ public final class CompanyTruckExcelReader {
                 if (row == null)
                     continue;
                 try {
-                    String[] values = new String[11];
+                    String[] values = new String[12];
                     boolean empty = true;
                     for (int column = 0; column < values.length; column++) {
                         values[column] = getFormulaEvaluatedValue(row.getCell(column), evaluator);
@@ -204,8 +204,8 @@ public final class CompanyTruckExcelReader {
                 dto.setOtherOils(parseLitreString(cellValue));
             case 9 ->
                 dto.setTotalOilsChange(parseLitre(cellValue));
-            case 10 ->
-                dto.setNote(cellValue);
+            case 10 -> dto.setDeductionDate(parseDate(cellValue));
+            case 11 -> dto.setNote(cellValue);
         }
     }
 
@@ -215,6 +215,10 @@ public final class CompanyTruckExcelReader {
             return null;
         }
 
+        if (dateString.trim().matches("[0-9]+(\\.0+)?")) {
+            double serial = Double.parseDouble(dateString.trim());
+            if (DateUtil.isValidExcelDate(serial)) return DateUtil.getLocalDateTime(serial).toLocalDate();
+        }
         try {
             DateTimeFormatter javaDateFormatter = DateTimeFormatter.ofPattern("EEE MMM dd HH:mm:ss z yyyy",
                     Locale.ENGLISH);

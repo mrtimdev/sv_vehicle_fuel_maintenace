@@ -86,14 +86,14 @@ class TemporaryCompanyTruckControllerTest {
 
     @Test
     void savesTheFormAndReturnsSettingValidationErrors() throws Exception {
-        mvc.perform(post(BASE + "/save").locale(Locale.ENGLISH).param("date", "Sep 11, 2026")
+        mvc.perform(post(BASE + "/save").locale(Locale.ENGLISH).param("date", "Sep 11, 2026").param("deductionDate", "2026-09-12")
                 .param("truckId", "3").param("totalDestination", "Route").param("measurementId", "4"))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl(BASE));
         verify(service).saveForm(argThat(dto -> dto.getTruckId() == 3L && dto.getDate().equals(DATE)), same(user));
 
         doThrow(new IllegalArgumentException("Destination setting not found: missing"))
                 .when(service).saveForm(any(), any());
-        mvc.perform(post(BASE + "/save").locale(Locale.ENGLISH).param("date", "Sep 11, 2026")
+        mvc.perform(post(BASE + "/save").locale(Locale.ENGLISH).param("date", "Sep 11, 2026").param("deductionDate", "2026-09-12")
                 .param("truckId", "3").param("totalDestination", "missing").param("measurementId", "4"))
                 .andExpect(status().isOk()).andExpect(view().name("temporary/company-trucks/form"))
                 .andExpect(model().hasErrors()).andExpect(model().attributeExists("destinationSettings"));
@@ -120,12 +120,12 @@ class TemporaryCompanyTruckControllerTest {
     @Test
     void bindsStatusFromEditFormAndRejectsUnknownStatus() throws Exception {
         mvc.perform(post(BASE + "/save").locale(Locale.ENGLISH).param("id", "7")
-                .param("date", "Sep 11, 2026").param("truckId", "3")
+                .param("date", "Sep 11, 2026").param("deductionDate", "2026-09-12").param("truckId", "3")
                 .param("totalDestination", "Route").param("measurementId", "4").param("status", "DEDUCTED"))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl(BASE));
         verify(service).saveForm(argThat(dto -> dto.getId() == 7L && dto.getStatus() == sv.timdev.dto.Status.DEDUCTED), same(user));
         clearInvocations(service);
-        mvc.perform(post(BASE + "/save").locale(Locale.ENGLISH).param("date", "Sep 11, 2026")
+        mvc.perform(post(BASE + "/save").locale(Locale.ENGLISH).param("date", "Sep 11, 2026").param("deductionDate", "2026-09-12")
                 .param("truckId", "3").param("totalDestination", "Route").param("measurementId", "4")
                 .param("status", "UNKNOWN"))
                 .andExpect(view().name("temporary/company-trucks/form"))
@@ -264,7 +264,7 @@ class TemporaryCompanyTruckControllerTest {
     private void fill(Sheet sheet, int index, boolean excelDate) {
         Row row = sheet.createRow(index);
         Object[] values = {excelDate ? DATE : DATE.toString(), "00123", null, "D-1", 125.5, 0.4,
-                "MODERATE", 50.25, "Additional fuel", 45.75, "Note"};
+                "MODERATE", 50.25, "Additional fuel", 45.75, excelDate ? DATE.plusDays(1) : DATE.plusDays(1).toString(), "Note"};
         for (int i = 0; i < values.length; i++) {
             if (values[i] == null) continue;
             Cell cell = row.createCell(i); cell.setCellStyle(sheet.getColumnStyle(i));

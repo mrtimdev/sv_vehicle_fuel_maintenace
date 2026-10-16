@@ -47,7 +47,7 @@ public class TemporaryCompanySmallTruckMatchingService {
             unlink(linked);
         }
         repository
-                .findUnlinkedByLicensePlateAndDate(company.getTruck().getLicensePlate(), company.getDate())
+                .findUnlinkedByLicensePlateAndDeductionDate(company.getTruck().getLicensePlate(), company.getDeductionDate())
                 .stream()
                 .filter(temporary -> CompanySmallTruckRecordMatch.matches(temporary, company))
                 .findFirst()
@@ -64,8 +64,8 @@ public class TemporaryCompanySmallTruckMatchingService {
             }
             unlink(temporary);
         }
-        companyRepository.findUnlinkedByLicensePlateAndDate(
-                temporary.getTruck().getLicensePlate(), temporary.getDate())
+        companyRepository.findUnlinkedByLicensePlateAndDeductionDate(
+                temporary.getTruck().getLicensePlate(), temporary.getDeductionDate())
                 .stream()
                 .filter(company -> CompanySmallTruckRecordMatch.matches(temporary, company))
                 .findFirst()
@@ -80,9 +80,9 @@ public class TemporaryCompanySmallTruckMatchingService {
         Map<SearchKey, List<CompanySmallTruck>> candidates = new HashMap<>();
         boolean limitReached = false;
         for (TemporaryCompanySmallTruck temporary : pending) {
-            var key = new SearchKey(temporary.getDate(), temporary.getTruck().getLicensePlate());
+            var key = new SearchKey(temporary.getDeductionDate(), temporary.getTruck().getLicensePlate());
             var company = candidates.computeIfAbsent(key,
-                    k -> companyRepository.findSyncPreviewCandidates(k.plate(), k.date()))
+                    k -> companyRepository.findSyncPreviewCandidatesByDeductionDate(k.plate(), k.date()))
                     .stream().filter(c -> !reserved.contains(c.getId())
                             && CompanySmallTruckRecordMatch.matches(temporary, c))
                     .findFirst().orElse(null);
@@ -127,7 +127,7 @@ public class TemporaryCompanySmallTruckMatchingService {
     private void deduct(TemporaryCompanySmallTruck temporary, CompanySmallTruck company, User user) {
         temporary.setCompanySmallTruck(company);
         company.setStatus(Status.DEDUCTED);
-        company.setDeductedAt(company.getDate().atTime(LocalTime.now()));
+        company.setDeductedAt(company.getDeductionDate().atTime(LocalTime.now()));
         company.setDeductedBy(user);
         temporary.setStatus(Status.DEDUCTED);
         temporary.setUpdatedBy(user);

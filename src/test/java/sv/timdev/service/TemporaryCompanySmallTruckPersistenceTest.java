@@ -115,11 +115,12 @@ class TemporaryCompanySmallTruckPersistenceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"date", "truck", "destination", "km", "fuel", "totalFuel", "note", "status"})
+    @ValueSource(strings = {"date", "deductionDate", "truck", "destination", "km", "fuel", "totalFuel", "note", "status"})
     void rejectsInvalidTemporaryFormData(String field) {
         var dto = dto();
         switch (field) {
             case "date" -> dto.setDate(null);
+            case "deductionDate" -> dto.setDeductionDate(null);
             case "truck" -> dto.setTruckId(Long.MAX_VALUE);
             case "destination" -> dto.setTotalDestination(" ");
             case "km" -> dto.setTotalKm(Double.NaN);
@@ -164,13 +165,13 @@ class TemporaryCompanySmallTruckPersistenceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"date", "plate", "destination", "km", "measurement", "fuel", "totalFuel"})
+    @ValueSource(strings = {"deductionDate", "plate", "destination", "km", "measurement", "fuel", "totalFuel"})
     void differingMatchFieldOrTruckLeavesBothUnlinked(String field) {
         var temp = dto();
         Long tempId = service.saveForm(temp, user).getId();
         var request = companyDto();
         switch (field) {
-            case "date" -> request.setDate(request.getDate().plusDays(1));
+            case "deductionDate" -> request.setDeductionDate(request.getDeductionDate().plusDays(1));
             case "plate" -> {
                 var other = new Truck(); other.setLicensePlate("OTHER-123"); trucks.saveAndFlush(other);
                 request.setTruckId(other.getId());
@@ -300,7 +301,7 @@ class TemporaryCompanySmallTruckPersistenceTest {
     @Test
     void temporaryEditFindsAndThenReplacesItsCompanyMatch() {
         Long firstMainId = originalService.createTruck(companyDto()).getId();
-        var next = companyDto(); next.setDate(next.getDate().plusDays(1));
+        var next = companyDto(); next.setDate(next.getDate().plusDays(1)); next.setDeductionDate(next.getDeductionDate().plusDays(1));
         Long nextMainId = originalService.createTruck(next).getId();
         var temporary = dto(); temporary.setLitreQuantity(99.0);
         Long tempId = service.saveForm(temporary, user).getId();
@@ -309,7 +310,7 @@ class TemporaryCompanySmallTruckPersistenceTest {
         service.saveForm(edit, user);
         entityManager.flush(); entityManager.clear();
         assertPair(firstMainId, tempId);
-        edit = service.getForm(tempId); edit.setDate(next.getDate());
+        edit = service.getForm(tempId); edit.setDate(next.getDate()); edit.setDeductionDate(next.getDeductionDate());
         service.saveForm(edit, user);
         entityManager.flush(); entityManager.clear();
         assertPair(nextMainId, tempId);
@@ -392,9 +393,50 @@ class TemporaryCompanySmallTruckPersistenceTest {
         assertTrue(originals.existsById(saved.getId())); assertTrue(bigTruckRecords.existsById(savedBig.getId()));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"form", "import"})
+    void deductionDateMatchesAcrossDifferentRecordDatesAndInvoicesRoundTrip(String flow) {
+        var main = companyDto(); main.setDate(LocalDate.of(2026, 8, 1));
+        main.setDeductionDate(LocalDate.of(2026, 10, 15));
+        Long mainId = originalService.createTruck(main).getId();
+        var request = dto(); request.setDate(LocalDate.of(2026, 9, 1)); request.setDeductionDate(main.getDeductionDate());
+        request.setKhb(1); request.setCoke(2); request.setFsmcg(3); request.setOther(4);
+        Long tempId = (flow.equals("form") ? service.saveForm(request, user) : service.saveImport(request, user)).getId();
+        entityManager.flush(); entityManager.clear();
+        assertPair(mainId, tempId);
+        assertEquals(main.getDeductionDate(), originals.findById(mainId).orElseThrow().getDeductedAt().toLocalDate());
+        var saved = repository.findById(tempId).orElseThrow();
+        assertEquals(request.getDeductionDate(), saved.getDeductionDate());
+        assertEquals(10, saved.getInvoice().getTotal()); assertEquals(2, saved.getInvoice().getCoke());
+        var edit = service.getForm(tempId); assertEquals(3, edit.getFsmcg()); assertEquals(4, edit.getOther());
+        edit.setCoke(5); service.saveForm(edit, user); entityManager.flush(); entityManager.clear();
+        assertEquals(5, repository.findById(tempId).orElseThrow().getInvoice().getCoke());
+        service.delete(tempId); entityManager.flush();
+        assertEquals(0L, entityManager.createQuery("select count(i) from TemporarySmallTruckInvoice i", Long.class).getSingleResult());
+        assertTrue(originals.existsById(mainId));
+    }
+
+    @Test
+    void previewAndConfirmedSyncUseDeductionDateAndRecheckChangedPairs() {
+        var request = dto(); request.setDeductionDate(LocalDate.of(2026, 10, 15));
+        Long tempId = service.saveImport(request, user).getId();
+        var main = companyDto(); main.setDate(main.getDate().plusDays(5)); main.setDeductionDate(request.getDeductionDate().plusDays(1));
+        Long mainId = originalService.createTruck(main).getId();
+        assertTrue(service.previewPendingSync().matches().isEmpty());
+        var company = originals.findById(mainId).orElseThrow(); company.setDeductionDate(request.getDeductionDate());
+        entityManager.flush(); entityManager.clear();
+        var preview = service.previewPendingSync(); assertEquals(1, preview.matches().size());
+        assertEquals("Deduction Date", preview.matches().get(0).fields().get(0).label());
+        assertEquals(request.getDeductionDate(), preview.matches().get(0).date());
+        company = originals.findById(mainId).orElseThrow(); company.setDeductionDate(request.getDeductionDate().plusDays(1));
+        entityManager.flush();
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> service.deductPendingMatch(tempId, mainId, user));
+    }
+
     private CompanySmallTruckRequestDTO companyDto() {
         var dto = new CompanySmallTruckRequestDTO();
-        dto.setDate(LocalDate.of(2026, 9, 10)); dto.setTruckId(truck.getId()); dto.setLicensePlate("00123");
+        dto.setDate(LocalDate.of(2026, 9, 10)); dto.setDeductionDate(LocalDate.of(2026, 9, 10)); dto.setTruckId(truck.getId()); dto.setLicensePlate("00123");
         dto.setTotalDestination("Depot to Port"); dto.setTotalKm(100.0); dto.setMeasurement("Per trip");
         dto.setLitreQuantity(40.25); dto.setTotalOilsChange(45.75);
         dto.setCreatedBy(user.getId()); dto.setUpdatedBy(user.getId());
@@ -403,7 +445,7 @@ class TemporaryCompanySmallTruckPersistenceTest {
 
     private TemporaryCompanySmallTruckRequestDTO dto() {
         var dto = new TemporaryCompanySmallTruckRequestDTO();
-        dto.setDate(LocalDate.of(2026, 9, 10)); dto.setTruckId(truck.getId()); dto.setLicensePlate("00123");
+        dto.setDate(LocalDate.of(2026, 9, 10)); dto.setDeductionDate(LocalDate.of(2026, 9, 10)); dto.setTruckId(truck.getId()); dto.setLicensePlate("00123");
         dto.setTotalDestination("Depot to Port"); dto.setTotalKm(100.0); dto.setMeasurement("Per trip");
         dto.setLitreQuantity(40.25); dto.setTotalOilsChange(45.75);
         return dto;

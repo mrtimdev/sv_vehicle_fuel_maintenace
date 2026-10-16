@@ -1,0 +1,53 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
+<div th:fragment="details" class="truck-details-content">
+    <section class="truck-details-identity">
+        <div><span class="truck-details-eyebrow" th:text="${'Record #' + record.id}"></span><h3 th:text="${record.truck?.licensePlate ?: '—'}"></h3><p th:text="${record.date != null ? #temporals.format(record.date, 'dd MMM yyyy') : '—'}"></p></div>
+        <span class="truck-details-status" th:text="${record.status}"></span>
+    </section>
+    <section class="truck-details-metrics" aria-label="Fuel summary">
+        <div><span>Fuel quantity</span><strong th:text="${record.litreQuantityFormat}"></strong></div>
+        <div><span>Loan</span><strong th:text="${balance?.loanQuantityFormat ?: '—'}"></strong></div>
+        <div><span>Remaining fuel</span><strong th:text="${balance?.remainingQuantityFormat ?: '—'}"></strong></div>
+    </section>
+    <section class="truck-details-section"><h3><i class="fas fa-route" aria-hidden="true"></i> Trip details</h3>
+        <dl class="truck-details-grid">
+            <div><dt>Destination</dt><dd th:text="${record.totalDestination ?: '—'}"></dd></div>
+            <div><dt>Distance</dt><dd th:text="${record.totalKmFormat}"></dd></div>
+            <div><dt>Measurement</dt><dd th:text="${record.measurement ?: '—'}"></dd></div>
+            <div><dt>Average</dt><dd th:text="${record.averageFormat}"></dd></div>
+            <div><dt>Deduction Date</dt><dd th:text="${record.deductionDate ?: '—'}"></dd></div>
+            <div><dt>Other oils</dt><dd th:text="${record.otherOils ?: '—'}"></dd></div>
+            <div><dt>Revise status</dt><dd th:text="${record.reviseStatus}"></dd></div>
+            <div><dt>Delivery order</dt><dd th:text="${record.deliveryOrder?.number ?: '—'}"></dd></div>
+        </dl>
+        <p th:if="${record.deliveryOrder?.attachmentName != null}"><a th:href="@{/company-trucks/{id}/delivery-order/attachment(id=${record.id})}" th:text="${record.deliveryOrder.attachmentName}">Download attachment</a></p>
+    </section>
+    <section class="truck-details-section" th:with="invoice=${record.destination?.invoice},verify=${record.destination?.invoice?.verify}"><h3><i class="fas fa-receipt" aria-hidden="true"></i> Invoice verification</h3>
+        <p th:if="${invoice == null}" class="truck-details-muted">No invoice information recorded.</p>
+        <div th:if="${invoice != null}" class="truck-details-invoices">
+            <div th:each="field : ${ {'khb','generalCargo','blSoNo','eirOut','eirIn','deliveryNote','receipt','other'} }" class="truck-details-invoice">
+                <div><strong th:text="${field == 'khb' ? 'KHB' : (field == 'generalCargo' ? 'General Cargo' : (field == 'blSoNo' ? 'BL/SO' : (field == 'eirOut' ? 'EIR Out' : (field == 'eirIn' ? 'EIR In' : (field == 'deliveryNote' ? 'Delivery Note' : (field == 'receipt' ? 'Receipt' : 'Other'))))))}"></strong><span th:text="${invoice.getFieldQuantity(field)}"></span></div>
+                <span th:if="${verify == null or verify.getFieldVerified(field) == null}" class="truck-details-pending">Pending</span>
+                <span th:if="${verify != null and verify.isFieldVerified(field)}" class="truck-details-approved">Sufficient</span>
+                <span th:if="${verify != null and verify.isFieldRejected(field)}" class="truck-details-rejected">Missing</span>
+                <p th:if="${verify != null and verify.isFieldRejected(field)}" th:text="${verify.getFieldReason(field) ?: '—'}"></p>
+            </div>
+        </div>
+        <p th:if="${verify != null}" class="truck-details-muted"><span th:text="${'Reviewed by ' + (verify.verifiedBy?.fullName() ?: '—')}"></span> · <span th:text="${verify.verifiedAt != null ? #temporals.format(verify.verifiedAt, 'dd MMM yyyy, hh:mm a') : '—'}"></span></p>
+    </section>
+    <section class="truck-details-section"><h3><i class="fas fa-history" aria-hidden="true"></i> Activity</h3>
+        <dl class="truck-details-grid">
+            <div><dt>Created by</dt><dd th:text="${record.createdBy?.fullName() ?: '—'}"></dd></div>
+            <div><dt>Created at</dt><dd th:text="${record.createdAt != null ? #temporals.format(record.createdAt, 'dd MMM yyyy, hh:mm a') : '—'}"></dd></div>
+            <div><dt>Updated by</dt><dd th:text="${record.updatedBy?.fullName() ?: '—'}"></dd></div>
+            <div><dt>Updated at</dt><dd th:text="${record.updatedAt != null ? #temporals.format(record.updatedAt, 'dd MMM yyyy, hh:mm a') : '—'}"></dd></div>
+            <div><dt>Deducted by</dt><dd th:text="${record.deductedBy?.fullName() ?: '—'}"></dd></div>
+            <div><dt>Deducted at</dt><dd th:text="${record.deductedAt != null ? #temporals.format(record.deductedAt, 'dd MMM yyyy, hh:mm a') : '—'}"></dd></div>
+            <div><dt>Clear status</dt><dd th:text="${record.clearStatus}"></dd></div>
+            <div><dt>Cleared by</dt><dd th:text="${record.clearedBy?.fullName() ?: '—'}"></dd></div>
+            <div><dt>Cleared at</dt><dd th:text="${record.clearedAt != null ? #temporals.format(record.clearedAt, 'dd MMM yyyy, hh:mm a') : '—'}"></dd></div>
+        </dl>
+    </section>
+    <section class="truck-details-section"><h3>Notes</h3><p class="truck-details-note" th:text="${record.note ?: 'No notes recorded.'}"></p></section>
+</div>
+</body></html>

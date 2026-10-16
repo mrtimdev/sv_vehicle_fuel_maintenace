@@ -55,6 +55,7 @@ class TemporaryCompanyTruckViewTest {
         var entry = new TemporaryCompanyTruck(); entry.setId(7L); entry.setTruck(truck());
         entry.setDate(LocalDate.of(2026, 9, 11)); entry.setMeasurement(Measurement.MODERATE);
         entry.setLitreQuantity(50.0);
+        var linked = new sv.timdev.entity.CompanyTruck(); linked.setId(8L); entry.setCompanyTruck(linked);
         var model = new HashMap<String, Object>(Map.of("trucks", List.of(entry), "pageSize", "20",
                 "startIndex", 1, "endIndex", 1, "totalElements", 1, "currentPage", 0, "totalPages", 1));
         for (Status status : Status.values()) {
@@ -62,6 +63,7 @@ class TemporaryCompanyTruckViewTest {
             for (String permission : List.of("", "TEMPORARY_COMPANY_TRUCK_UPDATE", "TEMPORARY_COMPANY_TRUCK_DELETE", "ROLE_ADMIN")) {
                 authenticate("ROLE_USER", "TEMPORARY_COMPANY_TRUCK_ACCESS", permission);
                 String html = render("index", model);
+                assertEquals(status == Status.DEDUCTED, html.contains("/temporary/company-trucks/7/company-details"));
                 boolean edit = permission.equals("ROLE_ADMIN") || permission.endsWith("_UPDATE");
                 boolean delete = permission.equals("ROLE_ADMIN") || permission.endsWith("_DELETE");
                 assertEquals(edit, html.contains("href=\"/temporary/company-trucks/edit/7\""));

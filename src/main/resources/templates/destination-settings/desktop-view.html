@@ -47,8 +47,8 @@
     </div>
 
     <!-- Table -->
-    <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
-        <table class="w-full border-collapse border border-gray-300 dark:border-gray-700">
+    <div class="ds-table-scroll" tabindex="0" role="region" aria-label="Destination settings table">
+        <table class="ds-table">
             <thead>
                 <tr class="bg-gray-200 dark:bg-gray-700 text-left transition-colors duration-300">
                     <th class="checkbox-cell p-3 text-center border border-gray-300 dark:border-gray-700">
@@ -56,21 +56,21 @@
                     </th>
                     <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{no}" style="width: 10px;">No</th>
                     <th class="text-center p-3 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
-                        <a th:href="@{/destination-settings(sortBy='code', order=${order == 'asc' ? 'desc' : 'asc'})}" th:text="#{code}">
+                        <a th:href="@{/destination-settings(sortBy='code', order=${order == 'asc' ? 'desc' : 'asc'}, size=${pageSize}, search=${search})}" th:text="#{code}">
                             Code
                         </a>
                     </th>
                     <th class="p-3 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
-                        <a th:href="@{/destination-settings(sortBy='name', order=${order == 'asc' ? 'desc' : 'asc'})}" th:text="#{destination}">
+                        <a th:href="@{/destination-settings(sortBy='name', order=${order == 'asc' ? 'desc' : 'asc'}, size=${pageSize}, search=${search})}" th:text="#{destination}">
                             Destination
                         </a>
                     </th>
-                    <th class="text-center p-3 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
-                        <a th:href="@{/destination-settings(sortBy='distance', order=${order == 'asc' ? 'desc' : 'asc'})}" th:text="#{distance_header}">
+                    <th class="ds-distance text-center p-3 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
+                        <a th:href="@{/destination-settings(sortBy='distance', order=${order == 'asc' ? 'desc' : 'asc'}, size=${pageSize}, search=${search})}" th:text="#{distance_header}">
                             Distance
                         </a>
                     </th>
-                    <th class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{actions}">Actions</th>
+                    <th class="ds-actions p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700" th:text="#{actions}">Actions</th>
                 </tr>
             </thead>
 
@@ -89,18 +89,18 @@
 
                     <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${item.code}"></td>
                     <td class="p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${item.name}"></td>
-                    <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${item.getDistanceFormat()}"></td>
+                    <td class="ds-distance text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700" th:text="${item.getDistanceFormat()}"></td>
 
-                    <td class="p-3 text-center border">
+                    <td class="ds-actions p-3 text-center border border-gray-300 dark:border-gray-700">
                         <div sec:authorize="hasAuthority('DESTINATION_SETTINGS_UPDATE') || hasAuthority('DESTINATION_SETTINGS_DELETE')">
                             <a sec:authorize="hasAuthority('DESTINATION_SETTINGS_UPDATE')" th:href="@{'/destination-settings/edit/' + ${item.id}}" 
-                            class="text-blue-600 hover:underline mr-2">
+                            class="ds-action ds-action-edit">
                                 Edit
                             </a>
                             
                             <a sec:authorize="hasAuthority('DESTINATION_SETTINGS_DELETE')" th:href="@{'/destination-settings/delete/' + ${item.id}}" 
                             onclick="return confirm('Are you sure?')"
-                            class="text-red-600 hover:underline ml-2">
+                            class="ds-action ds-action-delete">
                                 Delete
                             </a>
                         </div>
@@ -129,52 +129,7 @@
         </div>
         
         <!-- Pagination -->
-        <div class="flex items-center space-x-2" th:if="${totalPages > 1}">
-            <!-- First Page -->
-            <a th:href="@{/destination-settings(page=0, size=${pageSize}, sortBy=${sortBy}, order=${order}, search=${search})}"
-               th:if="${currentPage > 0}"
-               class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-               title="First Page">
-                <i class="fa fa-angle-double-left"></i>
-            </a>
-            
-            <!-- Previous Page -->
-            <a th:href="@{/destination-settings(page=${currentPage - 1}, size=${pageSize}, sortBy=${sortBy}, order=${order}, search=${search})}"
-               th:if="${currentPage > 0}"
-               class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-               title="Previous Page">
-                <i class="fa fa-angle-left"></i>
-            </a>
-            
-            <!-- Page Numbers -->
-            <div class="flex items-center space-x-1">
-                <span th:each="i : ${#numbers.sequence(0, totalPages-1)}">
-                    <a th:href="@{/destination-settings(page=${i}, size=${pageSize}, sortBy=${sortBy}, order=${order}, search=${search})}"
-                       th:text="${i + 1}"
-                       th:classappend="${i == currentPage} ? 
-                           'bg-blue-500 text-white border-blue-500' : 
-                           'text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'"
-                       class="px-3 py-2 border rounded-md text-sm">
-                    </a>
-                </span>
-            </div>
-            
-            <!-- Next Page -->
-            <a th:href="@{/destination-settings(page=${currentPage + 1}, size=${pageSize}, sortBy=${sortBy}, order=${order}, search=${search})}"
-               th:if="${currentPage < totalPages - 1}"
-               class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-               title="Next Page">
-                <i class="fa fa-angle-right"></i>
-            </a>
-            
-            <!-- Last Page -->
-            <a th:href="@{/destination-settings(page=${totalPages - 1}, size=${pageSize}, sortBy=${sortBy}, order=${order}, search=${search})}"
-               th:if="${currentPage < totalPages - 1}"
-               class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-               title="Last Page">
-                <i class="fa fa-angle-double-right"></i>
-            </a>
-        </div>
+        <div th:replace="~{destination-settings/pagination :: pages}"></div>
     </div>
 </div>
 </html>

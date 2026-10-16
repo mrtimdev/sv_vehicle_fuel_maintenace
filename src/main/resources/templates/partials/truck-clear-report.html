@@ -1,7 +1,15 @@
 <!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
 <form th:fragment="control(record, basePath)"
-    th:if="${record.status.name() == 'PENDING' and record.clearStatus.name() == 'PENDING' and fuelBalance.depleted}"
-    th:action="@{${basePath} + '/user-record/' + ${record.id} + '/clear'}" method="post" class="mt-3">
+    th:if="${record.status.name() == 'PENDING' and record.clearStatus.name() == 'PENDING' and fuelBalance.depleted and !maintenanceBlocked}"
+    th:action="@{${basePath} + '/user-record/' + ${record.id} + '/clear'}" method="post" class="truck-clear-report mt-3"
+    th:classappend="${!invoiceOk} ? 'hidden' : ''"
+    th:attr="data-verify-url=${basePath == '/company-trucks' ? '/api/destination-invoices/verify-all' : '/api/small-truck-invoices/verify-all'}">
+    <button type="submit" class="w-full rounded-lg border border-red-300 bg-white px-4 py-3 text-sm font-semibold text-red-700 hover:bg-red-50 dark:bg-gray-800 dark:border-red-700 dark:text-red-300"
+        th:text="#{clear_from_report}">Clear from report</button>
+</form>
+<form th:fragment="admin-small-index(record)"
+    th:if="${currentUser != null and currentUser.user.role.name() == 'ADMIN' and record.status.name() == 'PENDING' and record.clearStatus.name() == 'PENDING' and fuelBalance.depleted}"
+    th:action="@{/company-small-trucks/{id}/clear(id=${record.id})}" method="post" class="mt-2">
     <button type="submit" class="w-full rounded-lg border border-red-300 bg-white px-4 py-3 text-sm font-semibold text-red-700 hover:bg-red-50 dark:bg-gray-800 dark:border-red-700 dark:text-red-300"
         th:text="#{clear_from_report}">Clear from report</button>
 </form>

@@ -58,7 +58,7 @@ public class FuelShiftService {
 
     @Transactional(readOnly = true)
     public boolean cabinetSetupRequired(User user) {
-        return settings.getSetting().isRequireFuelCabinetSetup() && assignedCabinets(user).isEmpty();
+        return user.getRole() != RoleType.ADMIN && settings.getSetting().isRequireFuelCabinetSetup() && assignedCabinets(user).isEmpty();
     }
 
     @Transactional(readOnly = true)
@@ -372,7 +372,7 @@ public class FuelShiftService {
         lock();
         var setting = settings.getSetting();
         boolean unassigned = assignedCabinets(user).isEmpty();
-        if (setting.isRequireFuelCabinetSetup() && unassigned)
+        if (setting.isRequireFuelCabinetSetup() && unassigned && user.getRole() != RoleType.ADMIN)
             throw new IllegalArgumentException(message("fuel_shift.setup.required_help",
                     "An administrator must assign a fuel cabinet to your account before you can access company-truck fuel records."));
         boolean required = setting.isRequireFuelShift() && !unassigned;

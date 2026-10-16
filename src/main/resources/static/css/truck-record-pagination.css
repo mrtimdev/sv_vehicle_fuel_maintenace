@@ -1,0 +1,20 @@
+#content-body:has(.truck-record-pagination) { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+.truck-record-pagination { position: fixed; bottom: 0; left: var(--record-pagination-left, 0px); right: 0; z-index: 30; border-top: 1px solid #e2e8f0; background: rgba(255, 255, 255, 0.88); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); color-scheme: light; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 16px #0f172a0a; }
+.truck-record-pagination-inner { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 960px; margin: 0 auto; }
+.truck-record-page-links { display: flex; gap: 4px; min-width: 0; overflow-x: auto; }
+.truck-record-pagination a, .truck-record-pagination button, .truck-record-page-links > span { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 10px; color: #334155; background: #f8fafc; font-size: 14px; white-space: nowrap; }
+.truck-record-pagination a:hover, .truck-record-pagination button:hover { background: #eff6ff; border-color: #93c5fd; }
+.truck-record-pagination a[aria-current="page"], .truck-record-pagination .truck-record-back-top { background: #2563eb; border-color: #2563eb; color: white; }
+.truck-record-pagination :focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+.dark .truck-record-pagination { background: rgba(17, 24, 39, 0.88); border-color: #374151; color-scheme: dark; box-shadow: 0 -4px 16px #00000033; }
+.dark .truck-record-pagination a, .dark .truck-record-pagination button, .dark .truck-record-page-links > span { color: #e5e7eb; background: #1f2937; border-color: #4b5563; }
+.dark .truck-record-pagination a[aria-current="page"], .dark .truck-record-pagination .truck-record-back-top { background: #2563eb; border-color: #3b82f6; color: white; }
+.dark .truck-record-pagination a:hover, .dark .truck-record-pagination button:hover { background: #374151; border-color: #60a5fa; }
+.truck-record-pagination a[aria-current="page"]:hover, .truck-record-pagination .truck-record-back-top:hover { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+.dark .truck-record-pagination a[aria-current="page"]:hover, .dark .truck-record-pagination .truck-record-back-top:hover { background: #1d4ed8; border-color: #60a5fa; color: #ffffff; }
+.dark .truck-record-pagination :focus-visible { outline-color: #93c5fd; }
+@supports not ((backdrop-filter: blur(5px)) or (-webkit-backdrop-filter: blur(5px))) {
+    .truck-record-pagination { background: #ffffff; }
+    .dark .truck-record-pagination { background: #111827; }
+}
+@media (max-width: 480px) { .truck-record-pagination { padding-left: 8px; padding-right: 8px; } .truck-record-pagination-inner { gap: 6px; } .truck-record-pagination a, .truck-record-page-links > span { padding: 8px; } .truck-record-page-links { flex: 1; } }

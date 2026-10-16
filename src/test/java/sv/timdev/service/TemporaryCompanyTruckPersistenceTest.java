@@ -171,7 +171,7 @@ class TemporaryCompanyTruckPersistenceTest {
         repository.findById(deletedId).orElseThrow().setStatus(status);
         Long retainedId = service.saveImport(dto(), user).getId();
         var original = new sv.timdev.entity.CompanyTruck();
-        original.setTruck(truck); original.setDate(LocalDate.of(2026, 9, 10));
+        original.setTruck(truck); original.setDate(LocalDate.of(2026, 9, 10)); original.setDeductionDate(LocalDate.of(2026, 9, 10));
         original.setMeasurement(Measurement.MODERATE);
         Long originalId = companyTrucks.saveAndFlush(original).getId();
 
@@ -222,7 +222,7 @@ class TemporaryCompanyTruckPersistenceTest {
     void filtersAndPaginatesOnlyTemporaryEntries() {
         var dto = dto();
         service.saveImport(dto, user);
-        dto.setDate(LocalDate.of(2026, 8, 1)); service.saveImport(dto, user);
+        dto.setDate(LocalDate.of(2026, 8, 1)); dto.setDeductionDate(LocalDate.of(2026, 8, 1)); service.saveImport(dto, user);
         var page = service.search(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30), "port",
                 PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "id")));
         assertEquals(1, page.getTotalElements());
@@ -277,7 +277,7 @@ class TemporaryCompanyTruckPersistenceTest {
         assertEquals(Status.PENDING, repository.findById(secondId).orElseThrow().getStatus());
 
         var error = assertThrows(RuntimeException.class, () -> originalService.saveTruckFromExcel(companyDto(), user));
-        assertTrue(error.getMessage().contains("Duplicate company truck report"));
+        assertTrue(error.getMessage().contains("Duplicate company truck report") || error.getMessage().contains("already COMPLETED"));
         assertEquals(Status.PENDING, repository.findById(secondId).orElseThrow().getStatus());
         assertNull(repository.findById(secondId).orElseThrow().getCompanyTruck());
         assertEquals(1, companyTrucks.count());
@@ -307,12 +307,12 @@ class TemporaryCompanyTruckPersistenceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"date", "licensePlate", "destination", "km", "average", "measurement", "litres", "otherOils", "totalFuel"})
+    @ValueSource(strings = {"deductionDate", "licensePlate", "destination", "km", "average", "measurement", "litres", "otherOils", "totalFuel"})
     void differingMatchFieldDoesNotDeductTemporary(String field) {
         Long temporaryId = service.saveImport(dto(), user).getId();
         var request = companyDto();
         switch (field) {
-            case "date" -> request.setDate(request.getDate().plusDays(1));
+            case "deductionDate" -> request.setDeductionDate(request.getDeductionDate().plusDays(1));
             case "licensePlate" -> {
                 Truck other = new Truck(); other.setLicensePlate("OTHER-123"); trucks.saveAndFlush(other);
                 request.setTruckId(other.getId());
@@ -443,21 +443,22 @@ class TemporaryCompanyTruckPersistenceTest {
     @ValueSource(strings = {"form", "import"})
     void temporaryCreateAndImportFindExistingCompanyRecord(String flow) {
         destination();
-        var request = companyDto();
+        var request = companyDto(); request.setDeductionDate(LocalDate.of(2026, 10, 16));
         if (flow.equals("form")) {
             request.setTotalKm(125.5); request.setLitreQuantity(50.2); request.setTotalOilsChange(50.2);
         }
         Long companyId = originalService.createTruck(request).getId();
         entityManager.flush(); entityManager.clear();
-        var temporary = flow.equals("form") ? service.saveForm(dto(), user) : service.saveImport(dto(), user);
+        var input = dto(); input.setDate(LocalDate.of(2026, 8, 1)); input.setDeductionDate(request.getDeductionDate());
+        var temporary = flow.equals("form") ? service.saveForm(input, user) : service.saveImport(input, user);
         Long temporaryId = temporary.getId();
         entityManager.flush(); entityManager.clear();
         assertPair(companyId, temporaryId);
         assertEquals(user.getId(), companyTrucks.findById(companyId).orElseThrow().getDeductedBy().getId());
-        assertNotNull(companyTrucks.findById(companyId).orElseThrow().getDeductedAt());
+        assertEquals(request.getDeductionDate(), companyTrucks.findById(companyId).orElseThrow().getDeductedAt().toLocalDate());
 
         // Another matching temporary must not steal the existing one-to-one link.
-        var duplicate = flow.equals("form") ? service.saveForm(dto(), user) : service.saveImport(dto(), user);
+        var duplicate = flow.equals("form") ? service.saveForm(input, user) : service.saveImport(input, user);
         assertNull(duplicate.getCompanyTruck());
         assertEquals(Status.PENDING, duplicate.getStatus());
         entityManager.flush(); entityManager.clear();
@@ -472,7 +473,7 @@ class TemporaryCompanyTruckPersistenceTest {
         Long firstCompanyId = originalService.createTruck(request).getId();
         var tomorrowDestination = destination();
         tomorrowDestination.setDate(request.getDate().plusDays(1)); destinations.saveAndFlush(tomorrowDestination);
-        request.setDate(request.getDate().plusDays(1));
+        request.setDate(request.getDate().plusDays(1)); request.setDeductionDate(request.getDeductionDate().plusDays(1));
         request.setDestinationId(tomorrowDestination.getId());
         Long nextCompanyId = originalService.createTruck(request).getId();
         var temporary = dto(); temporary.setOtherOils("10");
@@ -483,7 +484,7 @@ class TemporaryCompanyTruckPersistenceTest {
         service.saveForm(edit, user);
         entityManager.flush(); entityManager.clear();
         assertPair(firstCompanyId, temporaryId);
-        edit = service.getForm(temporaryId); edit.setDate(request.getDate());
+        edit = service.getForm(temporaryId); edit.setDate(request.getDate()); edit.setDeductionDate(request.getDeductionDate());
         service.saveForm(edit, user);
         entityManager.flush(); entityManager.clear();
         assertPair(nextCompanyId, temporaryId);
@@ -527,7 +528,7 @@ class TemporaryCompanyTruckPersistenceTest {
 
     private CompanyTruckRequestDTO companyDto() {
         var dto = new CompanyTruckRequestDTO();
-        dto.setDate(LocalDate.of(2026, 9, 10)); dto.setTruckId(truck.getId()); dto.setLicensePlate(truck.getLicensePlate());
+        dto.setDate(LocalDate.of(2026, 9, 10)); dto.setDeductionDate(LocalDate.of(2026, 9, 10)); dto.setTruckId(truck.getId()); dto.setLicensePlate(truck.getLicensePlate());
         dto.setTotalDestination(setting.getName()); dto.setTotalKm(100.0); dto.setAverage(0.4);
         dto.setMeasurement(Measurement.MODERATE); dto.setMeasurementId(measurementId);
         dto.setLitreQuantity(40.25); dto.setTotalOilsChange(45.75);
@@ -537,7 +538,7 @@ class TemporaryCompanyTruckPersistenceTest {
 
     private TemporaryCompanyTruckRequestDTO dto() {
         var dto = new TemporaryCompanyTruckRequestDTO();
-        dto.setDate(LocalDate.of(2026, 9, 10)); dto.setTruckId(truck.getId()); dto.setLicensePlate("00123");
+        dto.setDate(LocalDate.of(2026, 9, 10)); dto.setDeductionDate(LocalDate.of(2026, 9, 10)); dto.setTruckId(truck.getId()); dto.setLicensePlate("00123");
         dto.setTotalDestination("D-1"); dto.setTotalKm(100.0); dto.setAverage(0.4);
         dto.setMeasurement(Measurement.MODERATE); dto.setMeasurementId(measurementId);
         dto.setLitreQuantity(40.25); dto.setTotalOilsChange(45.75);

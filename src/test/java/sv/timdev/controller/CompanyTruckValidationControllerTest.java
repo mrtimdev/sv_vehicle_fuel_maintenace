@@ -37,6 +37,7 @@ class CompanyTruckValidationControllerTest {
     @Mock NotificationService notifications;
     @Mock FuelLoanService fuelLoanService;
     @Mock FuelShiftService fuelShiftService;
+    @Mock TruckMaintenanceOperationGate maintenanceOperationGate;
     @Mock CustomUserDetails principal;
     @InjectMocks CompanyTruckController controller;
     private User user;
@@ -94,6 +95,10 @@ class CompanyTruckValidationControllerTest {
                 verification.setOtherReason("No slips issued");
             }
         }
+        if (complete) {
+            verification.setOtherVerified(false);
+            verification.setOtherReason("No slips issued");
+        }
         destination.getInvoice().setVerify(verification);
         var truck = new Truck(); truck.setLicensePlate("TEST-1");
         var record = new CompanyTruck(); record.setId(1L); record.setTruck(truck);
@@ -116,7 +121,7 @@ class CompanyTruckValidationControllerTest {
         var truck = new Truck(); truck.setId(2L); truck.setLicensePlate("ABC-123");
         when(truckService.findById(2L)).thenReturn(Optional.of(truck));
         when(truckService.getAll()).thenReturn(List.of(truck));
-        var dto = new CompanyTruckRequestDTO(); dto.setTruckId(2L); dto.setDate(LocalDate.of(2026, 9, 10));
+        var dto = new CompanyTruckRequestDTO(); dto.setTruckId(2L); dto.setDate(LocalDate.of(2026, 9, 10)); dto.setDeductionDate(LocalDate.of(2026, 9, 10));
         dto.setTotalDestination("D-1"); dto.setNote("Keep this note"); return dto;
     }
 }

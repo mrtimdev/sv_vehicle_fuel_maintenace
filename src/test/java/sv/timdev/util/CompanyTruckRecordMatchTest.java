@@ -68,16 +68,43 @@ class CompanyTruckRecordMatchTest {
         assertFalse(CompanyTruckRecordMatch.matches(temporary, company));
     }
 
+    @Test
+    void usesRequiredDeductionDateInsteadOfRecordDate() {
+        var temporary = temporary(); var company = company();
+        company.setDate(company.getDate().plusDays(5));
+        assertTrue(CompanyTruckRecordMatch.matches(temporary, company));
+        company.setDeductionDate(company.getDeductionDate().plusDays(1));
+        assertFalse(CompanyTruckRecordMatch.matches(temporary, company));
+        company.setDeductionDate(null); temporary.setDeductionDate(null);
+        assertFalse(CompanyTruckRecordMatch.matches(temporary, company));
+    }
+
+    @Test
+    void syncPreviewSearchesAndDisplaysDeductionDate() {
+        var temporary = temporary(); temporary.setId(1L);
+        var company = company(); company.setId(2L); company.setDate(company.getDate().plusDays(3));
+        var temporaryRepo = org.mockito.Mockito.mock(sv.timdev.repository.TemporaryCompanyTruckRepository.class);
+        var companyRepo = org.mockito.Mockito.mock(sv.timdev.repository.CompanyTruckRepository.class);
+        org.mockito.Mockito.when(temporaryRepo.findByStatusAndCompanyTruckIsNullOrderByIdAsc(Status.PENDING))
+                .thenReturn(java.util.List.of(temporary));
+        org.mockito.Mockito.when(companyRepo.findSyncPreviewCandidatesByDeductionDate("3D-0122", temporary.getDeductionDate()))
+                .thenReturn(java.util.List.of(company));
+        var service = new sv.timdev.service.TemporaryCompanyTruckMatchingService(temporaryRepo, companyRepo);
+        var match = service.previewPending().matches().get(0);
+        assertEquals(temporary.getDeductionDate(), match.date());
+        assertEquals("Deduction Date", match.fields().get(0).label());
+    }
+
     private TemporaryCompanyTruck temporary() {
         var record = new TemporaryCompanyTruck();
-        record.setDate(LocalDate.of(2026, 9, 23)); record.setTruck(truck());
+        record.setDate(LocalDate.of(2026, 9, 23)); record.setDeductionDate(LocalDate.of(2026, 9, 23)); record.setTruck(truck());
         record.setMeasurement(Measurement.MODERATE);
         return record;
     }
 
     private CompanyTruck company() {
         var record = new CompanyTruck();
-        record.setDate(LocalDate.of(2026, 9, 23)); record.setTruck(truck());
+        record.setDate(LocalDate.of(2026, 9, 23)); record.setDeductionDate(LocalDate.of(2026, 9, 23)); record.setTruck(truck());
         record.setMeasurement(Measurement.MODERATE);
         return record;
     }

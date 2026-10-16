@@ -52,6 +52,7 @@
                         <tr>
                             <th class="border border-gray-300 dark:border-gray-600 px-4 py-3">#</th>
                             <th class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="#{date}">Date</th>
+                            <th class="border border-gray-300 dark:border-gray-600 px-4 py-3">Deduction Date</th>
                             <th class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="#{license_plate}">License Plate</th>
                             <th class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="#{total_destination}">Total Destination</th>
                             <th class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="#{total_km}">Total KM</th>
@@ -66,10 +67,11 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700 text-gray-800 dark:text-gray-200">
-                        <tr th:if="${#lists.isEmpty(trucks)}"><td colspan="13" class="border border-gray-300 dark:border-gray-600 px-4 py-8 text-center">No temporary company truck entries found.</td></tr>
+                        <tr th:if="${#lists.isEmpty(trucks)}"><td colspan="14" class="border border-gray-300 dark:border-gray-600 px-4 py-8 text-center">No temporary company truck entries found.</td></tr>
                         <tr th:each="entry, loop : ${trucks}" th:attr="data-temporary-row=${entry.id}">
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="${startIndex + loop.index}"></td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3 whitespace-nowrap" th:text="${#temporals.format(entry.date, 'MMM dd, yyyy')}"></td>
+                            <td class="border border-gray-300 dark:border-gray-600 px-4 py-3 whitespace-nowrap" th:text="${entry.deductionDate != null ? #temporals.format(entry.deductionDate, 'MMM dd, yyyy') : '—'}"></td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3 whitespace-nowrap" th:text="${entry.truck.licensePlate}"></td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3" th:text="${entry.totalDestination}"></td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3 whitespace-nowrap" th:text="${entry.totalKm != null ? #numbers.formatDecimal(entry.totalKm, 1, 'COMMA', 2, 'POINT') + ' km' : '—'}"></td>
@@ -86,6 +88,7 @@
                             </td>
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3">
                                 <div data-sync-actions data-preserve-actions="true" class="flex items-center gap-2 whitespace-nowrap">
+                                    <th:block th:replace="~{partials/temporary-linked-truck-details :: control(${entry}, ${entry.companyTruck}, '/temporary/company-trucks')}"></th:block>
                                     <a sec:authorize="hasRole('ADMIN') or (hasAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_TRUCK_UPDATE'))" th:href="@{/temporary/company-trucks/edit/{id}(id=${entry.id})}"
                                         class="inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
                                         <i class="fas fa-edit mr-1" aria-hidden="true"></i><span th:text="#{edit}">Edit</span>
@@ -119,6 +122,7 @@
                 </div>
             </div>
         </div>
+        <th:block th:replace="~{partials/temporary-linked-truck-details :: modal('Company big trucks')}"></th:block>
         <th:block th:replace="~{partials/temporary-truck-sync :: modal('/temporary/company-trucks')}"></th:block>
     </th:block>
 </th:block>

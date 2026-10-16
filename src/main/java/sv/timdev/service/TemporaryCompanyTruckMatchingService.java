@@ -46,7 +46,7 @@ public class TemporaryCompanyTruckMatchingService {
             }
             unlink(linked);
         }
-        repository.findUnlinkedByLicensePlateAndDate(company.getTruck().getLicensePlate(), company.getDate())
+        repository.findUnlinkedByLicensePlateAndDeductionDate(company.getTruck().getLicensePlate(), company.getDeductionDate())
                 .stream()
                 .filter(temporary -> CompanyTruckRecordMatch.matches(temporary, company))
                 .findFirst()
@@ -63,8 +63,8 @@ public class TemporaryCompanyTruckMatchingService {
             }
             unlink(temporary);
         }
-        companyRepository.findUnlinkedByLicensePlateAndDate(
-                temporary.getTruck().getLicensePlate(), temporary.getDate())
+        companyRepository.findUnlinkedByLicensePlateAndDeductionDate(
+                temporary.getTruck().getLicensePlate(), temporary.getDeductionDate())
                 .stream()
                 .filter(company -> CompanyTruckRecordMatch.matches(temporary, company))
                 .findFirst()
@@ -79,9 +79,9 @@ public class TemporaryCompanyTruckMatchingService {
         Map<SearchKey, List<CompanyTruck>> candidates = new HashMap<>();
         boolean limitReached = false;
         for (TemporaryCompanyTruck temporary : pending) {
-            var key = new SearchKey(temporary.getDate(), temporary.getTruck().getLicensePlate());
+            var key = new SearchKey(temporary.getDeductionDate(), temporary.getTruck().getLicensePlate());
             var company = candidates.computeIfAbsent(key,
-                    k -> companyRepository.findSyncPreviewCandidates(k.plate(), k.date()))
+                    k -> companyRepository.findSyncPreviewCandidatesByDeductionDate(k.plate(), k.date()))
                     .stream().filter(c -> !reserved.contains(c.getId())
                             && CompanyTruckRecordMatch.matches(temporary, c))
                     .findFirst().orElse(null);
@@ -126,7 +126,7 @@ public class TemporaryCompanyTruckMatchingService {
     private void deduct(TemporaryCompanyTruck temporary, CompanyTruck company, User user) {
         temporary.setCompanyTruck(company);
         company.setStatus(Status.DEDUCTED);
-        company.setDeductedAt(company.getDate().atTime(LocalTime.now()));
+        company.setDeductedAt(company.getDeductionDate().atTime(LocalTime.now()));
         company.setDeductedBy(user);
         temporary.setStatus(Status.DEDUCTED);
         temporary.setUpdatedBy(user);

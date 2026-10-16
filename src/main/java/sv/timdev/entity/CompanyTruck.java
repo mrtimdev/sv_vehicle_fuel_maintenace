@@ -70,6 +70,11 @@ public class CompanyTruck {
     public java.time.LocalDateTime getClearedAt() { return clearedAt; }
     public void setClearedAt(java.time.LocalDateTime value) { clearedAt = value; }
 
+    @jakarta.persistence.Column(name = "deduction_date")
+    private java.time.LocalDate deductionDate;
+    public java.time.LocalDate getDeductionDate() { return deductionDate; }
+    public void setDeductionDate(java.time.LocalDate value) { deductionDate = value; }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

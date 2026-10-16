@@ -222,7 +222,7 @@
             }
         }
     </style>
-<link rel="stylesheet" href="/css/truck-maintenance-operation.css"><script src="/js/truck-maintenance-operation.js" defer></script></head>
+<link rel="stylesheet" href="/css/truck-maintenance-operation.css"><script src="/js/truck-maintenance-operation.js" defer></script><link rel="stylesheet" href="/css/truck-record-pagination.css"></head>
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Company Big Trucks')}">
     <th:block th:fragment="content">
         <div class="mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-800 dark:bg-gray-800">
@@ -374,23 +374,7 @@
 
                 </div>
 
-                <div class="flex justify-center mt-4 items-center">
-                    <ul class="inline-flex -space-x-px mr-4">
-                        <li th:if="${totalPages > 1}" th:each="i : ${#numbers.sequence(0, totalPages-1)}">
-                            <a th:href="@{/company-trucks/user-record(page=${i}, size=${pageSize})}" th:text="${i + 1}"
-                                class="px-3 py-1 border rounded-md mr-1 
-                                text-blue-500 hover:bg-blue-100 dark:hover:bg-gray-700"
-                                th:classappend="${i == currentPage} ? ' bg-blue-500 text-white'">
-                            </a>
-                        </li>
-                    </ul>
-
-                    <!-- Show All button -->
-                    <a th:href="@{/company-trucks/user-record(all=true)}"
-                        class="px-3 py-1 border rounded-md bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600">
-                        Show All
-                    </a>
-                </div>
+                <th:block th:replace="~{partials/truck-record-pagination :: controls('/company-trucks/user-record')}"></th:block>
 
 
 
@@ -402,6 +386,8 @@
 
 
 <th:block th:fragment="~{layouts/main :: body-scripts}">
+    <script src="/js/truck-record-pagination.js" defer></script>
+    <script src="/js/truck-clear-report.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
 
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
@@ -504,6 +490,7 @@
                 $row.find('.invoice-status-pending').toggleClass('hidden', allDone);
                 $row.find('.invoice-lock-msg').toggleClass('hidden', allDone);
                 $row.find('.invoice-gated').toggleClass('hidden', !allDone);
+                $row.find('.truck-clear-report').toggleClass('hidden', !allDone);
 
                 var $deductBtn = $row.find('.mark-deducted-submit');
                 if ($deductBtn.length) {

@@ -35,23 +35,23 @@ public interface CompanySmallTruckRepository extends JpaRepository<CompanySmallT
 
         @Query("""
                 SELECT c FROM CompanySmallTruck c JOIN FETCH c.truck
-                WHERE c.date = :date
+                WHERE c.deductionDate = :date
                   AND COALESCE(c.truck.licensePlate, '') = COALESCE(:licensePlate, '')
                   AND NOT EXISTS (SELECT t.id FROM TemporaryCompanySmallTruck t WHERE t.companySmallTruck = c)
                 ORDER BY c.id
                 """)
-        List<CompanySmallTruck> findSyncPreviewCandidates(
+        List<CompanySmallTruck> findSyncPreviewCandidatesByDeductionDate(
                 @Param("licensePlate") String licensePlate, @Param("date") LocalDate date);
 
         @Lock(LockModeType.PESSIMISTIC_WRITE)
         @Query("""
                 SELECT c FROM CompanySmallTruck c
-                WHERE c.date = :date
+                WHERE c.deductionDate = :date
                   AND COALESCE(c.truck.licensePlate, '') = COALESCE(:licensePlate, '')
                   AND NOT EXISTS (SELECT t.id FROM TemporaryCompanySmallTruck t WHERE t.companySmallTruck = c)
                 ORDER BY c.id
                 """)
-        List<CompanySmallTruck> findUnlinkedByLicensePlateAndDate(
+        List<CompanySmallTruck> findUnlinkedByLicensePlateAndDeductionDate(
                 @Param("licensePlate") String licensePlate, @Param("date") LocalDate date);
 
 

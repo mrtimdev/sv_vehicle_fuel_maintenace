@@ -52,6 +52,11 @@
                                 <p class="text-sm text-red-600" th:if="${#fields.hasErrors('date')}" th:errors="*{date}"></p>
                             </div>
 
+                            <div>
+                                <label for="deductionDate" class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Deduction Date *</label>
+                                <input type="date" th:field="*{deductionDate}" required class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200">
+                                <p class="text-sm text-red-600" th:if="${#fields.hasErrors('deductionDate')}" th:errors="*{deductionDate}"></p>
+                            </div>
                             <!-- Truck -->
                             <div>
                                 <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300" th:text="#{truck}"></label>
@@ -119,6 +124,27 @@
                                 <p class="text-sm text-red-600" th:if="${#fields.hasErrors('status')}" th:errors="*{status}"></p>
                             </div>
 
+                            <fieldset class="md:col-span-2 border border-gray-200 dark:border-gray-600 rounded-lg p-4">
+                                <legend class="px-2 text-sm font-semibold dark:text-gray-200">Invoices</legend>
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                    <div><label for="khb" class="block text-sm mb-2 dark:text-gray-200">KHB</label>
+                                        <input type="number" min="0" step="1" th:field="*{khb}" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200">
+                                        <p class="text-sm text-red-600" th:if="${#fields.hasErrors('khb')}" th:errors="*{khb}"></p>
+                                    </div>
+                                    <div><label for="coke" class="block text-sm mb-2 dark:text-gray-200">Coke</label>
+                                        <input type="number" min="0" step="1" th:field="*{coke}" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200">
+                                        <p class="text-sm text-red-600" th:if="${#fields.hasErrors('coke')}" th:errors="*{coke}"></p>
+                                    </div>
+                                    <div><label for="fsmcg" class="block text-sm mb-2 dark:text-gray-200">FSMCG</label>
+                                        <input type="number" min="0" step="1" th:field="*{fsmcg}" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200">
+                                        <p class="text-sm text-red-600" th:if="${#fields.hasErrors('fsmcg')}" th:errors="*{fsmcg}"></p>
+                                    </div>
+                                    <div><label for="other" class="block text-sm mb-2 dark:text-gray-200">Other</label>
+                                        <input type="number" min="0" step="1" th:field="*{other}" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200">
+                                        <p class="text-sm text-red-600" th:if="${#fields.hasErrors('other')}" th:errors="*{other}"></p>
+                                    </div>
+                                </div>
+                            </fieldset>
                             <!-- Note -->
                             <div class="md:col-span-2">
                                 <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300" th:text="#{note}"></label>

@@ -83,14 +83,14 @@ class TemporaryCompanySmallTruckControllerTest {
 
     @Test
     void savesTheFormAndRedisplaysValidationErrors() throws Exception {
-        mvc.perform(post(BASE + "/save").locale(Locale.ENGLISH).param("date", "Sep 11, 2026")
+        mvc.perform(post(BASE + "/save").locale(Locale.ENGLISH).param("date", "Sep 11, 2026").param("deductionDate", "2026-09-12")
                 .param("truckId", "3").param("totalDestination", "Route").param("measurement", "Per trip").param("totalOilsChange", "45.75"))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl(BASE));
         verify(service).saveForm(argThat(dto -> dto.getTruckId() == 3L && dto.getDate().equals(DATE)), same(user));
 
         doThrow(new IllegalArgumentException("Invalid fuel quantity"))
                 .when(service).saveForm(any(), any());
-        mvc.perform(post(BASE + "/save").locale(Locale.ENGLISH).param("date", "Sep 11, 2026")
+        mvc.perform(post(BASE + "/save").locale(Locale.ENGLISH).param("date", "Sep 11, 2026").param("deductionDate", "2026-09-12")
                 .param("truckId", "3").param("totalDestination", "missing").param("measurement", "Per trip").param("totalOilsChange", "45.75"))
                 .andExpect(status().isOk()).andExpect(view().name("temporary/company-small-trucks/form"))
                 .andExpect(model().hasErrors()).andExpect(model().attributeExists("statuses"));
@@ -117,12 +117,12 @@ class TemporaryCompanySmallTruckControllerTest {
     @Test
     void bindsStatusFromEditFormAndRejectsUnknownStatus() throws Exception {
         mvc.perform(post(BASE + "/save").locale(Locale.ENGLISH).param("id", "7")
-                .param("date", "Sep 11, 2026").param("truckId", "3")
+                .param("date", "Sep 11, 2026").param("deductionDate", "2026-09-12").param("truckId", "3")
                 .param("totalDestination", "Route").param("measurement", "Per trip").param("totalOilsChange", "45.75").param("status", "DEDUCTED"))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl(BASE));
         verify(service).saveForm(argThat(dto -> dto.getId() == 7L && dto.getStatus() == sv.timdev.dto.Status.DEDUCTED), same(user));
         clearInvocations(service);
-        mvc.perform(post(BASE + "/save").locale(Locale.ENGLISH).param("date", "Sep 11, 2026")
+        mvc.perform(post(BASE + "/save").locale(Locale.ENGLISH).param("date", "Sep 11, 2026").param("deductionDate", "2026-09-12")
                 .param("truckId", "3").param("totalDestination", "Route").param("measurement", "Per trip").param("totalOilsChange", "45.75")
                 .param("status", "UNKNOWN"))
                 .andExpect(view().name("temporary/company-small-trucks/form"))
@@ -148,6 +148,9 @@ class TemporaryCompanySmallTruckControllerTest {
             assertEquals(6, rows.get(0).number());
             var dto = rows.get(0).dto();
             assertEquals(DATE, dto.getDate());
+            assertEquals(DATE.plusDays(1), dto.getDeductionDate());
+            assertEquals(1, dto.getKhb()); assertEquals(2, dto.getCoke());
+            assertEquals(3, dto.getFsmcg()); assertEquals(4, dto.getOther());
             assertEquals("00123", dto.getLicensePlate());
             assertEquals("D-1", dto.getTotalDestination());
             assertEquals("Per trip", dto.getMeasurement());
@@ -218,6 +221,22 @@ class TemporaryCompanySmallTruckControllerTest {
         }
     }
 
+    @Test
+    void missingDeductionDateIsRejectedInManualAndImportPaths() throws Exception {
+        mvc.perform(post(BASE + "/save").locale(Locale.ENGLISH).param("date", "Sep 11, 2026")
+                .param("truckId", "3").param("totalDestination", "Route").param("totalOilsChange", "45.75"))
+                .andExpect(view().name("temporary/company-small-trucks/form"))
+                .andExpect(model().attributeHasFieldErrors("truckDto", "deductionDate"));
+        verify(service, never()).saveForm(any(), any());
+        try (Workbook workbook = WorkbookFactory.create(new ByteArrayInputStream(template()))) {
+            var sheet = workbook.getSheetAt(0); fill(sheet, 3, false); sheet.getRow(3).getCell(8).setBlank();
+            var result = mvc.perform(multipart(BASE + "/import").file(upload(bytes(workbook))))
+                    .andExpect(flash().attribute("errorCount", 1)).andReturn();
+            assertTrue(result.getFlashMap().get("errorDetails").toString().contains("Deduction Date is required"));
+            verify(service, never()).saveImport(any(), any());
+        }
+    }
+
     private byte[] template() throws Exception {
         return mvc.perform(get(BASE + "/import/template")).andExpect(status().isOk())
                 .andExpect(content().contentType(XLSX))
@@ -228,7 +247,7 @@ class TemporaryCompanySmallTruckControllerTest {
     private void fill(Sheet sheet, int index, boolean excelDate) {
         Row row = sheet.createRow(index);
         Object[] values = {excelDate ? DATE : DATE.toString(), "00123", "5T", "D-1", 125.5,
-                "Per trip", 50.25, 45.75};
+                "Per trip", 50.25, 45.75, excelDate ? DATE.plusDays(1) : DATE.plusDays(1).toString(), 1, 2, 3, 4};
         for (int i = 0; i < values.length; i++) {
             if (values[i] == null) continue;
             Cell cell = row.createCell(i); cell.setCellStyle(sheet.getColumnStyle(i));

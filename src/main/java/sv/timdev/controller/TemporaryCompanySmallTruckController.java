@@ -110,12 +110,14 @@ public class TemporaryCompanySmallTruckController {
     }
 
     @GetMapping("/edit/{id}")
+    @PreAuthorize("hasRole('ADMIN') or (hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_UPDATE'))")
     public String edit(@PathVariable Long id, Model model) {
         model.addAttribute("truckDto", service.getForm(id));
         return form(model);
     }
 
     @PostMapping("/save")
+    @PreAuthorize("hasRole('ADMIN') or (hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS') and (#dto.id == null or hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_UPDATE')))")
     public String save(@Valid @ModelAttribute("truckDto") TemporaryCompanySmallTruckRequestDTO dto,
             BindingResult errors, @AuthenticationPrincipal CustomUserDetails userDetails,
             Model model, RedirectAttributes redirectAttributes) {
@@ -139,6 +141,7 @@ public class TemporaryCompanySmallTruckController {
     }
 
     @PostMapping("/delete/{id}")
+    @PreAuthorize("hasRole('ADMIN') or (hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_DELETE'))")
     public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         service.delete(id);
         redirectAttributes.addFlashAttribute("success", "Temporary company small truck entry deleted successfully");

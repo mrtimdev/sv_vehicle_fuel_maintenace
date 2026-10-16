@@ -244,6 +244,8 @@ class FuelShiftPersistenceTest {
         assertTrue(settingService.getSetting().isRequireFuelCabinetSetup());
         assertFalse(settingService.getSetting().isRequireFuelShift());
         assertTrue(service.cabinetSetupRequired(operator));
+        assertFalse(service.cabinetSetupRequired(admin));
+        assertNull(service.operationShift(admin));
         assertThrows(IllegalArgumentException.class,()->service.operationShift(operator));
         setupService.update(operator.getId(),List.of(1),false,admin);
         assertFalse(service.cabinetSetupRequired(operator));

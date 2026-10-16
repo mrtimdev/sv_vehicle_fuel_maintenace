@@ -84,7 +84,7 @@ class CompanyTruckLoanCalculationTest {
     private CompanyTruckRequestDTO request(Long truckId) {
         CompanyTruckRequestDTO dto = new CompanyTruckRequestDTO();
         dto.setTotalDestination("D");
-        dto.setTruckId(truckId); dto.setDate(LocalDate.of(2026, 9, 10)); dto.setTotalOilsChange(50.0);
+        dto.setTruckId(truckId); dto.setDate(LocalDate.of(2026, 9, 10)); dto.setDeductionDate(LocalDate.of(2026, 9, 10)); dto.setTotalOilsChange(50.0);
         dto.setCreatedBy(99L); dto.setUpdatedBy(99L);
         return dto;
     }

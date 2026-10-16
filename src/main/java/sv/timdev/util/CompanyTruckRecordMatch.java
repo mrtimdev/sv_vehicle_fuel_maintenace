@@ -6,7 +6,7 @@ import sv.timdev.entity.CompanyTruck;
 import sv.timdev.entity.TemporaryCompanyTruck;
 
 /**
- * Compare the nine business fields, independent of notes, audit fields and
+ * Compare deduction date and the eight remaining business fields, independent of notes, audit fields and
  * status.
  */
 public final class CompanyTruckRecordMatch {
@@ -15,7 +15,8 @@ public final class CompanyTruckRecordMatch {
 
     public static boolean matches(TemporaryCompanyTruck temporary, CompanyTruck company) {
 
-        return Objects.equals(temporary.getDate(), company.getDate())
+        return temporary.getDeductionDate() != null
+                && Objects.equals(temporary.getDeductionDate(), company.getDeductionDate())
                 && temporary.getTruck() != null && company.getTruck() != null
                 && text(temporary.getTruck().getLicensePlate()).equals(
                         text(company.getTruck().getLicensePlate()))

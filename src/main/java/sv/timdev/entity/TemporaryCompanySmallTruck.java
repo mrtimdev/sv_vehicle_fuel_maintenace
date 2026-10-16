@@ -25,6 +25,12 @@ public class TemporaryCompanySmallTruck {
     @Column(nullable = false)
     private LocalDate date;
 
+    @Column(name = "deduction_date", nullable = false)
+    private LocalDate deductionDate;
+
+    @OneToOne(mappedBy = "temporaryCompanySmallTruck", cascade = CascadeType.ALL, orphanRemoval = true)
+    private TemporarySmallTruckInvoice invoice;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "truck_id", nullable = false)
     private Truck truck;

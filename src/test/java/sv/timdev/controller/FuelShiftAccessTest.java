@@ -55,6 +55,7 @@ class FuelShiftAccessTest {
         for(String path:List.of("/company-trucks/user-record","/company-small-trucks/user-record"))
             for(boolean setupRequired:List.of(false,true)) for(boolean shiftRequired:List.of(false,true))
                 for(boolean assigned:List.of(false,true)) for(boolean active:List.of(false,true)) {
+                    user.setRole(sv.timdev.enums.RoleType.USER);
                     setting.setRequireFuelCabinetSetup(setupRequired);setting.setRequireFuelShift(shiftRequired);
                     when(shifts.assignedCabinets(user)).thenReturn(assigned?List.of(1):List.of());
                     when(shifts.activeForUser(user)).thenReturn(active?Optional.of(shift):Optional.empty());
@@ -63,6 +64,9 @@ class FuelShiftAccessTest {
                     boolean allowed=(!setupRequired||assigned)&&(!shiftRequired||!assigned||active);
                     assertEquals(allowed,capture.getValue().preHandle(request,response,new Object()));
                     if(!allowed) assertTrue(response.getRedirectedUrl().startsWith("/app/fuel-shifts?"+(setupRequired&&!assigned?"setupRequired":"required")+"=true&returnTo="));
+                    user.setRole(sv.timdev.enums.RoleType.ADMIN);
+                    assertEquals(!assigned || !shiftRequired || active,
+                            capture.getValue().preHandle(request, new MockHttpServletResponse(), new Object()));
                 }
     }
     @Test void directSmallTruckDeductionCannotBypassShiftGate() {

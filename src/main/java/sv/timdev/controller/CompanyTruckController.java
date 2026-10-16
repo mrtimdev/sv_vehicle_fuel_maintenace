@@ -261,6 +261,15 @@ public class CompanyTruckController {
     }
 
     // --- Create Form ---
+    @GetMapping("/{id}/details")
+    public String details(@PathVariable Long id, Model model) {
+        CompanyTruck record = service.findById(id).orElseThrow(() ->
+                new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Record not found"));
+        model.addAttribute("record", record);
+        model.addAttribute("balance", fuelLoanService.companyTruckBalances(List.of(record)).get(id));
+        return "company-trucks/details :: details";
+    }
+
     @GetMapping("/create")
     public String createForm(@RequestParam(name = "truck_id", required = false) Long truckId, Model model) {
         CompanyTruckRequestDTO dto = new CompanyTruckRequestDTO();

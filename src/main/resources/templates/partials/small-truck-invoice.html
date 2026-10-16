@@ -12,4 +12,26 @@
 <strong>Invoices Verify</strong>
 <div th:each="field : ${ {'khb','coke','fsmcg','other'} }"><span th:text="${field == 'fsmcg' ? 'FSMCG' : #strings.toUpperCase(field)}"></span><div th:replace="~{partials/small-truck-invoice :: field(${record.smallTruckInvoice}, ${field})}"></div></div>
 </div>
+<th:block th:fragment="desktop-field(invoice, field)">
+    <span th:if="${invoice == null}" class="text-gray-400">—</span>
+    <div th:if="${invoice != null}" class="invoice-verify-content" th:with="verify=${invoice.verify}">
+        <strong class="text-base text-gray-900 dark:text-white" th:text="${invoice.getFieldQuantity(field)}"></strong>
+        <span th:if="${verify != null and verify.isFieldVerified(field)}" class="invoice-verify-badge invoice-verify-approved">
+            <i class="fas fa-check-circle" aria-hidden="true"></i> គ្រប់
+        </span>
+        <span th:if="${verify != null and verify.isFieldRejected(field)}" class="invoice-verify-badge invoice-verify-rejected">
+            <i class="fas fa-times-circle" aria-hidden="true"></i> មិនគ្រប់
+        </span>
+        <small th:if="${verify != null and verify.isFieldRejected(field)}" class="invoice-verify-reason">
+            <span class="font-bold">Reason:</span>
+            <span th:text="${verify.getFieldReason(field) ?: 'មិនមានមូលហេតុ'}"></span>
+        </small>
+        <span th:if="${verify == null or verify.getFieldVerified(field) == null}" class="invoice-verify-badge invoice-verify-pending">
+            <i class="fas fa-clock" aria-hidden="true"></i> រង់ចាំ
+        </span>
+        <button th:if="${invoice.getRequiredFields().contains(field)}" type="button"
+            class="small-invoice-review border rounded px-2 py-1 text-xs text-gray-700 dark:text-gray-200"
+            th:attr="data-invoice-id=${invoice.id},data-field=${field},data-reason-only=${field == 'other' and invoice.customReasonRequired}">Review</button>
+    </div>
+</th:block>
 </body></html>

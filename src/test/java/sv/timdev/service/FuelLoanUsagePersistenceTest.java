@@ -439,7 +439,7 @@ class FuelLoanUsagePersistenceTest {
         }
         CompanyTruckRequestDTO dto = new CompanyTruckRequestDTO();
         dto.setTruckId(truck.getId()); dto.setLicensePlate(truck.getLicensePlate());
-        dto.setDate(date); dto.setTotalDestination("AUTO");
+        dto.setDate(date); dto.setDeductionDate(date); dto.setTotalDestination("AUTO");
         dto.setMeasurement(Measurement.MILD); dto.setTotalKm(100.0); dto.setAverage(10.0);
         dto.setLitreQuantity(oil); dto.setTotalOilsChange(oil); dto.setCreatedBy(user.getId()); dto.setUpdatedBy(user.getId());
         return dto;

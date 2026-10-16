@@ -77,6 +77,7 @@ public class CompanyTruckService {
     public CompanyTruck updateTruck(Long id, CompanyTruck updatedTruck) {
         return repository.findById(id).map(truck -> {
             truck.setDate(updatedTruck.getDate());
+            truck.setDeductionDate(updatedTruck.getDeductionDate());
             truck.setTruck(updatedTruck.getTruck());
             truck.setTotalDestination(updatedTruck.getTotalDestination());
             truck.setTotalKm(updatedTruck.getTotalKm());
@@ -137,6 +138,7 @@ public class CompanyTruckService {
         Destination previousDestination = linkedOrLegacyDestination(existing);
         User userUpdate = userRepository.findById(dto.getUpdatedBy()).orElse(null);
         existing.setDate(dto.getDate());
+        existing.setDeductionDate(dto.getDeductionDate());
         existing.setTruck(truckRepository.findById(dto.getTruckId()).orElseThrow());
         existing.setTotalDestination(dto.getTotalDestination());
         existing.setTotalKm(dto.getTotalKm());
@@ -184,6 +186,7 @@ public class CompanyTruckService {
         // User userUpdate = userRepository.findById(dto.getUpdatedBy()).orElse(null);
 
         truck.setDate(dto.getDate());
+        truck.setDeductionDate(dto.getDeductionDate());
         truck.setTruck(truckRepository.findById(dto.getTruckId()).orElseThrow());
         truck.setTotalDestination(dto.getTotalDestination());
         truck.setTotalKm(dto.getTotalKm());
@@ -204,6 +207,7 @@ public class CompanyTruckService {
         CompanyTruckRequestDTO dto = new CompanyTruckRequestDTO();
         dto.setId(entity.getId());
         dto.setDate(entity.getDate());
+        dto.setDeductionDate(entity.getDeductionDate());
         dto.setDestinationId(entity.getDestination() != null ? entity.getDestination().getId() : null);
         dto.setTruckId(entity.getTruck() != null ? entity.getTruck().getId() : null);
         dto.setTotalDestination(entity.getTotalDestination());
@@ -374,6 +378,8 @@ public class CompanyTruckService {
                     var dto = row.dto();
                     if (dto.getDate() == null)
                         error = "Date is required";
+                    else if (dto.getDeductionDate() == null)
+                        error = "Deduction Date is required (column K)";
                     else if (dto.getLicensePlate() == null || dto.getLicensePlate().isBlank())
                         error = "License plate is required";
                     else if (dto.getLitreQuantity() == null)
@@ -458,6 +464,7 @@ public class CompanyTruckService {
     }
 
     private void requireTruckAndDate(CompanyTruckRequestDTO dto) {
+        if (dto.getDeductionDate() == null) throw new IllegalArgumentException("Deduction Date is required");
         if (dto.getTruckId() == null)
             throw new IllegalArgumentException("Truck is required");
         if (dto.getDate() == null)

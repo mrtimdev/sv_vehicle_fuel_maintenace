@@ -3,6 +3,7 @@
 
 <th:block th:fragment="~{layouts/main :: head}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css"/>
+    <link rel="stylesheet" th:href="@{/css/destination-settings.css}">
     <style>
         .checkbox-cell {
             width: 40px;
@@ -89,6 +90,7 @@
 </th:block>
 
 <th:block th:fragment="~{layouts/main :: body-scripts}">
+    <script src="/js/destination-settings-table.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
     
     <script>
