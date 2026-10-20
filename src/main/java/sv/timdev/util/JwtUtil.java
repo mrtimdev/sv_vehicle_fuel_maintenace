@@ -30,6 +30,9 @@ public class JwtUtil {
 
     private Key key;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private sv.timdev.repository.UserRepository users;
+
     @PostConstruct
     public void init() {
         this.key = Keys.hmacShaKeyFor(Base64.getEncoder().encode(secret.getBytes()));
@@ -43,6 +46,7 @@ public class JwtUtil {
         return Jwts.builder()
                 .setSubject(user.getUsername())
                 .claim("userId", user.getId())
+                .claim("permissionVersion", user.getPermissionVersion())
                 .claim("ROLE", user.getRole())
                 .setIssuedAt(now)
                 .setExpiration(expiryDate)
@@ -53,8 +57,11 @@ public class JwtUtil {
     // Validate token signature and expiration
     public boolean validateToken(String token) {
         try {
-            Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token);
-            return true;
+            Claims claims = Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token).getBody();
+            Long userId = claims.get("userId", Long.class);
+            Long version = claims.get("permissionVersion", Long.class);
+            if (userId == null) return false;
+            return users.findPermissionVersionById(userId).orElse(-1L) == (version == null ? 0L : version.longValue());
         } catch (JwtException | IllegalArgumentException ex) {
             // invalid token
             return false;

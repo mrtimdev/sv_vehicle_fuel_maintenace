@@ -1,0 +1,330 @@
+.truck-bulk-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    margin: 12px 0 18px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 12px;
+}
+
+.truck-selection,
+.truck-bulk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 20px;
+    color: #475569;
+}
+
+.truck-selection label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+}
+
+#truck-clear-selection {
+    color: #4f46e5;
+    text-decoration: underline;
+    font-size: 12px;
+}
+
+.truck-bulk-actions select {
+    padding: 7px 30px 7px 10px;
+    font-size: 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background-color: #fff;
+    color: #334155;
+}
+
+.truck-bulk-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 12px;
+    border-radius: 7px;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.truck-bulk-export {
+    color: #fff;
+    background: #15803d;
+}
+
+.truck-bulk-export:hover {
+    background: #166534;
+}
+
+.truck-bulk-delete {
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+}
+
+.truck-bulk-delete:hover {
+    background: #fee2e2;
+}
+
+.truck-index-ajax button:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+}
+
+.truck-index-ajax .sticky-table .truck-select-cell {
+    position: sticky;
+    left: 0;
+    z-index: 12;
+    min-width: 44px;
+    width: 44px;
+    text-align: center;
+    background: #fff;
+    border-right: 1px solid #e2e8f0;
+}
+
+.truck-index-ajax .sticky-table thead .truck-select-cell {
+    z-index: 15;
+    background: #e5e7eb;
+}
+
+.truck-index-ajax .sticky-table .scl-0 {
+    left: 44px;
+}
+
+.truck-index-ajax .sticky-table .scl-1 {
+    left: 154px !important;
+}
+
+.truck-index-ajax input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #4f46e5;
+    appearance: auto;
+    cursor: pointer;
+}
+
+.truck-mobile-select {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 12px 16px;
+    color: #64748b;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 12px;
+}
+
+.truck-index-skeleton {
+    padding: 16px 0;
+}
+
+.truck-index-skeleton span {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.truck-index-skeleton div {
+    height: 64px;
+    margin-top: 12px;
+    border-radius: 9px;
+    background: linear-gradient(90deg, #f1f5f9, #e2e8f0, #f1f5f9);
+    background-size: 200% 100%;
+    animation: truck-index-shimmer 1.4s linear infinite;
+}
+
+@keyframes truck-index-shimmer {
+    to {
+        background-position: -200% 0;
+    }
+}
+
+.truck-index-message:not(:empty) {
+    margin: 10px 0;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: #ecfdf5;
+    color: #047857;
+}
+
+.truck-index-message.truck-index-error {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.dark .truck-bulk-controls {
+    background: #1f2937;
+    border-color: #475569;
+}
+
+.dark .truck-selection,
+.dark .truck-bulk-actions {
+    color: #cbd5e1;
+}
+
+.dark .truck-bulk-actions select {
+    background-color: #374151;
+    color: #f1f5f9;
+    border-color: #64748b;
+}
+
+.dark #truck-clear-selection {
+    color: #a5b4fc;
+}
+
+.dark .truck-bulk-delete {
+    background: #7f1d1d55;
+    color: #fca5a5;
+    border-color: #991b1b;
+}
+
+.dark .truck-bulk-delete:hover {
+    background: #7f1d1d;
+}
+
+.dark .truck-index-ajax .sticky-table .truck-select-cell {
+    background: #1f2937;
+    border-color: #475569;
+}
+
+.dark .truck-index-ajax .sticky-table thead .truck-select-cell {
+    background: #374151;
+}
+
+.dark .truck-mobile-select {
+    color: #cbd5e1;
+    border-color: #475569;
+}
+
+.dark .truck-index-skeleton span {
+    color: #94a3b8;
+}
+
+.dark .truck-index-skeleton div {
+    background-image: linear-gradient(90deg, #1f2937, #374151, #1f2937);
+}
+
+.dark .truck-index-message:not(:empty) {
+    color: #a7f3d0;
+    background: #064e3b;
+}
+
+.dark .truck-index-message.truck-index-error {
+    color: #fecaca;
+    background: #7f1d1d;
+}
+
+@media (max-width: 640px) {
+    .truck-bulk-controls {
+        padding: 12px;
+    }
+
+    .truck-bulk-actions {
+        width: 100%;
+    }
+
+    .truck-bulk-actions select {
+        flex: 1;
+        min-width: 150px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .truck-index-skeleton div {
+        animation: none;
+    }
+}
+
+.truck-export-working {
+    background-size: 200% 100%;
+    animation: truck-index-shimmer 1.4s linear infinite;
+    background-image: linear-gradient(90deg, #22c55e, #15803d, #22c55e);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .truck-export-working {
+        animation: none;
+    }
+}
+
+.truck-index-empty {
+    padding: 28px;
+    margin: 12px 0;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    text-align: center;
+    color: #64748b;
+}
+
+.truck-index-empty i {
+    font-size: 24px;
+    margin-bottom: 10px;
+    color: #818cf8;
+}
+
+.truck-index-empty h2 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.truck-index-empty p {
+    font-size: 13px;
+}
+
+.dark .truck-index-empty {
+    color: #94a3b8;
+    border-color: #475569;
+}
+/* Compact spacing for the small-truck report, including AJAX replacements. */
+.truck-small-index .sticky-table th,
+.truck-small-index .sticky-table td { padding: 6px 8px; vertical-align: middle; }
+.truck-small-index .sticky-table .invoice-verify-content { min-height: 28px; }
+.truck-small-index .sticky-table .invoice-verify-cell { min-width: 104px; }
+
+/* Match the compact cell spacing on the big-truck report. */
+.truck-big-index .sticky-table th,
+.truck-big-index .sticky-table td { padding: 6px 8px; vertical-align: middle; }
+.truck-big-index .sticky-table .invoice-verify-content { min-height: 28px; }
+
+/* Keep toolbar labels and icons aligned independently of table/global styles. */
+.truck-bulk-controls label { margin: 0; white-space: nowrap; }
+.truck-bulk-controls button,
+.truck-bulk-controls select { font-family: inherit; line-height: 20px; }
+.truck-bulk-actions select,
+.truck-bulk-actions .truck-bulk-button { box-sizing: border-box; min-height: 38px; }
+.truck-bulk-controls .truck-bulk-button { white-space: nowrap; }
+.truck-bulk-button svg { display: block; width: 16px; height: 16px; flex: 0 0 16px; }
+.truck-selection input[type="checkbox"] { margin: 0; flex: 0 0 16px; }
+#truck-clear-selection { line-height: 20px; }
+
+/* Opaque sticky cells avoid backdrop-filter repaint artifacts during two-axis scrolling. */
+.truck-index-ajax .sticky-table-wrap { isolation: isolate; background: #fff; }
+.dark .truck-index-ajax .sticky-table-wrap { background: #1f2937; }
+.truck-index-ajax .sticky-table tbody :is(.scl, .scr, .truck-select-cell) { background: #fff; }
+.dark .truck-index-ajax .sticky-table tbody :is(.scl, .scr, .truck-select-cell) { background: #1f2937; }
+.truck-index-ajax .sticky-table tbody tr:hover :is(.scl, .scr, .truck-select-cell) { background: #f9fafb; }
+.dark .truck-index-ajax .sticky-table tbody tr:hover :is(.scl, .scr, .truck-select-cell) { background: #374151; }
+.truck-index-ajax .sticky-table tbody tr.fuel-loan-danger :is(.scl, .scr, .truck-select-cell) { background: #fee2e2 !important; }
+.dark .truck-index-ajax .sticky-table tbody tr.fuel-loan-danger :is(.scl, .scr, .truck-select-cell) { background: #7f1d1d !important; }
+
+.truck-table-loading td { height: 49px; min-width: 44px; }
+.truck-cell-placeholder {
+    display: block;
+    height: 14px;
+    width: 75%;
+    min-width: 22px;
+    margin: 0 auto;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #f1f5f9, #e2e8f0, #f1f5f9);
+    background-size: 200% 100%;
+    animation: truck-index-shimmer 1.4s linear infinite;
+}
+.dark .truck-cell-placeholder { background-image: linear-gradient(90deg, #1f2937, #374151, #1f2937); }
+@media (prefers-reduced-motion: reduce) { .truck-cell-placeholder { animation: none; } }

@@ -52,6 +52,8 @@
             animation: swipeHint 2s ease-in-out infinite;
         }
     </style>
+    <link rel="stylesheet" th:href="@{/css/destination-invoice-editor.css}">
+    <link rel="stylesheet" th:href="@{/css/destination-details.css}">
 </th:block>
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Destinations')}">
     <th:block th:fragment="content">
@@ -203,7 +205,7 @@
                             </a>
                         </div>
 
-                        <div th:if="${isDesktop}" class="overflow-x-auto">
+                        <div th:if="${isDesktop}" class="overflow-x-auto destination-table-scroll">
                             <table
                                 class="min-w-full border-collapse border border-gray-300 dark:border-gray-700 text-sm whitespace-nowrap">
                                 <thead>
@@ -212,10 +214,10 @@
                                             class="p-2.5 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                             th:text="#{no}" style="width: 10px;">No</th>
                                         <th rowspan="2" style="width: 95px;"
-                                            class="p-2.5 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                            class="destination-sticky-date p-2.5 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                             th:text="#{date}">Date</th>
                                         <th rowspan="2" style="width: 95px;"
-                                            class="p-2.5 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                            class="destination-sticky-truck p-2.5 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                             th:text="#{truck}">License Plate</th>
                                         <th rowspan="2"
                                             class="text-center p-2.5 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
@@ -250,8 +252,7 @@
                                             class="p-2.5 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                             th:text="#{created_at}">Created At</th>
                                         <th rowspan="2"
-                                            sec:authorize="hasAuthority('DESTINATION_UPDATE') || hasAuthority('DESTINATION_DELETE')"
-                                            class="p-2.5 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                            class="destination-sticky-actions p-2.5 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                             th:text="#{actions}">Actions</th>
                                     </tr>
                                     <tr class="bg-gray-100 dark:bg-gray-700 text-center transition-colors duration-300">
@@ -293,10 +294,10 @@
                                             th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}">1
                                         </td>
 
-                                        <td class="text-center p-2.5 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700 text-xs"
+                                        <td class="destination-sticky-date text-center p-2.5 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700 text-xs"
                                             th:text="${#temporals.format(item.date, 'MMM dd, yyyy')}"></td>
 
-                                        <td class="text-center p-2.5 font-semibold text-gray-800 dark:text-gray-200 border border-gray-300 dark:border-gray-700"
+                                        <td class="destination-sticky-truck text-center p-2.5 font-semibold text-gray-800 dark:text-gray-200 border border-gray-300 dark:border-gray-700"
                                             th:text="${item.truck.licensePlate}"></td>
                                         <td class="text-center p-2.5 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
                                             th:text="${item.setting?.code}"></td>
@@ -340,20 +341,9 @@
                                         <td class="text-center p-2.5 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700 text-xs"
                                             th:text="${#temporals.format(item.createdAt, 'MMM dd, yyyy HH:mm a')}"></td>
 
-                                        <td sec:authorize="hasAuthority('DESTINATION_UPDATE') || hasAuthority('DESTINATION_DELETE')"
-                                            class="p-2.5 text-center border">
-                                            <a sec:authorize="hasAuthority('DESTINATION_UPDATE')"
-                                                th:href="@{'/destinations/u/edit/' + ${item.id}}"
-                                                class="text-blue-600 hover:underline">
-                                                Edit
-                                            </a>
-                                            |
-                                            <a sec:authorize="hasAuthority('DESTINATION_DELETE')"
-                                                th:href="@{'/destinations/u/delete/' + ${item.id}}"
-                                                onclick="return confirm('Are you sure?')"
-                                                class="text-red-600 hover:underline">
-                                                Delete
-                                            </a>
+                                        <td
+                                            class="destination-sticky-actions p-2.5 text-center border whitespace-nowrap">
+                                            <div th:replace="~{destinations/action-buttons :: buttons(${item}, '/destinations/u/delete/')}"></div>
                                         </td>
                                     </tr>
                                     <tr th:if="${data.empty}">
@@ -408,7 +398,28 @@
                                                 <!-- Dropdown Menu -->
                                                 <div class="hidden absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-xl 
                                                             border border-gray-200 dark:border-gray-700 z-20">
-                                                    <a th:href="@{'/destinations/u/delete/' + ${item.id}}"
+                                                <button sec:authorize="hasAuthority('DESTINATION_UPDATE')"
+                                                    th:if="${item.status.name() == 'PENDING'}"
+                                                    type="button"
+                                                    class="edit-invoice-button inline-flex items-center rounded-md bg-amber-100 px-2.5 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-1 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-900/50"
+                                                    title="Edit invoice"
+                                                    th:data-id="${item.id}"
+                                                    th:data-truck="${item.truck.licensePlate}"
+                                                    th:data-destination="${item.setting != null ? item.setting.code + ' · ' + item.setting.name : 'Unknown destination'}"
+                                                    th:data-khb="${item.khb ?: 0}"
+                                                    th:data-general-cargo="${item.generalCargo ?: 0}"
+                                                    th:data-bl-so-no="${item.blSoNo ?: 0}"
+                                                    th:data-eir-out="${item.eirOut ?: 0}"
+                                                    th:data-eir-in="${item.eirIn ?: 0}"
+                                                    th:data-delivery-note="${item.deliveryNote ?: 0}"
+                                                    th:data-receipt="${item.receipt ?: 0}"
+                                                    th:data-other="${item.other ?: 0}">
+                                                    <i class="fas fa-file-pen mr-1.5" aria-hidden="true"></i>
+                                                    <span>Invoice</span>
+                                                </button>
+
+                                                    <a sec:authorize="hasAuthority('DESTINATION_UPDATE')" th:href="@{'/destinations/edit/' + ${item.id}}" class="flex items-center px-4 py-3 text-blue-600 dark:text-blue-300">Edit</a>
+                                                    <a sec:authorize="hasAuthority('DESTINATION_DELETE')" th:href="@{'/destinations/u/delete/' + ${item.id}}"
                                                         onclick="return confirm('Are you sure?')"
                                                         class="flex items-center px-4 py-3 text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700">
                                                         <svg class="w-4 h-4 mr-3" fill="none" stroke="currentColor"
@@ -424,6 +435,7 @@
                                         </div>
                                     </div>
 
+                                    <button type="button" class="destination-details-trigger destination-details-button" th:data-id="${item.id}">View details</button>
                                     <!-- Card Body - Key Information -->
                                     <div class="p-4">
                                         <!-- Info Grid -->
@@ -632,6 +644,10 @@
 
 
 <th:block th:fragment="~{layouts/main :: body-scripts}">
+    <div th:replace="~{destinations/invoice-editor :: editor}"></div>
+    <div th:replace="~{destinations/details-modal :: modal}"></div>
+    <script th:src="@{/js/destination-details.js}"></script>
+    <script th:src="@{/js/destination-invoice-editor.js}"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
 
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>

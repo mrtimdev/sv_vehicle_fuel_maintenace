@@ -1,6 +1,7 @@
 package sv.timdev.enums;
 
 public enum MenuPermission {
+    DESTINATION_SETTINGS_VIEW_DETAILS("Destination Settings - View Details"),
     DUPLICATE_DATA_ACCESS("Duplicate Data"),
     TRUCK_REVISION_ACCESS("Truck Revisions"),
     TEMPORARY_COMPANY_TRUCK_ACCESS("Temporary Company Trucks"),

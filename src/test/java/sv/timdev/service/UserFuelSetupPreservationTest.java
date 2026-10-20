@@ -13,7 +13,7 @@ class UserFuelSetupPreservationTest {
         var repository=mock(UserRepository.class);var service=new UserService();ReflectionTestUtils.setField(service,"userRepository",repository);
         var saved=new User();saved.setId(10L);saved.setFuelCabinetNos(Set.of());saved.setFuelShiftSetupConfirmed(false);
         var stale=new User();stale.setId(10L);stale.setFuelCabinetNos(Set.of(1,2));stale.setFuelShiftPhotosAllowed(true);stale.setFuelShiftSetupConfirmed(true);
-        when(repository.findById(10L)).thenReturn(Optional.of(saved));
+        when(repository.lockForPermissionUpdate(10L)).thenReturn(Optional.of(saved));
         service.updateUser(stale);
         assertTrue(stale.getFuelCabinetNos().isEmpty());assertFalse(stale.isFuelShiftSetupConfirmed());assertFalse(stale.isFuelShiftPhotosAllowed());
         verify(repository).save(stale);

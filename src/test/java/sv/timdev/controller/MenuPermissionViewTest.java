@@ -67,12 +67,34 @@ class MenuPermissionViewTest {
         assertTrue(html.contains(editing ? "action=\"/admin/users/edit/7\"" : "action=\"/admin/users/create\""));
         assertTrue(html.contains("<optgroup label=\"Truck Revisions and Temporary\">"));
         for (var permission : permissions) assertEquals(1, html.split(">" + permission.getDisplayName() + "</option>", -1).length - 1);
-        assertTrue(html.contains("value=\"2\" selected=\"selected\">Temporary Company Trucks</option>"));
+        assertTrue(html.contains("value=\"2\" selected=\"selected\">" + permissions.get(1).getDisplayName() + "</option>"));
         assertFalse(html.contains("value=\"1\" selected=\"selected\""));
         assertTrue(html.contains("name=\"permissionIds\""));
         assertTrue(html.contains("/js/user-permissions.js"));
+        assertTrue(html.contains("id=\"permission-source\""));
+        assertTrue(html.contains("Load permissions"));
+        assertTrue(html.contains("Undo load"));
     }
 
+
+    @org.junit.jupiter.api.Test
+    void destinationReportRendersOnlyAnAjaxShellWithAllInvoiceColumns() {
+        String html=render("destinations/user-report","content",new HashMap<>());
+        assertTrue(html.contains("<tbody id=\"dr-body\"></tbody>"));
+        assertTrue(html.contains("id=\"dr-skeleton\""));assertTrue(html.contains("id=\"dr-more\""));
+        assertTrue(html.contains("id=\"dr-table-loading\""));
+        assertTrue(html.contains("Loading destinations"));assertTrue(html.contains("/js/destination-user-report.js"));
+        for(String field:List.of("KHB","General Cargo","BL/SO No.","EIR Out","EIR In","Delivery Note","Receipt","Other","Total")) assertTrue(html.contains(field));
+        assertFalse(html.contains("password"));
+    }
+
+    @org.junit.jupiter.api.Test
+    void destinationUserSeesAjaxReportWithoutAdministrativeReportLinks() {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("destination",null,List.of(new SimpleGrantedAuthority("ROLE_USER"),new SimpleGrantedAuthority("DESTINATION_VIEW"))));
+        String html=render("partials/sidebar","sidebar",new HashMap<>(Map.of("isDesktop",true,"requestURI","/destinations/user-report")));
+        assertTrue(html.contains("href=\"/destinations/user-report\""));assertFalse(html.contains("href=\"/destinations/u/report\""));
+        assertFalse(html.contains("href=\"/admin/users\""));
+    }
 
     @org.junit.jupiter.api.Test
     void sayrenMenusIncludeReportsWithoutIndexOrAdministrativeMenus() {

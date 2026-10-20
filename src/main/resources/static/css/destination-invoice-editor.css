@@ -1,0 +1,34 @@
+        body.invoice-modal-open {
+            overflow: hidden;
+        }
+
+        #invoiceEditModal {
+            opacity: 0;
+            transition: opacity 180ms ease;
+        }
+
+        #invoiceEditModal.invoice-modal-visible {
+            opacity: 1;
+        }
+
+        .invoice-modal-backdrop {
+            background: rgba(15, 23, 42, 0.68);
+            backdrop-filter: blur(9px) saturate(125%);
+            -webkit-backdrop-filter: blur(9px) saturate(125%);
+        }
+
+        .invoice-modal-panel {
+            transform: translateY(18px) scale(0.975);
+            opacity: 0;
+            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+        }
+
+        #invoiceEditModal.invoice-modal-visible .invoice-modal-panel {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+
+        .invoice-quantity::-webkit-inner-spin-button,
+        .invoice-quantity::-webkit-outer-spin-button {
+            opacity: 1;
+        }

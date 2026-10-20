@@ -1,0 +1,28 @@
+.permission-copy-panel { position:relative; margin:0 0 16px; padding:16px; border:1px solid #c7d2fe; border-radius:12px; background:#eef2ff; color:#1e293b; }
+.permission-copy-panel>label { display:block; margin-bottom:8px; font-size:13px; font-weight:650; }
+.permission-copy-controls { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.permission-copy-controls>.select2-container { flex:1 1 220px; min-width:0; }
+.permission-copy-controls>button { min-height:40px; padding:8px 12px; border-radius:8px; background:#4f46e5; color:#fff; font-size:12px; font-weight:600; }
+.permission-copy-controls>button:disabled { opacity:.5; cursor:not-allowed; }
+.permission-copy-controls>#permission-source-undo { background:#fff; color:#3730a3; border:1px solid #a5b4fc; }
+.permission-copy-panel p { margin-top:8px; font-size:12px; line-height:1.7; color:#475569; }
+.permission-copy-panel #permission-copy-status { font-weight:600; color:#166534; }
+.permission-copy-panel #permission-copy-status.permission-copy-error { color:#b91c1c; }
+.permission-copy-panel .select2-selection--single { min-height:40px; display:flex; align-items:center; border-color:#a5b4fc; }
+.permission-copy-panel .select2-selection__arrow { height:38px!important; }
+.permission-copy-panel :focus-visible { outline:3px solid #818cf8; outline-offset:2px; }
+.dark .permission-copy-panel { background:#1e1b4b; color:#e2e8f0; border-color:#4f46e5; }
+.dark .permission-copy-panel p { color:#cbd5e1; }
+.dark .permission-copy-panel #permission-copy-status { color:#86efac; }
+.dark .permission-copy-panel #permission-copy-status.permission-copy-error { color:#fca5a5; }
+.dark .permission-copy-panel #permission-source-undo { background:#312e81; color:#e0e7ff; border-color:#818cf8; }
+.dark .permission-copy-panel .select2-selection { background:#1f2937; border-color:#6366f1; }
+.dark .permission-copy-panel .select2-selection__rendered { color:#e2e8f0; }
+.dark .permission-copy-panel .select2-dropdown { background:#1f2937; color:#e2e8f0; border-color:#6366f1; }
+.dark .permission-copy-panel .select2-dropdown .select2-search__field { background:#111827; color:#e2e8f0; border-color:#64748b; }
+.dark .permission-copy-panel .select2-dropdown .select2-results__option[aria-selected=true] { background:#374151; }
+.permission-copy-panel .select2-selection__rendered { width:100%; padding-right:32px!important; }
+.dark #permissions + .select2-container .select2-selection--multiple { background:#1f2937; border-color:#64748b; color:#e2e8f0; }
+.dark #permissions + .select2-container .select2-selection__choice { background:#312e81; border-color:#818cf8; color:#e0e7ff; }
+.dark #permissions + .select2-container .select2-selection__choice__remove { color:#c7d2fe; }
+.dark #permissions + .select2-container .select2-search__field { color:#e2e8f0; }

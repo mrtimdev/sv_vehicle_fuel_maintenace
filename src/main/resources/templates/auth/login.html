@@ -310,7 +310,7 @@
                         class="mb-5 flex items-start gap-3 rounded-xl border border-rose-400/40 bg-rose-500/10 px-4 py-3 fade-in">
                         <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0"></i>
                         <div>
-                            <span class="block text-sm font-semibold" th:text="${error}">Your session has
+                            <span class="block text-sm font-semibold" th:text="${error ?: 'Your session has ended.'}">Your session has
                                 expired</span>
                             <span class="mt-1 block text-xs text-slate-300/80">Sign in again to continue.</span>
                         </div>

@@ -73,7 +73,7 @@ public class SessionTerminationService {
                 if (principal instanceof org.springframework.security.core.userdetails.UserDetails) {
                     org.springframework.security.core.userdetails.UserDetails userDetails = 
                         (org.springframework.security.core.userdetails.UserDetails) principal;
-                    if (userDetails.getUsername().equals(user.getUsername())) {
+                    if (belongsToUser(userDetails, user)) {
                         List<SessionInformation> sessions = sessionRegistry.getAllSessions(principal, false);
                         for (SessionInformation session : sessions) {
                             session.expireNow();
@@ -89,23 +89,30 @@ public class SessionTerminationService {
             }
             userSessionRepository.saveAll(userSessions);
             
-            // 4. Invalidate current session if it belongs to this user
-            try {
-                ServletRequestAttributes attr = (ServletRequestAttributes) RequestContextHolder.currentRequestAttributes();
-                HttpSession currentSession = attr.getRequest().getSession(false);
-                if (currentSession != null) {
-                    String currentUsername = attr.getRequest().getUserPrincipal() != null ? 
-                        attr.getRequest().getUserPrincipal().getName() : null;
-                    if (user.getUsername().equals(currentUsername)) {
-                        currentSession.invalidate();
+            // Clear the current security context too when an administrator edits their own permissions.
+            var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if (authentication != null && authentication.getPrincipal() instanceof org.springframework.security.core.userdetails.UserDetails details
+                    && belongsToUser(details, user)) {
+                var attributes = RequestContextHolder.getRequestAttributes();
+                if (attributes instanceof ServletRequestAttributes attr) {
+                    new org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler()
+                            .logout(attr.getRequest(), attr.getResponse(), authentication);
+                    if (attr.getResponse() != null) {
+                        new org.springframework.security.web.authentication.logout.CookieClearingLogoutHandler("JSESSIONID", "remember-me")
+                                .logout(attr.getRequest(), attr.getResponse(), authentication);
                     }
-                }
-            } catch (Exception e) {
-                // Ignore
+                } else org.springframework.security.core.context.SecurityContextHolder.clearContext();
             }
         }
     }
     
+    private boolean belongsToUser(org.springframework.security.core.userdetails.UserDetails principal, User user) {
+        if (principal instanceof sv.timdev.dto.CustomUserDetails custom) {
+            return java.util.Objects.equals(custom.getUser().getId(), user.getId());
+        }
+        return principal.getUsername().equals(user.getUsername());
+    }
+
     /**
      * Terminate ALL active sessions (admin function)
      */

@@ -1,0 +1,23 @@
+package sv.timdev.controller;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Page;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import sv.timdev.service.*;
+class TruckIndexShellTest {
+    @Test void bothShellsAvoidDataQueriesAndFragmentsLoadOnlyOnDataRequests() throws Exception {
+        var big=mock(CompanyTruckService.class);var small=mock(CompanySmallTruckService.class);var loans=mock(FuelLoanService.class);var maintenance=mock(TruckMaintenanceStatusService.class);
+        var bigController=new CompanyTruckController(null,big,null,null,null,null,small,maintenance,loans,null);
+        var smallController=new CompanySmallTruckController(null,loans,small,null,null,null,null,maintenance,null);
+        var mvc=MockMvcBuilders.standaloneSetup(bigController,smallController).build();
+        for(String base:List.of("/company-trucks","/company-small-trucks"))mvc.perform(get(base).servletPath(base)).andExpect(status().isOk()).andExpect(view().name(base.substring(1)+"/index")).andExpect(model().attribute("ajaxShell",true));
+        verifyNoInteractions(big,small,loans,maintenance);
+        when(big.findReportWithLicensePlate(any(),any(),any(),any(),any(),any())).thenReturn(Page.empty());
+        when(small.findByFilterQueriesPageAndStatus(any(),any(),any(),any(),any())).thenReturn(Page.empty());
+        for(String base:List.of("/company-trucks","/company-small-trucks"))mvc.perform(get(base+"/data").servletPath(base+"/data")).andExpect(status().isOk()).andExpect(view().name(base.substring(1)+"/index :: results")).andExpect(model().attribute("ajaxShell",false));
+        verify(big).findReportWithLicensePlate(any(),any(),any(),any(),any(),any());verify(small).findByFilterQueriesPageAndStatus(any(),any(),any(),any(),any());
+    }
+}

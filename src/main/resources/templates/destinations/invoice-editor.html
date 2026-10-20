@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+                        <div th:fragment="editor" id="invoiceEditModal"
+                            sec:authorize="hasAuthority('DESTINATION_UPDATE')"
+                            class="fixed inset-0 z-50 hidden items-center justify-center p-4"
+                            role="dialog" aria-modal="true" aria-labelledby="invoiceModalTitle" aria-hidden="true">
+                            <button type="button" class="invoice-modal-backdrop absolute inset-0 h-full w-full cursor-default"
+                                aria-label="Close invoice editor" data-close-invoice-modal></button>
+
+                            <div class="invoice-modal-panel relative w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-gray-800">
+                                <div class="relative overflow-hidden bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 px-5 py-5 text-white sm:px-7">
+                                    <div class="absolute -right-8 -top-12 h-32 w-32 rounded-full bg-white/10"></div>
+                                    <div class="absolute -bottom-12 right-20 h-24 w-24 rounded-full bg-white/10"></div>
+                                    <div class="relative flex items-start justify-between gap-4">
+                                        <div class="flex min-w-0 items-center gap-4">
+                                            <div class="flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-white/20 shadow-inner backdrop-blur-sm">
+                                                <i class="fas fa-file-pen text-xl" aria-hidden="true"></i>
+                                            </div>
+                                            <div class="min-w-0">
+                                                <div class="mb-1 flex items-center gap-2">
+                                                    <h2 id="invoiceModalTitle" class="text-xl font-bold sm:text-2xl">Edit Invoice</h2>
+                                                    <span class="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">Pending</span>
+                                                </div>
+                                                <p id="invoiceModalRecord" class="truncate text-sm text-amber-50">Select a destination invoice</p>
+                                            </div>
+                                        </div>
+                                        <button type="button" data-close-invoice-modal
+                                            class="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 focus:outline-none focus:ring-2 focus:ring-white/70"
+                                            aria-label="Close invoice editor">
+                                            <i class="fas fa-times" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <form id="invoiceEditForm" method="post" th:action="@{/destinations/0/invoice}">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
+                                    <div class="max-h-[65vh] overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
+                                        <div class="mb-5 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100">
+                                            <i class="fas fa-circle-info text-amber-500" aria-hidden="true"></i>
+                                            <span>Update the slip quantities below. The total is calculated automatically.</span>
+                                        </div>
+
+                                        <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+                                            <label for="invoice-khb" class="group rounded-xl border border-gray-200 bg-gray-50 p-3 transition focus-within:border-amber-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-100 dark:border-gray-700 dark:bg-gray-900/40 dark:focus-within:border-amber-500 dark:focus-within:bg-gray-800 dark:focus-within:ring-amber-900/30">
+                                                <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">KHB</span>
+                                                <input id="invoice-khb" class="invoice-quantity w-full rounded-lg border-gray-300 bg-white text-center text-lg font-bold text-gray-800 focus:border-amber-500 focus:ring-amber-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" type="number" name="khb" min="0" max="2147483647" step="1" inputmode="numeric" required>
+                                            </label>
+
+                                            <label for="invoice-generalCargo" class="group rounded-xl border border-gray-200 bg-gray-50 p-3 transition focus-within:border-amber-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-100 dark:border-gray-700 dark:bg-gray-900/40 dark:focus-within:border-amber-500 dark:focus-within:bg-gray-800 dark:focus-within:ring-amber-900/30">
+                                                <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">General Cargo</span>
+                                                <input id="invoice-generalCargo" class="invoice-quantity w-full rounded-lg border-gray-300 bg-white text-center text-lg font-bold text-gray-800 focus:border-amber-500 focus:ring-amber-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" type="number" name="generalCargo" min="0" max="2147483647" step="1" inputmode="numeric" required>
+                                            </label>
+
+                                            <label for="invoice-blSoNo" class="group rounded-xl border border-gray-200 bg-gray-50 p-3 transition focus-within:border-amber-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-100 dark:border-gray-700 dark:bg-gray-900/40 dark:focus-within:border-amber-500 dark:focus-within:bg-gray-800 dark:focus-within:ring-amber-900/30">
+                                                <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">BL / SO No.</span>
+                                                <input id="invoice-blSoNo" class="invoice-quantity w-full rounded-lg border-gray-300 bg-white text-center text-lg font-bold text-gray-800 focus:border-amber-500 focus:ring-amber-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" type="number" name="blSoNo" min="0" max="2147483647" step="1" inputmode="numeric" required>
+                                            </label>
+
+                                            <label for="invoice-eirOut" class="group rounded-xl border border-gray-200 bg-gray-50 p-3 transition focus-within:border-amber-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-100 dark:border-gray-700 dark:bg-gray-900/40 dark:focus-within:border-amber-500 dark:focus-within:bg-gray-800 dark:focus-within:ring-amber-900/30">
+                                                <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">EIR Out</span>
+                                                <input id="invoice-eirOut" class="invoice-quantity w-full rounded-lg border-gray-300 bg-white text-center text-lg font-bold text-gray-800 focus:border-amber-500 focus:ring-amber-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" type="number" name="eirOut" min="0" max="2147483647" step="1" inputmode="numeric" required>
+                                            </label>
+
+                                            <label for="invoice-eirIn" class="group rounded-xl border border-gray-200 bg-gray-50 p-3 transition focus-within:border-amber-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-100 dark:border-gray-700 dark:bg-gray-900/40 dark:focus-within:border-amber-500 dark:focus-within:bg-gray-800 dark:focus-within:ring-amber-900/30">
+                                                <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">EIR In</span>
+                                                <input id="invoice-eirIn" class="invoice-quantity w-full rounded-lg border-gray-300 bg-white text-center text-lg font-bold text-gray-800 focus:border-amber-500 focus:ring-amber-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" type="number" name="eirIn" min="0" max="2147483647" step="1" inputmode="numeric" required>
+                                            </label>
+
+                                            <label for="invoice-deliveryNote" class="group rounded-xl border border-gray-200 bg-gray-50 p-3 transition focus-within:border-amber-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-100 dark:border-gray-700 dark:bg-gray-900/40 dark:focus-within:border-amber-500 dark:focus-within:bg-gray-800 dark:focus-within:ring-amber-900/30">
+                                                <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Delivery Note</span>
+                                                <input id="invoice-deliveryNote" class="invoice-quantity w-full rounded-lg border-gray-300 bg-white text-center text-lg font-bold text-gray-800 focus:border-amber-500 focus:ring-amber-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" type="number" name="deliveryNote" min="0" max="2147483647" step="1" inputmode="numeric" required>
+                                            </label>
+
+                                            <label for="invoice-receipt" class="group rounded-xl border border-gray-200 bg-gray-50 p-3 transition focus-within:border-amber-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-100 dark:border-gray-700 dark:bg-gray-900/40 dark:focus-within:border-amber-500 dark:focus-within:bg-gray-800 dark:focus-within:ring-amber-900/30">
+                                                <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Receipt</span>
+                                                <input id="invoice-receipt" class="invoice-quantity w-full rounded-lg border-gray-300 bg-white text-center text-lg font-bold text-gray-800 focus:border-amber-500 focus:ring-amber-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" type="number" name="receipt" min="0" max="2147483647" step="1" inputmode="numeric" required>
+                                            </label>
+
+                                            <label for="invoice-other" class="group rounded-xl border border-gray-200 bg-gray-50 p-3 transition focus-within:border-amber-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-100 dark:border-gray-700 dark:bg-gray-900/40 dark:focus-within:border-amber-500 dark:focus-within:bg-gray-800 dark:focus-within:ring-amber-900/30">
+                                                <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Other</span>
+                                                <input id="invoice-other" class="invoice-quantity w-full rounded-lg border-gray-300 bg-white text-center text-lg font-bold text-gray-800 focus:border-amber-500 focus:ring-amber-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" type="number" name="other" min="0" max="2147483647" step="1" inputmode="numeric" required>
+                                            </label>
+                                        </div>
+
+                                        <div class="mt-5 flex items-center justify-between rounded-xl bg-gradient-to-r from-blue-50 to-indigo-50 px-5 py-4 dark:from-blue-900/30 dark:to-indigo-900/30">
+                                            <div>
+                                                <p class="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-300">Calculated total</p>
+                                                <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Across all invoice types</p>
+                                            </div>
+                                            <output id="invoice-total" class="text-3xl font-black text-blue-700 dark:text-blue-200" aria-live="polite">0</output>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex items-center justify-end gap-3 border-t border-gray-200 bg-gray-50 px-5 py-4 dark:border-gray-700 dark:bg-gray-900/40 sm:px-7">
+                                        <button type="button" data-close-invoice-modal
+                                            class="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600">
+                                            Cancel
+                                        </button>
+                                        <button type="submit"
+                                            class="inline-flex items-center rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-amber-500/20 transition hover:from-amber-600 hover:to-orange-600 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800">
+                                            <i class="fas fa-floppy-disk mr-2" aria-hidden="true"></i>
+                                            Save Invoice
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+</html>

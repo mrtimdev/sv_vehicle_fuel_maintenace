@@ -52,41 +52,9 @@
             animation: swipeHint 2s ease-in-out infinite;
         }
 
-        body.invoice-modal-open {
-            overflow: hidden;
-        }
-
-        #invoiceEditModal {
-            opacity: 0;
-            transition: opacity 180ms ease;
-        }
-
-        #invoiceEditModal.invoice-modal-visible {
-            opacity: 1;
-        }
-
-        .invoice-modal-backdrop {
-            background: rgba(15, 23, 42, 0.68);
-            backdrop-filter: blur(9px) saturate(125%);
-            -webkit-backdrop-filter: blur(9px) saturate(125%);
-        }
-
-        .invoice-modal-panel {
-            transform: translateY(18px) scale(0.975);
-            opacity: 0;
-            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
-        }
-
-        #invoiceEditModal.invoice-modal-visible .invoice-modal-panel {
-            transform: translateY(0) scale(1);
-            opacity: 1;
-        }
-
-        .invoice-quantity::-webkit-inner-spin-button,
-        .invoice-quantity::-webkit-outer-spin-button {
-            opacity: 1;
-        }
     </style>
+    <link rel="stylesheet" th:href="@{/css/destination-invoice-editor.css}">
+    <link rel="stylesheet" th:href="@{/css/destination-details.css}">
 </th:block>
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Destinations')}">
     <th:block th:fragment="content">
@@ -282,7 +250,7 @@
                             </form>
                         </div>
 
-                        <div th:if="${isDesktop}" class="overflow-x-auto">
+                        <div th:if="${isDesktop}" class="overflow-x-auto destination-table-scroll">
                             <table
                                 class="min-w-full border-collapse border border-gray-300 dark:border-gray-700 text-sm whitespace-nowrap">
                                 <thead>
@@ -298,10 +266,10 @@
                                             class="p-2.5 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                             th:text="#{no}" style="width: 10px;">No</th>
                                         <th rowspan="2" style="width: 95px;"
-                                            class="p-2.5 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                            class="destination-sticky-date p-2.5 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                             th:text="#{date}">Date</th>
                                         <th rowspan="2" style="width: 95px;"
-                                            class="p-2.5 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                            class="destination-sticky-truck p-2.5 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                             th:text="#{truck}">License Plate</th>
                                         <th rowspan="2"
                                             class="text-center p-2.5 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700">
@@ -336,8 +304,7 @@
                                             class="p-2.5 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                             th:text="#{created_at}">Created At</th>
                                         <th rowspan="2"
-                                            sec:authorize="hasAuthority('DESTINATION_UPDATE') || hasAuthority('DESTINATION_DELETE')"
-                                            class="p-2.5 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
+                                            class="destination-sticky-actions p-2.5 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                             th:text="#{actions}">Actions</th>
                                     </tr>
                                     <tr class="bg-gray-100 dark:bg-gray-700 text-center transition-colors duration-300">
@@ -384,10 +351,10 @@
                                             th:text="${(currentPage * pageSizeNumber) + iterStat.index + 1}">1
                                         </td>
 
-                                        <td class="text-center p-2.5 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700 text-xs whitespace-nowrap"
+                                        <td class="destination-sticky-date text-center p-2.5 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700 text-xs whitespace-nowrap"
                                             th:text="${#temporals.format(item.date, 'MMM dd, yyyy')}"></td>
 
-                                        <td class="text-center p-2.5 font-semibold text-gray-800 dark:text-gray-200 border border-gray-300 dark:border-gray-700 whitespace-nowrap"
+                                        <td class="destination-sticky-truck text-center p-2.5 font-semibold text-gray-800 dark:text-gray-200 border border-gray-300 dark:border-gray-700 whitespace-nowrap"
                                             th:text="${item.truck.licensePlate}"></td>
                                         <td class="text-center p-2.5 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
                                             th:text="${item.setting?.code}"></td>
@@ -431,41 +398,9 @@
                                         <td class="text-center p-2.5 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700 text-xs whitespace-nowrap"
                                             th:text="${#temporals.format(item.createdAt, 'MMM dd, yyyy HH:mm a')}"></td>
 
-                                        <td sec:authorize="hasAuthority('DESTINATION_UPDATE') || hasAuthority('DESTINATION_DELETE')"
-                                            class="p-2.5 text-center border whitespace-nowrap">
-                                            <div class="flex items-center justify-center gap-2">
-                                                <button sec:authorize="hasAuthority('DESTINATION_UPDATE')"
-                                                    th:if="${item.status.name() == 'PENDING'}"
-                                                    type="button"
-                                                    class="edit-invoice-button inline-flex items-center rounded-md bg-amber-100 px-2.5 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-1 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-900/50"
-                                                    title="Edit invoice"
-                                                    th:data-id="${item.id}"
-                                                    th:data-truck="${item.truck.licensePlate}"
-                                                    th:data-destination="${item.setting != null ? item.setting.code + ' · ' + item.setting.name : 'Unknown destination'}"
-                                                    th:data-khb="${item.khb ?: 0}"
-                                                    th:data-general-cargo="${item.generalCargo ?: 0}"
-                                                    th:data-bl-so-no="${item.blSoNo ?: 0}"
-                                                    th:data-eir-out="${item.eirOut ?: 0}"
-                                                    th:data-eir-in="${item.eirIn ?: 0}"
-                                                    th:data-delivery-note="${item.deliveryNote ?: 0}"
-                                                    th:data-receipt="${item.receipt ?: 0}"
-                                                    th:data-other="${item.other ?: 0}">
-                                                    <i class="fas fa-file-pen mr-1.5" aria-hidden="true"></i>
-                                                    <span>Invoice</span>
-                                                </button>
-                                                <a sec:authorize="hasAuthority('DESTINATION_UPDATE')"
-                                                    th:href="@{'/destinations/edit/' + ${item.id}}"
-                                                    class="text-blue-600 hover:underline">
-                                                    Edit
-                                                </a>
-                                                <span class="text-gray-300 dark:text-gray-600">|</span>
-                                                <a sec:authorize="hasAuthority('DESTINATION_DELETE')"
-                                                    th:href="@{'/destinations/delete/' + ${item.id}}"
-                                                    onclick="return confirm('Are you sure?')"
-                                                    class="text-red-600 hover:underline">
-                                                    Delete
-                                                </a>
-                                            </div>
+                                        <td
+                                            class="destination-sticky-actions p-2.5 text-center border whitespace-nowrap">
+                                            <div th:replace="~{destinations/action-buttons :: buttons(${item}, '/destinations/delete/')}"></div>
                                         </td>
                                     </tr>
                                     <tr th:if="${data.empty}">
@@ -519,7 +454,7 @@
                                                 <!-- Dropdown Menu -->
                                                 <div class="hidden absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-xl 
                                                             border border-gray-200 dark:border-gray-700 z-20">
-                                                    <a th:href="@{'/destinations/edit/' + ${item.id}}"
+                                                    <a sec:authorize="hasAuthority('DESTINATION_UPDATE')" th:href="@{'/destinations/edit/' + ${item.id}}"
                                                         class="flex items-center px-4 py-3 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">
                                                         <svg class="w-4 h-4 mr-3" fill="none" stroke="currentColor"
                                                             viewBox="0 0 24 24">
@@ -547,7 +482,7 @@
                                                         <i class="fas fa-file-pen mr-3 w-4 text-center" aria-hidden="true"></i>
                                                         Edit Invoice
                                                     </button>
-                                                    <a th:href="@{'/destinations/delete/' + ${item.id}}"
+                                                    <a sec:authorize="hasAuthority('DESTINATION_DELETE')" th:href="@{'/destinations/delete/' + ${item.id}}"
                                                         onclick="return confirm('Are you sure?')"
                                                         class="flex items-center px-4 py-3 text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700">
                                                         <svg class="w-4 h-4 mr-3" fill="none" stroke="currentColor"
@@ -563,6 +498,7 @@
                                         </div>
                                     </div>
 
+                                    <button type="button" class="destination-details-trigger destination-details-button" th:data-id="${item.id}">View details</button>
                                     <!-- Card Body - Key Information -->
                                     <div class="p-4">
                                         <!-- Info Grid -->
@@ -705,7 +641,7 @@
                                                 <span class="text-sm font-medium">Invoice</span>
                                             </button>
 
-                                            <a th:href="@{'/destinations/edit/' + ${item.id}}" class="flex-1 flex items-center justify-center space-x-2 py-2 bg-green-50 dark:bg-green-900/30 
+                                            <a sec:authorize="hasAuthority('DESTINATION_UPDATE')" th:href="@{'/destinations/edit/' + ${item.id}}" class="flex-1 flex items-center justify-center space-x-2 py-2 bg-green-50 dark:bg-green-900/30
                                                     text-green-600 dark:text-green-400 rounded-lg hover:bg-green-100 dark:hover:bg-green-900/50 
                                                     transition-colors">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor"
@@ -785,112 +721,7 @@
                         </div>
 
                         <!-- Invoice Edit Modal (pending destinations only) -->
-                        <div id="invoiceEditModal"
-                            sec:authorize="hasAuthority('DESTINATION_UPDATE')"
-                            class="fixed inset-0 z-50 hidden items-center justify-center p-4"
-                            role="dialog" aria-modal="true" aria-labelledby="invoiceModalTitle" aria-hidden="true">
-                            <button type="button" class="invoice-modal-backdrop absolute inset-0 h-full w-full cursor-default"
-                                aria-label="Close invoice editor" data-close-invoice-modal></button>
-
-                            <div class="invoice-modal-panel relative w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-gray-800">
-                                <div class="relative overflow-hidden bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 px-5 py-5 text-white sm:px-7">
-                                    <div class="absolute -right-8 -top-12 h-32 w-32 rounded-full bg-white/10"></div>
-                                    <div class="absolute -bottom-12 right-20 h-24 w-24 rounded-full bg-white/10"></div>
-                                    <div class="relative flex items-start justify-between gap-4">
-                                        <div class="flex min-w-0 items-center gap-4">
-                                            <div class="flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-white/20 shadow-inner backdrop-blur-sm">
-                                                <i class="fas fa-file-pen text-xl" aria-hidden="true"></i>
-                                            </div>
-                                            <div class="min-w-0">
-                                                <div class="mb-1 flex items-center gap-2">
-                                                    <h2 id="invoiceModalTitle" class="text-xl font-bold sm:text-2xl">Edit Invoice</h2>
-                                                    <span class="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">Pending</span>
-                                                </div>
-                                                <p id="invoiceModalRecord" class="truncate text-sm text-amber-50">Select a destination invoice</p>
-                                            </div>
-                                        </div>
-                                        <button type="button" data-close-invoice-modal
-                                            class="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 focus:outline-none focus:ring-2 focus:ring-white/70"
-                                            aria-label="Close invoice editor">
-                                            <i class="fas fa-times" aria-hidden="true"></i>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <form id="invoiceEditForm" method="post" th:action="@{/destinations/0/invoice}">
-                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-
-                                    <div class="max-h-[65vh] overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
-                                        <div class="mb-5 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100">
-                                            <i class="fas fa-circle-info text-amber-500" aria-hidden="true"></i>
-                                            <span>Update the slip quantities below. The total is calculated automatically.</span>
-                                        </div>
-
-                                        <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-                                            <label for="invoice-khb" class="group rounded-xl border border-gray-200 bg-gray-50 p-3 transition focus-within:border-amber-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-100 dark:border-gray-700 dark:bg-gray-900/40 dark:focus-within:border-amber-500 dark:focus-within:bg-gray-800 dark:focus-within:ring-amber-900/30">
-                                                <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">KHB</span>
-                                                <input id="invoice-khb" class="invoice-quantity w-full rounded-lg border-gray-300 bg-white text-center text-lg font-bold text-gray-800 focus:border-amber-500 focus:ring-amber-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" type="number" name="khb" min="0" max="2147483647" step="1" inputmode="numeric" required>
-                                            </label>
-
-                                            <label for="invoice-generalCargo" class="group rounded-xl border border-gray-200 bg-gray-50 p-3 transition focus-within:border-amber-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-100 dark:border-gray-700 dark:bg-gray-900/40 dark:focus-within:border-amber-500 dark:focus-within:bg-gray-800 dark:focus-within:ring-amber-900/30">
-                                                <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">General Cargo</span>
-                                                <input id="invoice-generalCargo" class="invoice-quantity w-full rounded-lg border-gray-300 bg-white text-center text-lg font-bold text-gray-800 focus:border-amber-500 focus:ring-amber-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" type="number" name="generalCargo" min="0" max="2147483647" step="1" inputmode="numeric" required>
-                                            </label>
-
-                                            <label for="invoice-blSoNo" class="group rounded-xl border border-gray-200 bg-gray-50 p-3 transition focus-within:border-amber-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-100 dark:border-gray-700 dark:bg-gray-900/40 dark:focus-within:border-amber-500 dark:focus-within:bg-gray-800 dark:focus-within:ring-amber-900/30">
-                                                <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">BL / SO No.</span>
-                                                <input id="invoice-blSoNo" class="invoice-quantity w-full rounded-lg border-gray-300 bg-white text-center text-lg font-bold text-gray-800 focus:border-amber-500 focus:ring-amber-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" type="number" name="blSoNo" min="0" max="2147483647" step="1" inputmode="numeric" required>
-                                            </label>
-
-                                            <label for="invoice-eirOut" class="group rounded-xl border border-gray-200 bg-gray-50 p-3 transition focus-within:border-amber-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-100 dark:border-gray-700 dark:bg-gray-900/40 dark:focus-within:border-amber-500 dark:focus-within:bg-gray-800 dark:focus-within:ring-amber-900/30">
-                                                <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">EIR Out</span>
-                                                <input id="invoice-eirOut" class="invoice-quantity w-full rounded-lg border-gray-300 bg-white text-center text-lg font-bold text-gray-800 focus:border-amber-500 focus:ring-amber-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" type="number" name="eirOut" min="0" max="2147483647" step="1" inputmode="numeric" required>
-                                            </label>
-
-                                            <label for="invoice-eirIn" class="group rounded-xl border border-gray-200 bg-gray-50 p-3 transition focus-within:border-amber-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-100 dark:border-gray-700 dark:bg-gray-900/40 dark:focus-within:border-amber-500 dark:focus-within:bg-gray-800 dark:focus-within:ring-amber-900/30">
-                                                <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">EIR In</span>
-                                                <input id="invoice-eirIn" class="invoice-quantity w-full rounded-lg border-gray-300 bg-white text-center text-lg font-bold text-gray-800 focus:border-amber-500 focus:ring-amber-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" type="number" name="eirIn" min="0" max="2147483647" step="1" inputmode="numeric" required>
-                                            </label>
-
-                                            <label for="invoice-deliveryNote" class="group rounded-xl border border-gray-200 bg-gray-50 p-3 transition focus-within:border-amber-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-100 dark:border-gray-700 dark:bg-gray-900/40 dark:focus-within:border-amber-500 dark:focus-within:bg-gray-800 dark:focus-within:ring-amber-900/30">
-                                                <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Delivery Note</span>
-                                                <input id="invoice-deliveryNote" class="invoice-quantity w-full rounded-lg border-gray-300 bg-white text-center text-lg font-bold text-gray-800 focus:border-amber-500 focus:ring-amber-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" type="number" name="deliveryNote" min="0" max="2147483647" step="1" inputmode="numeric" required>
-                                            </label>
-
-                                            <label for="invoice-receipt" class="group rounded-xl border border-gray-200 bg-gray-50 p-3 transition focus-within:border-amber-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-100 dark:border-gray-700 dark:bg-gray-900/40 dark:focus-within:border-amber-500 dark:focus-within:bg-gray-800 dark:focus-within:ring-amber-900/30">
-                                                <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Receipt</span>
-                                                <input id="invoice-receipt" class="invoice-quantity w-full rounded-lg border-gray-300 bg-white text-center text-lg font-bold text-gray-800 focus:border-amber-500 focus:ring-amber-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" type="number" name="receipt" min="0" max="2147483647" step="1" inputmode="numeric" required>
-                                            </label>
-
-                                            <label for="invoice-other" class="group rounded-xl border border-gray-200 bg-gray-50 p-3 transition focus-within:border-amber-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-amber-100 dark:border-gray-700 dark:bg-gray-900/40 dark:focus-within:border-amber-500 dark:focus-within:bg-gray-800 dark:focus-within:ring-amber-900/30">
-                                                <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Other</span>
-                                                <input id="invoice-other" class="invoice-quantity w-full rounded-lg border-gray-300 bg-white text-center text-lg font-bold text-gray-800 focus:border-amber-500 focus:ring-amber-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" type="number" name="other" min="0" max="2147483647" step="1" inputmode="numeric" required>
-                                            </label>
-                                        </div>
-
-                                        <div class="mt-5 flex items-center justify-between rounded-xl bg-gradient-to-r from-blue-50 to-indigo-50 px-5 py-4 dark:from-blue-900/30 dark:to-indigo-900/30">
-                                            <div>
-                                                <p class="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-300">Calculated total</p>
-                                                <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Across all invoice types</p>
-                                            </div>
-                                            <output id="invoice-total" class="text-3xl font-black text-blue-700 dark:text-blue-200" aria-live="polite">0</output>
-                                        </div>
-                                    </div>
-
-                                    <div class="flex items-center justify-end gap-3 border-t border-gray-200 bg-gray-50 px-5 py-4 dark:border-gray-700 dark:bg-gray-900/40 sm:px-7">
-                                        <button type="button" data-close-invoice-modal
-                                            class="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600">
-                                            Cancel
-                                        </button>
-                                        <button type="submit"
-                                            class="inline-flex items-center rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-amber-500/20 transition hover:from-amber-600 hover:to-orange-600 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800">
-                                            <i class="fas fa-floppy-disk mr-2" aria-hidden="true"></i>
-                                            Save Invoice
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
+                        <div th:replace="~{destinations/invoice-editor :: editor}"></div>
 
 
                         <!-- <div class="flex justify-start mt-4 items-center" th:if="${not data.empty}">
@@ -1003,6 +834,9 @@
 
 
 <th:block th:fragment="~{layouts/main :: body-scripts}">
+    <div th:replace="~{destinations/details-modal :: modal}"></div>
+    <script th:src="@{/js/destination-details.js}"></script>
+    <script th:src="@{/js/destination-invoice-editor.js}"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
 
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
@@ -1045,11 +879,7 @@
                 showDetailsModal(id);
             });
 
-            $(document).on('click', '.edit-invoice-button', function (e) {
-                e.preventDefault();
-                e.stopPropagation();
-                openInvoiceEditModal(this);
-            });
+
 
         })
 
@@ -1135,92 +965,6 @@
                 modal.classList.add('hidden');
             }, 300);
         }
-
-        let invoiceModalTrigger = null;
-
-        function openInvoiceEditModal(trigger) {
-            const modal = document.getElementById('invoiceEditModal');
-            const form = document.getElementById('invoiceEditForm');
-            if (!modal || !form) return;
-
-            invoiceModalTrigger = trigger;
-            const values = {
-                khb: trigger.dataset.khb,
-                generalCargo: trigger.dataset.generalCargo,
-                blSoNo: trigger.dataset.blSoNo,
-                eirOut: trigger.dataset.eirOut,
-                eirIn: trigger.dataset.eirIn,
-                deliveryNote: trigger.dataset.deliveryNote,
-                receipt: trigger.dataset.receipt,
-                other: trigger.dataset.other
-            };
-
-            Object.entries(values).forEach(([name, value]) => {
-                const input = form.elements.namedItem(name);
-                if (input) input.value = value || 0;
-            });
-
-            form.action = `/destinations/${encodeURIComponent(trigger.dataset.id)}/invoice`;
-            document.getElementById('invoiceModalRecord').textContent =
-                `${trigger.dataset.truck || 'Unknown truck'} · ${trigger.dataset.destination || 'Unknown destination'}`;
-            updateInvoiceTotal();
-
-            const mobileMenu = trigger.closest('#mobileCards .absolute.right-0');
-            if (mobileMenu) mobileMenu.classList.add('hidden');
-
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            modal.setAttribute('aria-hidden', 'false');
-            document.body.classList.add('invoice-modal-open');
-            requestAnimationFrame(() => modal.classList.add('invoice-modal-visible'));
-
-            window.setTimeout(() => {
-                const firstInput = form.querySelector('.invoice-quantity');
-                if (firstInput) firstInput.focus();
-            }, 220);
-        }
-
-        function closeInvoiceEditModal() {
-            const modal = document.getElementById('invoiceEditModal');
-            if (!modal || modal.classList.contains('hidden')) return;
-
-            modal.classList.remove('invoice-modal-visible');
-            modal.setAttribute('aria-hidden', 'true');
-            document.body.classList.remove('invoice-modal-open');
-
-            window.setTimeout(() => {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-                if (invoiceModalTrigger) invoiceModalTrigger.focus();
-                invoiceModalTrigger = null;
-            }, 220);
-        }
-
-        function updateInvoiceTotal() {
-            const inputs = document.querySelectorAll('#invoiceEditForm .invoice-quantity');
-            const total = Array.from(inputs).reduce((sum, input) => {
-                const value = Number.parseInt(input.value, 10);
-                return sum + (Number.isFinite(value) && value > 0 ? value : 0);
-            }, 0);
-            const output = document.getElementById('invoice-total');
-            if (output) output.textContent = total.toLocaleString();
-        }
-
-        const invoiceModal = document.getElementById('invoiceEditModal');
-        if (invoiceModal) {
-            invoiceModal.querySelectorAll('[data-close-invoice-modal]').forEach(button => {
-                button.addEventListener('click', closeInvoiceEditModal);
-            });
-            invoiceModal.querySelectorAll('.invoice-quantity').forEach(input => {
-                input.addEventListener('input', updateInvoiceTotal);
-            });
-        }
-
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape' && invoiceModal && !invoiceModal.classList.contains('hidden')) {
-                closeInvoiceEditModal();
-            }
-        });
 
         // Bulk delete
         const selectAll = document.getElementById('selectAll');

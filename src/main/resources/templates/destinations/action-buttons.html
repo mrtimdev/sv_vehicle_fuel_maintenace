@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+                                            <div th:fragment="buttons(item, deleteBase)" class="inline-flex items-center justify-center gap-1" role="group" aria-label="Record actions">
+    <button type="button" class="destination-details-trigger destination-details-button" th:data-id="${item.id}" title="View destination details">Details</button>
+                                                <button sec:authorize="hasAuthority('DESTINATION_UPDATE')"
+                                                    th:if="${item.status.name() == 'PENDING'}"
+                                                    type="button"
+                                                    class="edit-invoice-button inline-flex items-center rounded-md bg-amber-100 px-2.5 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-1 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-900/50"
+                                                    title="Edit invoice"
+                                                    th:data-id="${item.id}"
+                                                    th:data-truck="${item.truck.licensePlate}"
+                                                    th:data-destination="${item.setting != null ? item.setting.code + ' · ' + item.setting.name : 'Unknown destination'}"
+                                                    th:data-khb="${item.khb ?: 0}"
+                                                    th:data-general-cargo="${item.generalCargo ?: 0}"
+                                                    th:data-bl-so-no="${item.blSoNo ?: 0}"
+                                                    th:data-eir-out="${item.eirOut ?: 0}"
+                                                    th:data-eir-in="${item.eirIn ?: 0}"
+                                                    th:data-delivery-note="${item.deliveryNote ?: 0}"
+                                                    th:data-receipt="${item.receipt ?: 0}"
+                                                    th:data-other="${item.other ?: 0}">
+                                                    
+                                                    <span>Invoice</span>
+                                                </button>
+                                                <a sec:authorize="hasAuthority('DESTINATION_UPDATE')"
+                                                    th:href="@{'/destinations/edit/' + ${item.id}}"
+                                                    class="inline-flex items-center justify-center rounded-md bg-blue-100 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50" title="Edit destination">
+                                                    <span>Edit</span>
+                                                </a>
+                                                <a sec:authorize="hasAuthority('DESTINATION_DELETE')"
+                                                    th:href="@{${deleteBase + item.id}}"
+                                                    onclick="return confirm('Are you sure?')"
+                                                    class="inline-flex items-center justify-center rounded-md bg-red-100 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-300 dark:hover:bg-red-900/50" title="Delete destination">
+                                                    <span>Delete</span>
+                                                </a>
+                                            </div>
+</html>

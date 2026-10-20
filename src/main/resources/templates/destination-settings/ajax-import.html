@@ -1,0 +1,8 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org">
+<form th:fragment="editor" id="ds-import-form" th:action="@{/destination-settings/ajax/import}" method="post" enctype="multipart/form-data">
+    <p>Import destination settings from Excel. Required columns: Code, Destination, Distance.</p>
+    <a th:href="@{/destination-settings/import/template}" data-ds-template class="ds-action ds-action-edit">Download template</a>
+    <label>Excel file<input type="file" name="file" accept=".xlsx,.xls" required></label>
+    <div id="ds-editor-message" role="alert"></div>
+    <footer><button type="button" data-ds-close class="ds-action">Close</button><button type="submit" class="ds-action ds-action-edit">Import</button></footer>
+</form></html>

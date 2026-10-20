@@ -264,9 +264,12 @@
             </div>
             <!-- Fuel Group -->
             <div class="mb-4"
-                sec:authorize="hasRole('USER') && (hasAuthority('COMPANY_TRUCK_VIEW') || hasAuthority('SUB_TRUCK_Fill') || hasAuthority('FUEL_REQUEST_VIEW') || hasAuthority('FUEL_REQUEST_USER_RECORD'))">
+                sec:authorize="hasRole('USER') && (hasAuthority('DESTINATION_VIEW') || hasAuthority('COMPANY_TRUCK_VIEW') || hasAuthority('SUB_TRUCK_Fill') || hasAuthority('FUEL_REQUEST_VIEW') || hasAuthority('FUEL_REQUEST_USER_RECORD'))">
                 <h3 class="text-xs uppercase text-gray-400 px-2 mb-1" th:text="#{reports}">Reports</h3>
                 <ul>
+                    <li sec:authorize="hasAuthority('DESTINATION_VIEW')"><a href="/destinations/user-report"
+                        th:classappend="${#strings.startsWith(requestURI, '/destinations/user-report')} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"
+                        class="flex items-center space-x-3 p-2 rounded-lg font-medium"><i class="menu-icon fas fa-exchange" aria-hidden="true"></i><span th:text="#{destinations_report}">Destinations Report</span></a></li>
                     <li sec:authorize="hasAuthority('COMPANY_TRUCK_VIEW')">
                         <a href="/company-trucks/user-record/report"
                             th:classappend="${requestURI == '/company-trucks/user-record/report'} ? 'bg-gray-700 text-white active-menu' : 'text-white hover:bg-gray-700'"

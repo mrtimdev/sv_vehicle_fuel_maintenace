@@ -38,7 +38,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: new URLSearchParams({invoiceId: selected.dataset.invoiceId, field: selected.dataset.field, verified: action.value, reason: reason.value})
             });
             if (!response.ok) throw new Error('Unable to save invoice verification. Please check your entry and try again.');
-            location.reload();
+            if (document.querySelector('[data-truck-index]')) jQuery(document).trigger('truck-index-refresh');
+            else location.reload();
         } catch (failure) { error.textContent = failure.message; }
         finally { submit.disabled = false; }
     });

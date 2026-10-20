@@ -332,6 +332,18 @@ public class DestinationController {
         return "destinations/index_own_records_report";
     }
 
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('DESTINATION_VIEW')")
+    @GetMapping("/{id}/details")
+    public String details(@PathVariable Long id, Model model) {
+        Destination destination = service.findById(id);
+        if (destination == null) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND, "Destination not found");
+        }
+        model.addAttribute("item", destination);
+        return "destinations/details :: record";
+    }
+
     @GetMapping("/form")
     public String create(Model model) {
         model.addAttribute("trucks", truckService.getAll());
@@ -339,6 +351,7 @@ public class DestinationController {
         return "destinations/form";
     }
 
+    @PreAuthorize("hasAuthority('DESTINATION_UPDATE')")
     @GetMapping("/edit/{id}")
     public String edit(@PathVariable Long id, Model model) {
         Destination destination = service.findById(id);
@@ -348,6 +361,7 @@ public class DestinationController {
         return "destinations/form";
     }
 
+    @PreAuthorize("isAuthenticated() and (#destination.id == null or hasAuthority('DESTINATION_UPDATE'))")
     @PostMapping("/store")
     public String store(
             @ModelAttribute Destination destination,
@@ -421,7 +435,7 @@ public class DestinationController {
         return "redirect:/destinations";
     }
 
-    @PreAuthorize("hasRole('ADMIN') and hasAuthority('DESTINATION_UPDATE')")
+    @PreAuthorize("hasAuthority('DESTINATION_UPDATE')")
     @PostMapping("/{id}/invoice")
     public String updateInvoice(
             @PathVariable Long id,
@@ -438,13 +452,13 @@ public class DestinationController {
         Destination destination = service.findById(id);
         if (destination == null) {
             redirectAttributes.addFlashAttribute("error", "Destination was not found.");
-            return "redirect:/destinations";
+            return destinationListRedirect();
         }
 
         if (!Status.PENDING.equals(destination.getStatus())) {
             redirectAttributes.addFlashAttribute("error",
                     "Invoice can only be updated while the destination is pending.");
-            return "redirect:/destinations";
+            return destinationListRedirect();
         }
 
         int[] invoiceValues = {
@@ -453,7 +467,7 @@ public class DestinationController {
         for (int value : invoiceValues) {
             if (value < 0) {
                 redirectAttributes.addFlashAttribute("error", "Invoice quantities cannot be negative.");
-                return "redirect:/destinations";
+                return destinationListRedirect();
             }
         }
 
@@ -463,7 +477,7 @@ public class DestinationController {
         }
         if (total > Integer.MAX_VALUE) {
             redirectAttributes.addFlashAttribute("error", "Invoice total is too large.");
-            return "redirect:/destinations";
+            return destinationListRedirect();
         }
 
         invoiceService.createOrUpdateInvoice(destination,
@@ -471,7 +485,12 @@ public class DestinationController {
 
         redirectAttributes.addFlashAttribute("success",
                 "Invoice updated successfully for " + destination.getTruck().getLicensePlate() + ".");
-        return "redirect:/destinations";
+        return destinationListRedirect();
+    }
+
+    private String destinationListRedirect() {
+        return permissionChecker != null && !permissionChecker.hasRole("ADMIN")
+                ? "redirect:/destinations/u" : "redirect:/destinations";
     }
 
     private void sendNotificationDestinationCreateOrUpdate(
@@ -512,6 +531,7 @@ public class DestinationController {
         }
     }
 
+    @PreAuthorize("hasAuthority('DESTINATION_DELETE')")
     @GetMapping("/delete/{id}")
     public String delete(@PathVariable("id") Long id, RedirectAttributes redirectAttributes) {
         Destination destination = service.findById(id);
@@ -526,6 +546,7 @@ public class DestinationController {
         return "redirect:/destinations";
     }
 
+    @PreAuthorize("hasAuthority('DESTINATION_DELETE')")
     @GetMapping("/u/delete/{id}")
     public String deleteByUser(@PathVariable("id") Long id, RedirectAttributes redirectAttributes) {
         Destination destination = service.findById(id);

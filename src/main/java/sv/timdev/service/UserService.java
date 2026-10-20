@@ -25,6 +25,9 @@ public class UserService {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private org.springframework.context.ApplicationEventPublisher events;
+
 
     public void assignApprovalLevel(User user, ApprovalLevel approvalLevel) {
         // This would typically update a field in the User entity
@@ -73,13 +76,32 @@ public class UserService {
 
     @org.springframework.transaction.annotation.Transactional
     public User updateUser(User user) {
-        User saved = userRepository.findById(user.getId()).orElseThrow();
+        User saved = userRepository.lockForPermissionUpdate(user.getId()).orElseThrow();
+        user.setPermissionVersion(userRepository.findPermissionVersionById(user.getId()).orElse(saved.getPermissionVersion()));
+        user.setPermissions(new java.util.HashSet<>(userRepository.findPermissionsByUserId(user.getId())));
         user.setFuelCabinetNos(saved.getFuelCabinetNos());
         user.setFuelShiftPhotosAllowed(saved.isFuelShiftPhotosAllowed());
         user.setFuelShiftSetupConfirmed(saved.isFuelShiftSetupConfirmed());
         return userRepository.save(user);
     }
 
+
+    @org.springframework.transaction.annotation.Transactional
+    public User updateUserWithPermissions(User user, java.util.Set<sv.timdev.entity.Permission> requestedPermissions) {
+        User saved = userRepository.lockForPermissionUpdate(user.getId()).orElseThrow();
+        var previous = userRepository.findPermissionsByUserId(user.getId()).stream().map(sv.timdev.entity.Permission::getId).collect(java.util.stream.Collectors.toSet());
+        var requested = requestedPermissions.stream().map(sv.timdev.entity.Permission::getId).collect(java.util.stream.Collectors.toSet());
+        boolean changed = !previous.equals(requested);
+        long version = userRepository.findPermissionVersionById(user.getId()).orElse(saved.getPermissionVersion());
+        user.setPermissionVersion(changed ? Math.incrementExact(version) : version);
+        user.setPermissions(new java.util.HashSet<>(requestedPermissions));
+        user.setFuelCabinetNos(saved.getFuelCabinetNos());
+        user.setFuelShiftPhotosAllowed(saved.isFuelShiftPhotosAllowed());
+        user.setFuelShiftSetupConfirmed(saved.isFuelShiftSetupConfirmed());
+        User result = userRepository.save(user);
+        if (changed) events.publishEvent(new UserPermissionsChanged(user.getId()));
+        return result;
+    }
 
     public void deleteUser(Long id) {
         userRepository.deleteById(id);

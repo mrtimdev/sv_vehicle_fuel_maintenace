@@ -1,0 +1,24 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
+<form th:fragment="editor" id="users-permissions-form" th:action="@{/admin/users/{id}/permissions(id=${editor.user.id})}" method="post">
+    <div class="users-permission-person"><strong th:text="${editor.user.name}"></strong><span th:text="|@${editor.user.username}|"></span><span class="users-badge users-role" th:text="${editor.user.role != null ? editor.user.role.label : 'Unassigned'}"></span></div>
+    <p class="users-muted">Change explicit permissions for this account. Role, password, profile, and fuel setup remain unchanged. Saving changed permissions ends all of this user’s sessions and requires a new sign-in.</p>
+    <p th:if="${editor.user.role != null and editor.user.role.name() == 'ADMIN'}" class="users-notice">Administrators retain access granted by their admin role, regardless of these selections.</p>
+    <input type="hidden" name="expectedPermissionIds" th:each="id : ${editor.selectedIds}" th:value="${id}">
+    <div class="permission-copy-panel">
+        <label for="users-permission-source">Copy permissions from user</label>
+        <div class="permission-copy-controls">
+            <select id="users-permission-source" style="width:100%" aria-describedby="users-permission-copy-help"><option value="">Search for a user…</option></select>
+            <button type="button" id="users-permission-source-load" disabled><i class="fas fa-copy" aria-hidden="true"></i> Load permissions</button>
+            <button type="button" id="users-permission-source-undo" hidden>Undo load</button>
+        </div>
+        <p id="users-permission-copy-help">Replaces all permission selections below, including hidden search results. Review and click Save permissions to apply. Role and account details are not copied.</p>
+        <p id="users-permission-copy-status" role="status" hidden></p>
+    </div>
+    <div class="users-permission-toolbar"><label for="users-permission-query">Find permission<input id="users-permission-query" type="search" placeholder="Search permission name or code" autocomplete="off"></label><button type="button" class="users-button" id="users-permission-select">Select visible</button><button type="button" class="users-button" id="users-permission-clear">Clear visible</button></div>
+    <p id="users-selection-count" role="status"></p>
+    <div class="users-permission-options"><label class="users-permission-option" th:each="option : ${editor.options}"><input type="checkbox" name="permissionIds" th:value="${option.id}" th:checked="${option.selected}"><span><strong th:text="${option.label}"></strong><small th:text="${option.name}"></small></span></label></div>
+    <p th:if="${editor.options.empty}" class="users-muted">No permissions are configured yet.</p><p id="users-no-permissions" class="users-muted" hidden>No permissions match this search.</p>
+    <p id="users-permissions-error" class="users-error" role="alert" hidden></p>
+    <footer class="users-dialog-footer"><button type="button" class="users-button" id="users-permission-reload">Reload permissions</button><span class="users-dialog-spacer"></span><button type="button" class="users-button" data-users-dialog-close>Cancel</button><button type="submit" class="users-button users-primary" id="users-permission-save"><i class="fas fa-save" aria-hidden="true"></i> Save permissions</button></footer>
+</form>
+</body></html>

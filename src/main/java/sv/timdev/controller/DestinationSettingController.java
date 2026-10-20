@@ -1,7 +1,6 @@
 package sv.timdev.controller;
 
 import java.io.IOException;
-import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -18,20 +17,16 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -50,11 +45,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.AllArgsConstructor;
 import sv.timdev.dto.CustomUserDetails;
 import sv.timdev.dto.DestinationSettingImportResult;
-import sv.timdev.dto.SubTruckRequestDTO;
-import sv.timdev.entity.Destination;
 import sv.timdev.entity.DestinationSetting;
-import sv.timdev.entity.Truck;
-import sv.timdev.entity.TruckDistance;
 import sv.timdev.entity.User;
 import sv.timdev.service.DestinationSettingService;
 import sv.timdev.service.PermissionChecker;
@@ -64,76 +55,13 @@ import sv.timdev.service.PermissionChecker;
 @AllArgsConstructor
 @Controller
 public class DestinationSettingController {
-    
+
     private DestinationSettingService service;
 
     private PermissionChecker permissionChecker;
 
 
 
-
-
-    // @PreAuthorize("hasRole('ADMIN') or hasAuthority('DESTINATION_SETTINGS')")
-    // @GetMapping
-    // public Object index(
-    //     @RequestParam(value = "search", defaultValue = "") String search,
-    //     @RequestParam(value = "page", defaultValue = "0") int page,
-    //     @RequestParam(value = "size", defaultValue = "200") String sizeParam,
-    //     @RequestParam(value = "all", defaultValue = "false") boolean showAll, 
-    //     @RequestParam(value = "sortBy", defaultValue = "distanceDate") String sortBy,
-    //     @RequestParam(value = "order", defaultValue = "desc") String order,
-    //     @RequestParam(value = "export", required = false) String export,
-    //     HttpServletResponse response,
-    //     Model model) throws IOException 
-    // {
-    //     List<DestinationSetting> destinationPage;
-    //     int totalPages = 1;
-    //     int size;
-        
-    //     if ("all".equalsIgnoreCase(sizeParam)) {
-    //         size = Integer.MAX_VALUE;
-    //     } else {
-    //         size = Integer.parseInt(sizeParam); 
-    //     }
-
-    //     Sort.Direction direction = "asc".equalsIgnoreCase(order) ? Sort.Direction.ASC : Sort.Direction.DESC;
-
-    //     String sortField;
-    //     sortField = switch (sortBy) {
-    //         case "code" -> "code";
-    //         case "id" -> "id";
-    //         case "name" -> "name";
-    //         case "distance" -> "distance";
-    //         default -> "id";
-    //     };
-
-    //     Sort sort = Sort.by(direction, sortField);
-        
-    //     if (showAll) {
-    //         destinationPage = service.getAllFiltered(search, sort);
-    //     } else {
-    //         Pageable pageable = PageRequest.of(page, size, sort);
-    //         Page<DestinationSetting> withPage = service.getAllWithPageable(search, pageable, sort);
-    //         destinationPage = withPage.getContent();
-    //         totalPages = withPage.getTotalPages();
-    //     }
-
-    //     // put everything into model
-    //     model.addAttribute("data", destinationPage);
-    //     model.addAttribute("totalElements", destinationPage.getTotalElements()); 
-    //     model.addAttribute("currentPage", page);
-    //     model.addAttribute("totalPages", totalPages);
-    //     model.addAttribute("pageSize", sizeParam);
-    //     model.addAttribute("pageSizeNumber", size);
-    //     model.addAttribute("search", search);
-
-    //     model.addAttribute("showAll", showAll);
-
-    //     model.addAttribute("sortBy", sortBy);
-    //     model.addAttribute("order", order);
-
-    //     return "destination-settings/index";
-    // }
 
 
     private long calculateEndIndex(int currentPage, int pageSizeNumber, long totalElements) {
@@ -148,30 +76,35 @@ public class DestinationSettingController {
         @RequestParam(value = "search", defaultValue = "") String search,
         @RequestParam(value = "page", defaultValue = "0") int page,
         @RequestParam(value = "size", defaultValue = "200") String sizeParam,
-        @RequestParam(value = "all", defaultValue = "false") boolean showAll, 
+        @RequestParam(value = "all", defaultValue = "false") boolean showAll,
         @RequestParam(value = "sortBy", defaultValue = "code") String sortBy,
         @RequestParam(value = "order", defaultValue = "desc") String order,
         @RequestParam(value = "export", required = false) String export,
         HttpServletResponse response,
         HttpServletRequest request,
-        Model model) throws IOException 
+        Model model) throws IOException
     {
+        if (!"XMLHttpRequest".equals(request.getHeader("X-Requested-With")) && export == null) {
+            return "destination-settings/index";
+        }
         // Handle export request first
         if ("selected".equals(export)) {
             return handleExportSelected(request, response);
         } else if ("all".equals(export)) {
             return handleExportAll(response);
         }
-        
+
         List<DestinationSetting> destinationPage;
         int totalPages = 1;
         long totalElements = 0;
         int size;
-        
-        if ("all".equalsIgnoreCase(sizeParam)) {
+
+        boolean loadAll = showAll || "all".equalsIgnoreCase(sizeParam);
+        if (loadAll) {
             size = Integer.MAX_VALUE;
         } else {
-            size = Integer.parseInt(sizeParam); 
+            try { size = Math.max(1, Math.min(1000, Integer.parseInt(sizeParam))); }
+            catch (NumberFormatException ex) { size = 200; }
         }
 
         Sort.Direction direction = "asc".equalsIgnoreCase(order) ? Sort.Direction.ASC : Sort.Direction.DESC;
@@ -187,24 +120,31 @@ public class DestinationSettingController {
 
 
         Sort sort = Sort.by(direction, sortField);
-        
-        if (showAll) {
+        if (!"id".equals(sortField)) sort = sort.and(Sort.by(direction, "id"));
+
+        if (loadAll) {
+            page = 0;
             destinationPage = service.getAllFiltered(search, sort);
             totalElements = destinationPage.size();
         } else {
+            page = Math.max(0, page);
             Pageable pageable = PageRequest.of(page, size, sort);
             Page<DestinationSetting> withPage = service.getAllWithPageable(search, pageable, sort);
+            if (page >= withPage.getTotalPages() && page > 0) {
+                page = Math.max(0, withPage.getTotalPages() - 1);
+                withPage = service.getAllWithPageable(search, PageRequest.of(page, size, sort), sort);
+            }
             destinationPage = withPage.getContent();
             totalPages = withPage.getTotalPages();
-            totalElements = withPage.getTotalElements(); 
+            totalElements = withPage.getTotalElements();
         }
-        
+
         // put everything into model
         model.addAttribute("data", destinationPage);
-        model.addAttribute("totalElements", totalElements); 
+        model.addAttribute("totalElements", totalElements);
         model.addAttribute("currentPage", page);
         model.addAttribute("totalPages", totalPages);
-        model.addAttribute("pageSize", sizeParam);
+        model.addAttribute("pageSize", loadAll ? "all" : String.valueOf(size));
         model.addAttribute("pageSizeNumber", size);
         model.addAttribute("search", search);
         model.addAttribute("showAll", showAll);
@@ -214,10 +154,81 @@ public class DestinationSettingController {
         model.addAttribute("endIndex", calculateEndIndex(page, size, totalElements));
         model.addAttribute("startIndex", (long) page * size + 1);
 
-        return "destination-settings/index";
+        return "destination-settings/index :: results";
+    }
+
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('DESTINATION_SETTINGS')")
+    @GetMapping("/ajax/codes")
+    @ResponseBody
+    public DestinationSettingService.CodeOptions codes(@RequestParam(defaultValue = "0") int offset) {
+        return service.codeOptions(offset);
+    }
+
+    @PreAuthorize("hasAuthority('DESTINATION_SETTINGS_VIEW_DETAILS')")
+    @GetMapping("/ajax/details/{id}")
+    public String details(@PathVariable Long id, Model model) {
+        DestinationSetting setting = service.findById(id);
+        if (setting == null) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND);
+        model.addAttribute("item", setting);
+        return "destination-settings/details :: details";
+    }
+
+    @PreAuthorize("(#id == null and hasAuthority('DESTINATION_SETTINGS_CREATE')) or (#id != null and hasAuthority('DESTINATION_SETTINGS_UPDATE'))")
+    @GetMapping("/ajax/editor")
+    public String editor(@RequestParam(required = false) Long id, Model model) {
+        DestinationSetting setting = id == null ? new DestinationSetting() : service.findById(id);
+        if (setting == null) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND);
+        model.addAttribute("destination", setting);
+        return "destination-settings/editor :: editor";
+    }
+
+    @PreAuthorize("(#id == null and hasAuthority('DESTINATION_SETTINGS_CREATE')) or (#id != null and hasAuthority('DESTINATION_SETTINGS_UPDATE'))")
+    @PostMapping("/ajax/save")
+    @ResponseBody
+    public ResponseEntity<?> saveEditor(@RequestParam(required = false) Long id,
+            @RequestParam(defaultValue = "") String code, @RequestParam(defaultValue = "true") boolean automatic,
+            @RequestParam(defaultValue = "") String name, @RequestParam double distance,
+            @AuthenticationPrincipal CustomUserDetails user) {
+        try {
+            DestinationSetting saved = service.saveFromEditor(id, code, automatic, name, distance, user.getUser());
+            return ResponseEntity.ok(java.util.Map.of("message", "Destination " + saved.getCode() + " saved successfully."));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", ex.getMessage()));
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(java.util.Map.of("message", "The code or name is already in use. Refresh available codes and try again."));
+        }
+    }
+
+    @PreAuthorize("hasAuthority('DESTINATION_SETTINGS_DELETE')")
+    @PostMapping("/ajax/delete/{id}")
+    @ResponseBody
+    public ResponseEntity<?> deleteEditor(@PathVariable Long id) {
+        DestinationSetting setting = service.findById(id);
+        if (setting == null) return ResponseEntity.status(HttpStatus.NOT_FOUND).body(java.util.Map.of("message", "Destination setting not found."));
+        if (!setting.getDestinations().isEmpty()) return ResponseEntity.status(HttpStatus.CONFLICT).body(java.util.Map.of("message", "This setting is used by destination records and cannot be deleted."));
+        try { service.deleteById(id); }
+        catch (org.springframework.dao.DataIntegrityViolationException ex) { return ResponseEntity.status(HttpStatus.CONFLICT).body(java.util.Map.of("message", "This setting is in use and cannot be deleted.")); }
+        return ResponseEntity.ok(java.util.Map.of("message", "Destination setting deleted."));
+    }
+
+    @PreAuthorize("hasAuthority('DESTINATION_SETTINGS_CREATE')")
+    @GetMapping("/ajax/import")
+    public String importEditor() { return "destination-settings/ajax-import :: editor"; }
+
+    @PreAuthorize("hasAuthority('DESTINATION_SETTINGS_CREATE')")
+    @PostMapping("/ajax/import")
+    @ResponseBody
+    public ResponseEntity<?> importAjax(@RequestParam MultipartFile file, @AuthenticationPrincipal CustomUserDetails user) {
+        String name = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase(java.util.Locale.ROOT);
+        if (file.isEmpty() || !(name.endsWith(".xlsx") || name.endsWith(".xls"))) return ResponseEntity.badRequest().body(java.util.Map.of("message", "Choose an Excel .xlsx or .xls file."));
+        try {
+            var result = service.importExcel(file, user.getUser());
+            return ResponseEntity.ok(java.util.Map.of("message", result.getImportedCount() + " destination settings imported.", "errors", result.getErrors()));
+        } catch (Exception ex) { return ResponseEntity.badRequest().body(java.util.Map.of("message", "Import failed. Check the workbook and try again.")); }
     }
 
     // Export selected items
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('DESTINATION_SETTINGS')")
     @PostMapping("/export-selected")
     @ResponseBody
     public ResponseEntity<?> exportSelected(@RequestParam("selectedIds") String selectedIds, HttpServletResponse response) {
@@ -225,13 +236,13 @@ public class DestinationSettingController {
             List<Long> ids = Arrays.stream(selectedIds.split(","))
                     .map(Long::parseLong)
                     .collect(Collectors.toList());
-            
+
             List<DestinationSetting> destinations = service.findAllById(ids);
-            
+
             // Create Excel workbook
             Workbook workbook = new XSSFWorkbook();
             Sheet sheet = workbook.createSheet("Selected Destinations");
-            
+
             // Create header row
             Row headerRow = sheet.createRow(0);
             String[] headers = {"ID", "Code", "Destination", "Distance", "Created At"};
@@ -239,7 +250,7 @@ public class DestinationSettingController {
                 Cell cell = headerRow.createCell(i);
                 cell.setCellValue(headers[i]);
             }
-            
+
             // Fill data
             int rowNum = 1;
             for (DestinationSetting destination : destinations) {
@@ -248,28 +259,28 @@ public class DestinationSettingController {
                 row.createCell(1).setCellValue(destination.getCode());
                 row.createCell(2).setCellValue(destination.getName());
                 row.createCell(3).setCellValue(destination.getDistance());
-                
-                row.createCell(5).setCellValue(destination.getCreatedAt() != null ? 
+
+                row.createCell(4).setCellValue(destination.getCreatedAt() != null ?
                     destination.getCreatedAt().toString() : "");
             }
-            
+
             // Auto-size columns
             for (int i = 0; i < headers.length; i++) {
                 sheet.autoSizeColumn(i);
             }
-            
+
             // Write to response
             ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
             workbook.write(outputStream);
             workbook.close();
-            
+
             byte[] bytes = outputStream.toByteArray();
-            
+
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=selected_destinations.xlsx")
                     .contentType(MediaType.APPLICATION_OCTET_STREAM)
                     .body(bytes);
-                    
+
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Error exporting data: " + e.getMessage());
@@ -277,24 +288,25 @@ public class DestinationSettingController {
     }
 
     // Export all items
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('DESTINATION_SETTINGS')")
     @GetMapping("/export-all")
     public void exportAll(HttpServletResponse response) throws IOException {
         List<DestinationSetting> destinations = service.getAllFiltered("", Sort.by("id").ascending());
-        
+
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.setHeader("Content-Disposition", "attachment; filename=all_destinations.xlsx");
-        
+
         Workbook workbook = new XSSFWorkbook();
         Sheet sheet = workbook.createSheet("All Destinations");
-        
+
         // Create header row
         Row headerRow = sheet.createRow(0);
-        String[] headers = {"ID", "Code", "Destination", "Created At"};
+        String[] headers = {"ID", "Code", "Destination", "Distance", "Created At"};
         for (int i = 0; i < headers.length; i++) {
             Cell cell = headerRow.createCell(i);
             cell.setCellValue(headers[i]);
         }
-        
+
         // Fill data
         int rowNum = 1;
         for (DestinationSetting destination : destinations) {
@@ -303,27 +315,27 @@ public class DestinationSettingController {
             row.createCell(1).setCellValue(destination.getCode());
             row.createCell(2).setCellValue(destination.getName());
             row.createCell(3).setCellValue(destination.getDistance());
-            row.createCell(5).setCellValue(destination.getCreatedAt() != null ? 
+            row.createCell(4).setCellValue(destination.getCreatedAt() != null ?
                 destination.getCreatedAt().toString() : "");
         }
-        
+
         // Auto-size columns
         for (int i = 0; i < headers.length; i++) {
             sheet.autoSizeColumn(i);
         }
-        
+
         workbook.write(response.getOutputStream());
         workbook.close();
     }
 
-    
+
     // Private helper methods for export
     private ResponseEntity<?> handleExportSelected(HttpServletRequest request, HttpServletResponse response) {
         String selectedIds = request.getParameter("selectedIds");
         if (selectedIds == null || selectedIds.isEmpty()) {
             return ResponseEntity.badRequest().body("No items selected for export");
         }
-        
+
         // You can reuse the exportSelected method logic here
         // For simplicity, I'll redirect to the POST method
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
@@ -344,8 +356,7 @@ public class DestinationSettingController {
             return "redirect:/destination-settings";
         }
 
-        model.addAttribute("destination", new DestinationSetting());
-        return "destination-settings/form";
+        return "redirect:/destination-settings?create=true";
     }
 
     @GetMapping("/import")
@@ -354,7 +365,7 @@ public class DestinationSettingController {
             redirectAttributes.addFlashAttribute("error", "You do not have permission to import destination settings.");
             return "redirect:/destination-settings";
         }
-        return "destination-settings/import";
+        return "redirect:/destination-settings?import=true";
     }
 
     @PostMapping("/import")
@@ -471,11 +482,11 @@ public class DestinationSettingController {
         //     redirectAttributes.addFlashAttribute("error", "Destination Setting " + setting.getCode() +" and " + setting.getName() +" can not editable .!");
         //     return "redirect:/destination-settings";
         // }
-        model.addAttribute("destination", setting);
-        return "destination-settings/form";
+        return "redirect:/destination-settings?edit=" + id;
     }
 
 
+    @PreAuthorize("(#destination.id == null and hasAuthority('DESTINATION_SETTINGS_CREATE')) or (#destination.id != null and hasAuthority('DESTINATION_SETTINGS_UPDATE'))")
     @PostMapping("/store")
     public String store(
             @ModelAttribute DestinationSetting destination,
@@ -484,56 +495,14 @@ public class DestinationSettingController {
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
 
-        User user = userDetails.getUser();
-        DestinationSetting ds;
-
-        // =========================
-        // UPDATE
-        // =========================
-        if (destination.getId() != null) {
-
-            ds = service.findById(destination.getId());
-            if (ds == null) {
-                redirectAttributes.addFlashAttribute("error", "Destination not found!");
-                return "redirect:/destination-settings";
-            }
-
-            // ✅ UPDATE ONLY distance
-            ds.setDistance(destination.getDistance());
-            ds.setUpdatedBy(user);
-
-        } 
-        // =========================
-        // CREATE
-        // =========================
-        else {
-
-            // ✅ Check duplicate code
-            DestinationSetting byCode = service.findByCode(destination.getCode());
-            if (byCode != null) {
-                redirectAttributes.addFlashAttribute("error", "Destination code already exists!");
-                redirectAttributes.addFlashAttribute("destination", destination);
-                return "redirect:/destination-settings/form";
-            }
-
-            // ✅ Check duplicate name
-            DestinationSetting byName = service.findByName(destination.getName());
-            if (byName != null) {
-                redirectAttributes.addFlashAttribute("error", "Destination name already exists!");
-                redirectAttributes.addFlashAttribute("destination", destination);
-                return "redirect:/destination-settings/form";
-            }
-
-            ds = new DestinationSetting();
-            ds.setCode(destination.getCode());
-            ds.setName(destination.getName());
-            ds.setDistance(destination.getDistance());
-            ds.setCreatedBy(user);
+        try {
+            service.saveFromEditor(destination.getId(), destination.getCode(),
+                    destination.getId() == null && (destination.getCode() == null || destination.getCode().isBlank()),
+                    destination.getName(), destination.getDistance(), userDetails.getUser());
+            redirectAttributes.addFlashAttribute("success", "Destination saved successfully!");
+        } catch (IllegalArgumentException | org.springframework.dao.DataIntegrityViolationException ex) {
+            redirectAttributes.addFlashAttribute("error", "The code, destination name, or distance is invalid or already in use.");
         }
-
-        service.save(ds);
-
-        redirectAttributes.addFlashAttribute("success", "Destination saved successfully!");
         return "redirect:/destination-settings";
     }
 
@@ -554,7 +523,7 @@ public class DestinationSettingController {
             service.deleteById(id);
             redirectAttributes.addFlashAttribute("success", "Destination Setting " + setting.getCode() +" and " + setting.getName() +" successfully deleted.!");
         }
-        
+
         return "redirect:/destination-settings";
     }
 

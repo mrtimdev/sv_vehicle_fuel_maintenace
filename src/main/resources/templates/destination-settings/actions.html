@@ -1,0 +1,13 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<div th:fragment="buttons(item)" class="ds-row-actions" role="group" aria-label="Destination setting actions">
+    <a sec:authorize="hasAuthority('DESTINATION_SETTINGS_VIEW_DETAILS')" th:href="@{'/destination-settings/ajax/details/' + ${item.id}}" class="ds-action ds-action-details" title="View destination details">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Details</span>
+    </a>
+    <a sec:authorize="hasAuthority('DESTINATION_SETTINGS_UPDATE')" th:href="@{'/destination-settings/edit/' + ${item.id}}" class="ds-action ds-action-edit" title="Edit destination">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16 4l4 4M4 20l4-1L20 7a2 2 0 00-4-4L4 15v5z"/></svg><span>Edit</span>
+    </a>
+    <a sec:authorize="hasAuthority('DESTINATION_SETTINGS_DELETE')" th:href="@{'/destination-settings/delete/' + ${item.id}}" class="ds-action ds-action-delete" title="Delete destination">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>Delete</span>
+    </a>
+    <span sec:authorize="!hasAuthority('DESTINATION_SETTINGS_VIEW_DETAILS') and !hasAuthority('DESTINATION_SETTINGS_UPDATE') and !hasAuthority('DESTINATION_SETTINGS_DELETE')" class="text-gray-400" aria-label="No available actions">—</span>
+</div></html>

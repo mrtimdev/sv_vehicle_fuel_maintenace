@@ -14,14 +14,6 @@ public class CustomSessionInformationExpiredStrategy implements SessionInformati
 
     @Override
     public void onExpiredSessionDetected(SessionInformationExpiredEvent event) throws IOException, ServletException {
-        HttpServletRequest request = event.getRequest();
-        HttpServletResponse response = event.getResponse();
-        
-        // Store message in session
-        request.getSession().setAttribute("error", "Your session has expired due to a new login from another device.");
-        request.getSession().setAttribute("errorType", "warning");
-        
-        // Redirect to login page
-        response.sendRedirect("/auth/login?expired=true");
+        SessionLogoutResponse.logout(event.getRequest(), event.getResponse());
     }
 }

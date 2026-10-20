@@ -85,100 +85,7 @@ public class CompanyTruckController {
     private FuelLoanService fuelLoanService;
     private sv.timdev.service.TruckMaintenanceOperationGate maintenanceOperationGate;
 
-    // @GetMapping
-    // public Object index(Model model,
-    // @RequestParam(value = "page", defaultValue = "0") int page,
-    // @RequestParam(value = "size", defaultValue = "20") String sizeParam,
-    // @RequestParam(value = "all", defaultValue = "false") boolean showAll,
-    // @RequestParam(value = "query", required = false) String query,
-    // @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern
-    // = "MMM dd, yyyy") LocalDate startDate,
-    // @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern =
-    // "MMM dd, yyyy") LocalDate endDate,
-    // @RequestParam(value = "status", required = false) Status status,
-    // @RequestParam(value = "export", required = false) String export,
-    // HttpServletResponse response,
-    // RedirectAttributes redirectAttributes
-    // ) throws IOException {
-
-    // List<CompanyTruck> trucks;
-    // int totalPages = 1;
-    // // int size;
-    // long totalElements = 0;
-
-    // if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
-    // redirectAttributes.addFlashAttribute("error", "Start date cannot be after end
-    // date!");
-    // return "redirect:/company-trucks";
-    // }
-
-    // // if ("all".equalsIgnoreCase(sizeParam)) {
-    // // size = Integer.MAX_VALUE;
-    // // } else {
-    // // size = Integer.parseInt(sizeParam);
-    // // }
-
-    // boolean fetchAll = "all".equalsIgnoreCase(sizeParam);
-    // int size = fetchAll ? Integer.MAX_VALUE : Integer.parseInt(sizeParam);
-
-    // Sort sortByIdDesc = Sort.by(Sort.Direction.DESC, "id");
-
-    // Pageable pageable = fetchAll
-    // ? Pageable.unpaged()
-    // : PageRequest.of(page, size, sortByIdDesc);
-
-    // List<CompanyTruck> allTrucks;
-
-    // // allTrucks = service.findByFilterQueriesListAndSort(startDate, endDate,
-    // query, sortByIdDesc);
-    // allTrucks = service.findByFilterQueriesListAndSortAndStatus(startDate,
-    // endDate, query, sortByIdDesc, status);
-
-    // if (showAll) {
-    // trucks = allTrucks;
-    // } else {
-    // // Pageable pageable = PageRequest.of(page, size, sortByIdDesc);
-    // // Page<CompanyTruck> truckPage = service.findByFilterQueriesPage(startDate,
-    // endDate, query, pageable);
-    // Page<CompanyTruck> truckPage =
-    // service.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable,
-    // status);
-
-    // trucks = truckPage.getContent();
-    // totalPages = truckPage.getTotalPages();
-    // }
-
-    // if ("excel".equalsIgnoreCase(export)) {
-    // exportCompanyTrucksReportToExcel(trucks, response);
-    // return null;
-    // }
-
-    // long startIndex = fetchAll ? 1 : (long) page * size + 1;
-
-    // long endIndex = fetchAll
-    // ? totalElements
-    // : calculateEndIndex(page, size, totalElements);
-
-    // model.addAttribute("trucks", trucks);
-    // model.addAttribute("currentPage", page);
-    // model.addAttribute("totalPages", totalPages);
-    // model.addAttribute("pageSize", sizeParam);
-    // model.addAttribute("pageSizeNumber", size);
-    // model.addAttribute("showAll", showAll);
-    // model.addAttribute("query", query);
-    // model.addAttribute("startDate", startDate);
-    // model.addAttribute("endDate", endDate);
-    // model.addAttribute("statuses", Status.values());
-    // model.addAttribute("status", status);
-
-    // model.addAttribute("startIndex", startIndex);
-    // model.addAttribute("endIndex", endIndex);
-    // model.addAttribute("totalElements", totalElements);
-
-    // return "company-trucks/index";
-    // }
-
-    @GetMapping
+    @GetMapping({"", "/data"})
     public Object index(Model model,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "20") String sizeParam,
@@ -188,29 +95,50 @@ public class CompanyTruckController {
             @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
             @RequestParam(value = "status", required = false) Status status,
             @RequestParam(value = "export", required = false) String export,
+            jakarta.servlet.http.HttpServletRequest request,
             HttpServletResponse response,
             RedirectAttributes redirectAttributes) throws IOException {
 
+        boolean dataRequest = request.getServletPath().endsWith("/data");
+        boolean shell = !dataRequest && export == null;
+        if (shell) {
+            model.addAttribute("ajaxShell", true);
+            model.addAttribute("statuses", Status.values());
+            model.addAttribute("status", status);
+            model.addAttribute("query", query);
+            model.addAttribute("startDate", startDate);
+            model.addAttribute("endDate", endDate);
+            model.addAttribute("licensePlate", licensePlate);
+            model.addAttribute("currentPage", Math.max(0, page));
+            model.addAttribute("pageSize", sizeParam);
+            return "company-trucks/index";
+        }
+        model.addAttribute("ajaxShell", false);
+        model.addAttribute("requestPathWithParams", "/company-trucks" + (request.getQueryString() == null ? "" : "?" + request.getQueryString()));
         if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
-            redirectAttributes.addFlashAttribute("error", "Start date cannot be after end date!");
-            return "redirect:/company-trucks";
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Start date cannot be after end date.");
         }
 
         // ===== SIZE / ALL =====
         boolean fetchAll = "all".equalsIgnoreCase(sizeParam);
-        int size = fetchAll ? Integer.MAX_VALUE : Integer.parseInt(sizeParam);
+        int size = sv.timdev.service.TruckIndexOperations.pageSize(sizeParam);
+        page = Math.max(0, page);
 
         // ===== SORT =====
         Sort sort = Sort.by(Sort.Direction.DESC, "id");
 
         Pageable pageable = fetchAll
-                ? Pageable.unpaged()
+                ? Pageable.unpaged(sort)
                 : PageRequest.of(page, size, sort);
 
         // ===== QUERY =====
         Page<CompanyTruck> resultPage = service.findReportWithLicensePlate(startDate, endDate, query, licensePlate, pageable,
                 status);
 
+        if (!fetchAll && page > 0 && page >= resultPage.getTotalPages()) {
+            page = Math.max(0, resultPage.getTotalPages() - 1);
+            resultPage = service.findReportWithLicensePlate(startDate, endDate, query, licensePlate, PageRequest.of(page, size, sort), status);
+        }
         List<CompanyTruck> trucks = resultPage.getContent();
 
         int totalPages = fetchAll ? 1 : resultPage.getTotalPages();
@@ -226,7 +154,7 @@ public class CompanyTruckController {
         }
 
         // ===== INDEX =====
-        long startIndex = fetchAll ? 1 : (long) page * size + 1;
+        long startIndex = totalElements == 0 ? 0 : fetchAll ? 1 : (long) page * size + 1;
 
         long endIndex = fetchAll
                 ? totalElements
@@ -254,7 +182,7 @@ public class CompanyTruckController {
         model.addAttribute("truckStatuses", truckMaintenanceStatusService.getStatuses(
                 trucks.stream().map(data -> data.getTruck().getLicensePlate()).toList()));
 
-        return "company-trucks/index";
+        return dataRequest ? "company-trucks/index :: results" : "company-trucks/index";
     }
 
     private long calculateEndIndex(int currentPage, int pageSizeNumber, long totalElements) {
@@ -424,7 +352,7 @@ public class CompanyTruckController {
         return "redirect:/company-trucks/import";
     }
 
-    private void exportCompanyTrucksReportToExcel(List<CompanyTruck> trucks, HttpServletResponse response)
+    void exportCompanyTrucksReportToExcel(List<CompanyTruck> trucks, HttpServletResponse response)
             throws IOException {
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.setHeader("Content-Disposition", "attachment; filename=\"company_trucks_fuel_report.xlsx\"");

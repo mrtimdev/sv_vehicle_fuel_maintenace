@@ -1,0 +1,17 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<div th:fragment="controls" class="truck-bulk-controls">
+    <div class="truck-selection"><label><input type="checkbox" class="truck-select-page" disabled><span>Select page</span></label><span id="truck-selection-count" role="status">0 selected</span><button type="button" id="truck-clear-selection" disabled>Clear selection</button></div>
+    <div class="truck-bulk-actions">
+        <label for="truck-export-scope">Export</label><select id="truck-export-scope">
+            <option value="page">Current page</option><option value="first">Current page → first page</option><option value="last">Current page → last page</option><option value="selected">Selected records</option>
+        </select>
+        <button type="button" id="truck-export" class="truck-bulk-button truck-bulk-export" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 12l6 6m0-6-6 6"/></svg><span>Excel</span></button>
+        <button sec:authorize="hasAnyRole('ADMIN','MANAGER') or hasAuthority('COMPANY_TRUCK_VIEW')" type="button" id="truck-delete-selected" class="truck-bulk-button truck-bulk-delete" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6m4-6v6"/></svg><span>Delete selected</span></button>
+    </div>
+</div>
+<tbody th:fragment="loadingRows(columns)" class="truck-table-loading">
+    <tr th:each="row : ${#numbers.sequence(1, 6)}" aria-hidden="true">
+        <td th:each="column : ${#numbers.sequence(1, columns)}"><span class="truck-cell-placeholder"></span></td>
+    </tr>
+</tbody>
+</html>

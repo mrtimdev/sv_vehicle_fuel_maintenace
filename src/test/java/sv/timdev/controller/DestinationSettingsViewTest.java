@@ -47,9 +47,37 @@ class DestinationSettingsViewTest {
         }
     }
 
-    private String render(String view, Map<String, Object> model) {
-        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("tester", null,
-                List.of(new SimpleGrantedAuthority("DESTINATION_SETTINGS_UPDATE"), new SimpleGrantedAuthority("DESTINATION_SETTINGS_DELETE"))));
+    @org.junit.jupiter.api.Test
+    void detailsButtonRequiresPermissionAndActionsHaveIcons() {
+        var item = new DestinationSetting(); item.setId(7L); item.setCode("D-5514");
+        var model = new HashMap<String,Object>(); model.put("item",item);
+        String hidden = render("actions",model);
+        assertFalse(hidden.contains("/ajax/details/7"));
+        assertTrue(hidden.contains("<svg"));
+        String allowed = render("actions",model,true);
+        assertTrue(allowed.contains("/ajax/details/7"));
+        assertTrue(allowed.contains("ds-action-details"));
+    }
+
+    @org.junit.jupiter.api.Test
+    void detailsRenderAuditFieldsAndEscapeDestinationContent() {
+        var item = new DestinationSetting(); item.setCode("D-5514"); item.setName("<script>alert(1)</script>"); item.setDistance(25);
+        var user = new sv.timdev.entity.User(); user.setFirstName("Say"); user.setLastName("Ren"); user.setUsername("sayren");
+        item.setCreatedBy(user); item.setCreatedAt(java.time.LocalDateTime.of(2026,10,20,15,30));
+        var model = new HashMap<String,Object>(); model.put("item",item);
+        String html = render("details",model);
+        assertTrue(html.contains("Say Ren")); assertTrue(html.contains("@sayren"));
+        assertTrue(html.contains("03:30 PM")); assertTrue(html.contains("25 km"));
+        assertTrue(html.contains("&lt;script&gt;")); assertFalse(html.contains("<script>alert"));
+    }
+
+    private String render(String view, Map<String,Object> model) { return render(view,model,false); }
+    private String render(String view, Map<String, Object> model, boolean details) {
+        var authorities = new ArrayList<SimpleGrantedAuthority>();
+        authorities.add(new SimpleGrantedAuthority("DESTINATION_SETTINGS_UPDATE"));
+        authorities.add(new SimpleGrantedAuthority("DESTINATION_SETTINGS_DELETE"));
+        if (details) authorities.add(new SimpleGrantedAuthority("DESTINATION_SETTINGS_VIEW_DETAILS"));
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("tester", null,authorities));
         var servlet = new MockServletContext(); var app = new StaticWebApplicationContext(); app.setServletContext(servlet);
         app.getBeanFactory().registerSingleton("webSecurityExpressionHandler", new DefaultWebSecurityExpressionHandler()); app.refresh();
         servlet.setAttribute(WebApplicationContext.ROOT_WEB_APPLICATION_CONTEXT_ATTRIBUTE, app);
@@ -62,7 +90,7 @@ class DestinationSettingsViewTest {
         var resolver = new ClassLoaderTemplateResolver(); resolver.setPrefix("templates/"); resolver.setSuffix(".html");
         var engine = new SpringTemplateEngine(); engine.setTemplateResolver(resolver); engine.addDialect(new SpringSecurityDialect());
         try {
-            return engine.process(new TemplateSpec("destination-settings/" + view, Set.of(view.equals("desktop-view") ? "desktop-view" : "mobile-view"), TemplateMode.HTML, null), context);
+            return engine.process(new TemplateSpec("destination-settings/" + view, Set.of(view.equals("desktop-view") ? "desktop-view" : view.equals("mobile-component") ? "mobile-view" : view.equals("actions") ? "buttons" : "details"), TemplateMode.HTML, null), context);
         } finally { app.close(); SecurityContextHolder.clearContext(); }
     }
 }

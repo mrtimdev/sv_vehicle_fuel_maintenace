@@ -33,6 +33,66 @@ public class DestinationSettingService {
 
     private DestinationSettingRepository repository;
 
+    public record CodeOptions(String nextCode, java.util.List<String> availableCodes, long missingCount, int offset, boolean more) {}
+
+    public CodeOptions codeOptions(int offset) {
+        java.util.TreeSet<java.math.BigInteger> numbers = new java.util.TreeSet<>();
+        for (String code : repository.findAllCodes()) {
+            if (code != null && code.matches("D-[0-9]+")) {
+                java.math.BigInteger number = new java.math.BigInteger(code.substring(2));
+                if (number.signum() > 0) numbers.add(number);
+            }
+        }
+        java.math.BigInteger next = numbers.isEmpty() ? java.math.BigInteger.ONE : numbers.last().add(java.math.BigInteger.ONE);
+        if (next.toString().length() > 48) throw new IllegalArgumentException("No more destination codes are available.");
+        java.util.List<String> gaps = new java.util.ArrayList<>();
+        long count = 0;
+        java.math.BigInteger previous = null;
+        long skip = Math.max(0, offset);
+        for (java.math.BigInteger number : numbers) {
+            if (previous != null) {
+                java.math.BigInteger start = previous.add(java.math.BigInteger.ONE);
+                java.math.BigInteger length = number.subtract(start);
+                long size = length.min(java.math.BigInteger.valueOf(Long.MAX_VALUE)).longValue();
+                count = size > Long.MAX_VALUE - count ? Long.MAX_VALUE : count + size;
+                if (skip >= size) skip -= size;
+                else {
+                    start = start.add(java.math.BigInteger.valueOf(skip));
+                    skip = 0;
+                    while (gaps.size() < 100 && start.compareTo(number) < 0) {
+                        gaps.add("D-" + start);
+                        start = start.add(java.math.BigInteger.ONE);
+                    }
+                }
+            }
+            previous = number;
+        }
+        return new CodeOptions("D-" + next, gaps, count, Math.max(0, offset), count > (long)Math.max(0, offset) + gaps.size());
+    }
+
+    public synchronized DestinationSetting saveFromEditor(Long id, String code, boolean automatic, String name, double distance, User user) {
+        if (!Double.isFinite(distance) || distance < 0) throw new IllegalArgumentException("Distance must be zero or greater.");
+        DestinationSetting setting;
+        if (id != null) {
+            setting = findById(id);
+            if (setting == null) throw new IllegalArgumentException("Destination setting not found.");
+            setting.setUpdatedBy(user);
+        } else {
+            setting = new DestinationSetting();
+            code = automatic ? codeOptions(0).nextCode() : code == null ? "" : code.trim();
+            if (!code.matches("D-[1-9][0-9]*") || code.length() > 50) throw new IllegalArgumentException("Use a code such as D-5514.");
+            if (name == null || name.isBlank()) throw new IllegalArgumentException("Destination is required.");
+            name = name.trim();
+            if (repository.findByCode(code) != null) throw new IllegalArgumentException("This code is already in use. Choose another available code.");
+            if (repository.findByName(name) != null) throw new IllegalArgumentException("Destination name already exists.");
+            setting.setCode(code);
+            setting.setName(name);
+            setting.setCreatedBy(user);
+        }
+        setting.setDistance(distance);
+        return repository.saveAndFlush(setting);
+    }
+
     public DestinationSetting findByCode(String code) {
         return repository.findByCode(code);
     }

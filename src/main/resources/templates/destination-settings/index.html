@@ -2,7 +2,6 @@
 <html xmlns:th="http://www.thymeleaf.org">
 
 <th:block th:fragment="~{layouts/main :: head}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css"/>
     <link rel="stylesheet" th:href="@{/css/destination-settings.css}">
     <style>
         .checkbox-cell {
@@ -43,102 +42,46 @@
                     <!-- Export Selected Form -->
                     <form th:action="@{/destination-settings/export-selected}" method="post" id="exportForm" class="inline">
                         <input type="hidden" name="selectedIds" id="selectedIds" />
-                        <button type="button" onclick="exportSelected()" 
+                        <button type="button" data-ds-export="selected"
                                 id="exportBtn"
                                 disabled
                                 class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-md transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
                             <i class="fa fa-file-excel"></i> Export Selected
                         </button>
                     </form>
-                    
+
                     <!-- Export All -->
-                    <a th:href="@{/destination-settings/export-all}" 
+                    <a data-ds-export="all" th:href="@{/destination-settings/export-all}"
                        class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-md transition duration-200">
                         <i class="fa fa-download"></i> Export All
                     </a>
-                    
+
                     <!-- Add New -->
-                    <a sec:authorize="hasAuthority('DESTINATION_SETTINGS_CREATE')" th:href="@{/destination-settings/form}" 
+                    <a sec:authorize="hasAuthority('DESTINATION_SETTINGS_CREATE')" th:href="@{/destination-settings/form}"
                        class="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-md transition duration-200">
-                        <i class="fa fa-plus-circle"></i> 
+                        <i class="fa fa-plus-circle"></i>
                         <span th:text="#{add_new_entry}" th:if="${isDesktop}"></span>
                         <span th:text="#{new}" th:if="${!isDesktop}"></span>
                     </a>
                 </div>
             </div>
 
-            <!-- Main Content Container -->
-            <div class="p-5 bg-white dark:bg-gray-800 rounded-lg shadow-md transition-colors duration-300">
-                <!-- Mobile View -->
-                <div th:if="${!isDesktop}">  
-                    <div 
-                        th:replace="~{destination-settings/mobile-component :: mobile-view}">
-                    </div>
-
-                 </div>
-                
-
-                <!-- Desktop View -->
-                <div th:if="${isDesktop}">
-                    <div 
-                        th:replace="~{destination-settings/desktop-view :: desktop-view}">
-                    </div>
-                </div>
+            <div id="ds-feedback" role="status" aria-live="polite"></div>
+            <div id="ds-results" th:fragment="results" class="p-5 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+                <th:block th:if="${data != null}">
+                    <th:block th:if="${!isDesktop}"><div th:replace="~{destination-settings/mobile-component :: mobile-view}"></div></th:block>
+                    <th:block th:if="${isDesktop}"><div th:replace="~{destination-settings/desktop-view :: desktop-view}"></div></th:block>
+                </th:block>
             </div>
+            <dialog id="ds-editor-modal" aria-labelledby="ds-editor-title">
+                <header class="ds-editor-header"><h2 id="ds-editor-title">Destination setting</h2><button type="button" data-ds-close aria-label="Close editor">✕</button></header>
+                <div id="ds-editor-content"></div>
+            </dialog>
         </div>
     </th:block>
 </th:block>
 
 <th:block th:fragment="~{layouts/main :: body-scripts}">
-    <script src="/js/destination-settings-table.js" defer></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
-    
-    <script>
-        $(function() {
-            // Select all functionality (will be used by both desktop and mobile)
-            $('#selectAll, #selectAllHeader, #mobileSelectAll').on('change', function() {
-                const isChecked = $(this).prop('checked');
-                $('.item-checkbox, .mobile-item-checkbox').prop('checked', isChecked);
-                updateSelectedCount();
-            });
-            
-            // Individual checkbox change
-            $(document).on('change', '.item-checkbox, .mobile-item-checkbox', function() {
-                updateSelectedCount();
-                updateSelectAllCheckbox();
-            });
-            
-            function updateSelectedCount() {
-                const selectedCount = $('.item-checkbox:checked, .mobile-item-checkbox:checked').length;
-                $('#selectedCount, #mobileSelectedCount').text(selectedCount + ' selected');
-                $('#exportBtn, #mobileExportBtn').prop('disabled', selectedCount === 0);
-            }
-            
-            function updateSelectAllCheckbox() {
-                const totalCheckboxes = $('.item-checkbox, .mobile-item-checkbox').length;
-                const checkedCheckboxes = $('.item-checkbox:checked, .mobile-item-checkbox:checked').length;
-                const isAllChecked = totalCheckboxes > 0 && checkedCheckboxes === totalCheckboxes;
-                $('#selectAll, #selectAllHeader, #mobileSelectAll').prop('checked', isAllChecked);
-            }
-            
-            // Initialize count on page load
-            updateSelectedCount();
-            updateSelectAllCheckbox();
-        });
-        
-        function exportSelected() {
-            const selectedIds = [];
-            $('.item-checkbox:checked, .mobile-item-checkbox:checked').each(function() {
-                selectedIds.push($(this).val());
-            });
-            
-            if (selectedIds.length === 0) {
-                alert('Please select at least one item to export.');
-                return;
-            }
-            
-            $('#selectedIds').val(selectedIds.join(','));
-            $('#exportForm').submit();
-        }
-    </script>
+    <script th:src="@{/js/destination-settings-table.js}" defer></script>
 </th:block>
+</html>

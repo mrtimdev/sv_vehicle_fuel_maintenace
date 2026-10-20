@@ -1,0 +1,17 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org">
+<form th:fragment="editor" id="ds-editor-form" th:action="@{/destination-settings/ajax/save}" method="post" th:object="${destination}">
+    <input th:if="${destination.id != null}" type="hidden" th:field="*{id}">
+    <label>Code<input name="code" th:value="${destination.code}" required th:readonly="${destination.id != null}" maxlength="50" pattern="D-[1-9][0-9]*"></label>
+    <div th:if="${destination.id == null}" id="ds-code-options">
+        <label class="ds-auto-label"><input name="automatic" type="checkbox" value="true" checked> Automatically assign next code</label>
+        <p id="ds-next-code" role="status">Loading available codes…</p>
+        <p class="ds-help">Missing codes between existing numbers are available for reuse.</p>
+        <div id="ds-missing-codes"></div>
+        <button type="button" id="ds-code-more" hidden>More available codes</button>
+        <button type="button" id="ds-code-refresh">Refresh codes</button>
+    </div>
+    <label>Destination<input name="name" th:value="${destination.name}" required th:readonly="${destination.id != null}"></label>
+    <label>Distance (km)<input name="distance" type="number" min="0" step="any" th:value="${destination.distance}" required></label>
+    <div id="ds-editor-message" role="alert"></div>
+    <footer><button type="button" data-ds-close class="ds-action">Cancel</button><button type="submit" class="ds-action ds-action-edit">Save</button></footer>
+</form></html>

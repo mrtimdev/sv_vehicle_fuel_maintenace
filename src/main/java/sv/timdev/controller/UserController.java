@@ -36,6 +36,7 @@ public class UserController {
     private UserService userService;
 
     @Autowired private PermissionService permissionService;
+    @Autowired private sv.timdev.service.UserAdministrationService administration;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -47,14 +48,49 @@ public class UserController {
     }
     
     @GetMapping
-    public String listUsers(Model model) {
-        // List<User> users = userService.getUsersNotInRoles(List.of(RoleType.USER));
-        List<User> users = userService.findAllUsers();
-        model.addAttribute("users", users);
-        model.addAttribute("roleTypes", RoleType.values());
+    public String listUsers(Model model, @RequestParam(defaultValue = "") String query,
+            @RequestParam(required = false) RoleType role, @RequestParam(defaultValue = "ALL") String status,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        var result = administration.search(query, role, status, page, size);
+        if (page > 0 && page >= result.getTotalPages()) {
+            page = Math.max(0, result.getTotalPages() - 1);
+            result = administration.search(query, role, status, page, size);
+        }
+        model.addAttribute("users", result.getContent()); model.addAttribute("userPage", result);
+        model.addAttribute("roleTypes", RoleType.values()); model.addAttribute("query", query);
+        model.addAttribute("selectedRole", role); model.addAttribute("accountStatus", status);
+        model.addAttribute("currentPage", page); model.addAttribute("pageSize", size);
+        model.addAttribute("paginationStart", (page / 10) * 10);
+        model.addAttribute("paginationEnd", Math.min(result.getTotalPages(), (page / 10) * 10 + 10));
         return "admin/users/list";
     }
-    
+
+    @GetMapping("/permission-sources")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public sv.timdev.service.UserAdministrationService.PermissionSources permissionSources(
+            @RequestParam(defaultValue = "") String query, @RequestParam(defaultValue = "0") int page) {
+        return administration.permissionSources(query, page);
+    }
+
+    @GetMapping("/{id}/permission-selection")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public sv.timdev.service.UserAdministrationService.PermissionSelection permissionSelection(@PathVariable Long id) {
+        return administration.permissionSelection(id);
+    }
+
+    @GetMapping("/{id}/permissions")
+    public String permissionModal(@PathVariable Long id, Model model) {
+        model.addAttribute("editor", administration.editor(id));
+        return "admin/users/permissions :: editor";
+    }
+
+    @PostMapping("/{id}/permissions")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public sv.timdev.service.UserAdministrationService.UserRow savePermissions(@PathVariable Long id,
+            @org.springframework.web.bind.annotation.RequestBody sv.timdev.service.UserAdministrationService.PermissionChange change) {
+        return administration.updatePermissions(id, change);
+    }
+
     @GetMapping("/create")
     public String showCreateForm(Model model) {
         model.addAttribute("user", new User());
@@ -203,9 +239,7 @@ public class UserController {
             existingUser.setPassword(passwordEncoder.encode(userDetails.getPassword()));
         }
 
-        existingUser.setPermissions(userDetails.getPermissions());
-        
-        userService.updateUser(existingUser);
+        userService.updateUserWithPermissions(existingUser, userDetails.getPermissions());
         return "redirect:/admin/users?success=updated";
     }
     

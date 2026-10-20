@@ -17,6 +17,9 @@ import sv.timdev.entity.DestinationSetting;
 @Repository
 public interface DestinationSettingRepository extends JpaRepository<DestinationSetting, Long>, JpaSpecificationExecutor<Distribution> {
 
+    @Query("SELECT d.code FROM DestinationSetting d")
+    List<String> findAllCodes();
+
     DestinationSetting findByCode(String code);
     DestinationSetting findByName(String name);
 

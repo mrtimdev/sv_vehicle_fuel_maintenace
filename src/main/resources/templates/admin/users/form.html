@@ -92,6 +92,17 @@
                                 </button>
                             </div>
 
+                            <div class="permission-copy-panel">
+                                <label for="permission-source">Copy permissions from user</label>
+                                <div class="permission-copy-controls">
+                                    <select id="permission-source" style="width:100%" aria-describedby="permission-copy-help"><option value="">Search for a user…</option></select>
+                                    <button type="button" id="permission-source-load" disabled><i class="fas fa-copy" aria-hidden="true"></i> Load permissions</button>
+                                    <button type="button" id="permission-source-undo" hidden>Undo load</button>
+                                </div>
+                                <p id="permission-copy-help">Replaces the selections below with this user’s explicit permissions. Review them before saving. Role and account details are not copied.</p>
+                                <p id="permission-copy-status" role="status" aria-live="polite" hidden></p>
+                            </div>
+
                             <select id="permissions" name="permissionIds"
                                     multiple
                                     size="10"
@@ -112,7 +123,7 @@
                             </select>
 
                             <div class="form-text text-gray-500 dark:text-gray-400 mt-2">Hold CTRL to select multiple permissions or use the "Check All" button above.</div>
-                            <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Truck Maintenance Status grants read-only access to /truck-maintenance and its menu. Truck Maintenance - Full Data Entry grants import, create, edit, delete, template download and full status changes for this module. Truck Maintenance - Open Status grants /truck-maintenance/change-status for Closed records and opening requests. Truck Maintenance - Opened Records grants /truck-maintenance/open-requests for Opened records and read-only change details. Permissions take effect on the next login. Administrators always have access.</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Truck Maintenance Status grants read-only access to /truck-maintenance and its menu. Truck Maintenance - Full Data Entry grants import, create, edit, delete, template download and full status changes for this module. Truck Maintenance - Open Status grants /truck-maintenance/change-status for Closed records and opening requests. Truck Maintenance - Opened Records grants /truck-maintenance/open-requests for Opened records and read-only change details. Changing permissions ends all of this user’s sessions and requires a new sign-in. Administrators always have access.</p>
                         </div>
 
                         
@@ -134,6 +145,7 @@
                 </form>
             </div>
         </div>
+        <link rel="stylesheet" th:href="@{/css/user-permissions.css}">
         <script th:src="@{/js/user-permissions.js}" defer></script>
     </th:block>
 </th:block>

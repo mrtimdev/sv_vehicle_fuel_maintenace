@@ -1,0 +1,13 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org">
+<section th:fragment="details" class="ds-record-details">
+    <div class="ds-record-code" th:text="${item.code}"></div>
+    <h3 th:text="${item.name}"></h3>
+    <dl class="ds-details-grid">
+        <div class="ds-details-distance"><dt>Distance</dt><dd th:text="${item.distanceFormat}"></dd></div>
+        <div><dt>Created by</dt><dd th:if="${item.createdBy != null}"><span th:text="${#strings.trim((item.createdBy.firstName ?: '') + ' ' + (item.createdBy.lastName ?: '')) ?: item.createdBy.username}"></span><small th:text="${'@' + item.createdBy.username}"></small></dd><dd th:unless="${item.createdBy != null}">—</dd></div>
+        <div><dt>Created at</dt><dd th:text="${item.createdAt != null ? #temporals.format(item.createdAt, 'MMM dd, yyyy hh:mm a') : '—'}"></dd></div>
+        <div><dt>Updated by</dt><dd th:if="${item.updatedBy != null}"><span th:text="${#strings.trim((item.updatedBy.firstName ?: '') + ' ' + (item.updatedBy.lastName ?: '')) ?: item.updatedBy.username}"></span><small th:text="${'@' + item.updatedBy.username}"></small></dd><dd th:unless="${item.updatedBy != null}">—</dd></div>
+        <div><dt>Updated at</dt><dd th:text="${item.updatedAt != null ? #temporals.format(item.updatedAt, 'MMM dd, yyyy hh:mm a') : '—'}"></dd></div>
+    </dl>
+    <footer><button type="button" data-ds-close class="ds-action ds-action-edit">Close</button></footer>
+</section></html>

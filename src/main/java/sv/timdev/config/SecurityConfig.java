@@ -19,6 +19,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import sv.timdev.repository.UserRepository;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
@@ -45,6 +47,9 @@ public class SecurityConfig {
     @Lazy
     @Autowired
     private SessionValidationFilter sessionValidationFilter;
+
+    @Autowired
+    private UserRepository users;
 
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
@@ -143,12 +148,11 @@ public class SecurityConfig {
                 // Remember me
                 .rememberMe(rememberMe -> rememberMe
                         .key("uniqueAndSecretKey")
-                        .tokenValiditySeconds(Integer.MAX_VALUE)
-                        .rememberMeParameter("remember-me")
-                        .userDetailsService(customUserDetailsService))
+                        .rememberMeServices(new PermissionRememberMeServices("uniqueAndSecretKey", customUserDetailsService, users)))
 
                 // Add filters
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(sessionValidationFilter, AuthorizationFilter.class)
 
                 .addFilterAfter((request, response, chain) -> {
                     HttpSession session = ((HttpServletRequest) request).getSession(false);
@@ -159,6 +163,13 @@ public class SecurityConfig {
                 }, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    @Bean
+    public org.springframework.boot.web.servlet.FilterRegistrationBean<SessionValidationFilter> sessionValidationRegistration() {
+        var registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(sessionValidationFilter);
+        registration.setEnabled(false); // Run only inside Spring Security, after authentication has loaded.
+        return registration;
     }
 
     @Bean

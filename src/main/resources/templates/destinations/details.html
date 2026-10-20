@@ -1,0 +1,25 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org">
+<section th:fragment="record" class="destination-record">
+    <div class="destination-record-summary"><strong th:text="${item.truck?.licensePlate ?: '—'}"></strong><span th:classappend="${item.status != null and item.status.name() == 'PENDING'} ? 'destination-status-pending'" th:text="${item.status}"></span></div>
+    <dl class="destination-record-grid">
+        <div><dt>Date</dt><dd th:text="${item.date != null ? #temporals.format(item.date, 'MMM dd, yyyy') : '—'}"></dd></div>
+        <div><dt>Distance</dt><dd><span th:text="${item.distance}"></span> km</dd></div>
+        <div><dt>Code</dt><dd th:text="${item.setting?.code ?: item.code}"></dd></div>
+        <div><dt>Destination</dt><dd th:text="${item.setting?.name ?: item.name}"></dd></div>
+        <div><dt>Created by</dt><dd th:if="${item.createdBy != null}"><span th:text="${#strings.trim((item.createdBy.firstName ?: '') + ' ' + (item.createdBy.lastName ?: '')) ?: item.createdBy.username}"></span><small class="destination-created-username" th:text="${'@' + item.createdBy.username}"></small></dd><dd th:unless="${item.createdBy != null}">—</dd></div>
+        <div><dt>Created at</dt><dd th:text="${item.createdAt != null ? #temporals.format(item.createdAt, 'MMM dd, yyyy hh:mm a') : '—'}"></dd></div>
+        <div><dt>Note</dt><dd class="destination-record-note" th:text="${item.note ?: '—'}"></dd></div>
+    </dl>
+    <h3>Invoices / Slips</h3>
+    <dl class="destination-invoice-grid">
+        <div><dt>KHB</dt><dd th:text="${item.khb ?: 0}"></dd></div>
+        <div><dt>General Cargo</dt><dd th:text="${item.generalCargo ?: 0}"></dd></div>
+        <div><dt>BL / SO</dt><dd th:text="${item.blSoNo ?: 0}"></dd></div>
+        <div><dt>EIR Out</dt><dd th:text="${item.eirOut ?: 0}"></dd></div>
+        <div><dt>EIR In</dt><dd th:text="${item.eirIn ?: 0}"></dd></div>
+        <div><dt>Delivery Note</dt><dd th:text="${item.deliveryNote ?: 0}"></dd></div>
+        <div><dt>Receipt</dt><dd th:text="${item.receipt ?: 0}"></dd></div>
+        <div><dt>Other</dt><dd th:text="${item.other ?: 0}"></dd></div>
+    </dl>
+    <div class="destination-record-total">Total invoices <strong th:text="${item.total != null ? item.total : item.calculateTotal()}"></strong></div>
+</section></html>

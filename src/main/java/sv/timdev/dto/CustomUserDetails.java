@@ -14,9 +14,13 @@ import sv.timdev.entity.User;
 public class CustomUserDetails implements UserDetails {
 
     private final User user;
+    private final long permissionVersion;
+
+    public long getPermissionVersion() { return permissionVersion; }
 
     public CustomUserDetails(User user) {
         this.user = user;
+        this.permissionVersion = user.getPermissionVersion();
     }
 
     @Override

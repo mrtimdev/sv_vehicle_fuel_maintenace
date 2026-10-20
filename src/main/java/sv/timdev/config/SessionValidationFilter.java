@@ -2,64 +2,42 @@ package sv.timdev.config;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.session.SessionInformation;
+import jakarta.servlet.http.*;
+import java.io.IOException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-
-import java.io.IOException;
-import java.util.Arrays;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
+import sv.timdev.dto.CustomUserDetails;
+import sv.timdev.repository.UserRepository;
 
 @Component
+@RequiredArgsConstructor
 public class SessionValidationFilter extends OncePerRequestFilter {
-    
-    @Autowired
-    private SessionRegistry sessionRegistry;
-    
-    private static final List<String> EXCLUDED_PATHS = Arrays.asList(
-        "/auth/login",
-        "/auth/register",
-        "/auth/logout",
-        "/css/",
-        "/js/",
-        "/images/",
-        "/webjars/",
-        "/error",
-        "/api/v1/auth/"
-    );
-    
+    private final SessionRegistry sessionRegistry;
+    private final UserRepository users;
+
     @Override
-    protected void doFilterInternal(HttpServletRequest request, 
-                                   HttpServletResponse response, 
-                                   FilterChain filterChain) throws ServletException, IOException {
-        
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
         HttpSession session = request.getSession(false);
-        
-        if (session != null) {
-            String sessionId = session.getId();
-            SessionInformation sessionInfo = sessionRegistry.getSessionInformation(sessionId);
-            
-            // If session is explicitly expired in registry, invalidate it
-            if (sessionInfo != null && sessionInfo.isExpired()) {
-                session.invalidate();
-                if (!request.getRequestURI().startsWith("/auth/login")) {
-                    response.sendRedirect("/auth/login?expired=true");
-                    return;
-                }
-            }
+        var info = session == null ? null : sessionRegistry.getSessionInformation(session.getId());
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean revoked = info != null && info.isExpired();
+        if (!revoked && authentication != null && authentication.getPrincipal() instanceof CustomUserDetails details) {
+            long current = users.findPermissionVersionById(details.getUser().getId()).orElse(-1L);
+            revoked = current != details.getPermissionVersion();
         }
-        
-        filterChain.doFilter(request, response);
+        if (revoked) { SessionLogoutResponse.logout(request, response); return; }
+        chain.doFilter(request, response);
     }
-    
+
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
-        return EXCLUDED_PATHS.stream().anyMatch(path::startsWith);
+        return path.equals("/auth/login") || path.equals("/auth/logout") || path.equals("/auth/register")
+                || path.startsWith("/css/") || path.startsWith("/js/") || path.startsWith("/images/")
+                || path.startsWith("/webjars/") || path.equals("/error") || path.startsWith("/api/v1/auth/");
     }
 }

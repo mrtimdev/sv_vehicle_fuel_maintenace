@@ -23,6 +23,7 @@ import sv.timdev.enums.UserType;
 
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Audited
 @Table(name = "users", uniqueConstraints = {
     @UniqueConstraint(columnNames = "username"),
@@ -32,6 +33,12 @@ public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @jakarta.persistence.Column(name = "permission_version")
+    private Long permissionVersion = 0L;
+
+    public long getPermissionVersion() { return permissionVersion == null ? 0L : permissionVersion; }
+    public void setPermissionVersion(long version) { this.permissionVersion = version; }
 
     private String email;
     private String username;
