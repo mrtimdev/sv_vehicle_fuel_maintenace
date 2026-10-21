@@ -21,7 +21,8 @@ public class TruckIndexOperations {
     private final CompanySmallTruckService small;
     private final CompanyTruckRepository bigRepository;
     private final CompanySmallTruckRepository smallRepository;
-    public record Filter(LocalDate startDate, LocalDate endDate, String query, String licensePlate, Status status) {
+    public record Filter(LocalDate startDate, LocalDate endDate, String query, String licensePlate, Status status, ReviseStatus reviseStatus, sv.timdev.enums.ClearStatus clearStatus) {
+        public Filter(LocalDate startDate, LocalDate endDate, String query, String licensePlate, Status status) { this(startDate,endDate,query,licensePlate,status,null,null); }
         public Filter { if (startDate != null && endDate != null && startDate.isAfter(endDate)) throw bad("Start date cannot be after end date."); }
     }
     public static int pageSize(String value) {
@@ -40,7 +41,7 @@ public class TruckIndexOperations {
             if (rows.size() != selected.size()) throw bad("Some selected records no longer exist. Refresh the list.");
             return rows.stream().sorted(Comparator.comparing(CompanyTruck::getId).reversed()).toList();
         }
-        return range(scope,page,size, p -> big.findReportWithLicensePlate(filter.startDate(),filter.endDate(),filter.query(),filter.licensePlate(),p,filter.status()));
+        return range(scope,page,size, p -> filter.reviseStatus()==null && filter.clearStatus()==null ? big.findReportWithLicensePlate(filter.startDate(),filter.endDate(),filter.query(),filter.licensePlate(),p,filter.status()) : big.findIndexFiltered(filter.startDate(),filter.endDate(),filter.query(),filter.licensePlate(),p,filter.status(),filter.reviseStatus(),filter.clearStatus()));
     }
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public List<CompanySmallTruck> smallExport(Filter filter, String scope, int page, String size, List<Long> ids) {
@@ -49,7 +50,7 @@ public class TruckIndexOperations {
             if (rows.size() != selected.size()) throw bad("Some selected records no longer exist. Refresh the list.");
             return rows.stream().sorted(Comparator.comparing(CompanySmallTruck::getId).reversed()).toList();
         }
-        return range(scope,page,size,p -> small.findByFilterQueriesPageAndStatus(filter.startDate(),filter.endDate(),filter.query(),p,filter.status()));
+        return range(scope,page,size,p -> filter.reviseStatus()==null && filter.clearStatus()==null ? small.findByFilterQueriesPageAndStatus(filter.startDate(),filter.endDate(),filter.query(),p,filter.status()) : small.findIndexFiltered(filter.startDate(),filter.endDate(),filter.query(),p,filter.status(),filter.reviseStatus(),filter.clearStatus()));
     }
     private <T> List<T> range(String scope, int page, String sizeValue, Function<Pageable,Page<T>> query) {
         if (page < 0 || !Set.of("page","first","last").contains(scope)) throw bad("Invalid export scope or page.");

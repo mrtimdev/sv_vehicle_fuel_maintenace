@@ -32,6 +32,7 @@ import sv.timdev.entity.SmallTruckFuelLoanUsage;
 import sv.timdev.entity.FuelLoan;
 import sv.timdev.entity.FuelLoanUsage;
 import sv.timdev.enums.FuelLoanStatus;
+import sv.timdev.enums.ClearStatus;
 import sv.timdev.entity.Truck;
 import sv.timdev.dto.FuelLoanTruckOption;
 import sv.timdev.repository.TruckRepository;
@@ -334,8 +335,35 @@ public class FuelLoanService {
         truckIds.forEach(truckId -> calculateTruckBalances(truckId, username));
     }
 
+    @Transactional(readOnly = true)
+    public List<Long> trucksWithClearedLoanAllocations() {
+        Set<Long> ids = new java.util.TreeSet<>(usageRepository.findTruckIdsWithClearedUsage());
+        if (smallUsageRepository != null) ids.addAll(smallUsageRepository.findTruckIdsWithClearedUsage());
+        return List.copyOf(ids);
+    }
+
+    private void releaseClearedAllocations(Long truckId, String username) {
+        var bigUsage = usageRepository.findClearedUsageByTruckId(truckId);
+        var smallUsage = smallUsageRepository == null ? List.<SmallTruckFuelLoanUsage>of()
+                : smallUsageRepository.findClearedUsageByTruckId(truckId);
+        if (bigUsage.isEmpty() && smallUsage.isEmpty()) return;
+        Map<Long, FuelLoan> affected = new java.util.TreeMap<>();
+        bigUsage.forEach(usage -> affected.put(usage.getFuelLoan().getId(), usage.getFuelLoan()));
+        smallUsage.forEach(usage -> affected.put(usage.getFuelLoan().getId(), usage.getFuelLoan()));
+        // Usage entities are Envers-audited. Delete and flush before recomputing the
+        // balance, including loans previously completed by a now-cleared record.
+        if (!bigUsage.isEmpty()) deleteUsage(bigUsage);
+        if (!smallUsage.isEmpty()) deleteSmallUsage(smallUsage);
+        for (FuelLoan loan : affected.values()) {
+            updateBalance(loan, loan.getQuantity().subtract(totalRetainedUsage(loan.getId())).max(BigDecimal.ZERO),
+                    username, "Fuel loan allocation released from CLEARED truck records");
+        }
+    }
+
     private void calculateTruckBalances(Long truckId, String username) {
-        List<CompanyTruck> records = companyTruckRepository.findByTruck_IdAndStatusOrderByIdAsc(truckId, Status.PENDING);
+        releaseClearedAllocations(truckId, username);
+        List<CompanyTruck> records = companyTruckRepository.findByTruck_IdAndStatusOrderByIdAsc(truckId, Status.PENDING)
+                .stream().filter(record -> record.getClearStatus() != ClearStatus.CLEARED).toList();
         // Snapshot eligibility before allocating. An eligible record may cover
         // multiple loans in this calculation, but completed usage blocks later runs.
         Set<Long> completedRecordIds = records.isEmpty() ? Set.of()
@@ -404,7 +432,8 @@ public class FuelLoanService {
     }
 
     private void calculateSmallTruckBalances(Long truckId, String username) {
-        List<CompanySmallTruck> records = companySmallTruckRepository.findByTruck_IdAndStatusOrderByIdAsc(truckId, Status.PENDING);
+        List<CompanySmallTruck> records = companySmallTruckRepository.findByTruck_IdAndStatusOrderByIdAsc(truckId, Status.PENDING)
+                .stream().filter(record -> record.getClearStatus() != ClearStatus.CLEARED).toList();
         // Snapshot eligibility before allocating. An eligible record may cover
         // multiple loans in this calculation, but completed usage blocks later runs.
         Set<Long> completedRecordIds = records.isEmpty() ? Set.of()

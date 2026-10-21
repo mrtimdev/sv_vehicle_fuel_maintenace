@@ -1800,3 +1800,70 @@ html:lang(km) .maintenance-list .maintenance-table .table-actions { width: 300px
 
 .maintenance-bulk-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.maintenance-hero-actions .button{font-size:12px;padding:10px 14px;min-height:38px}.maintenance-hero-actions .button:disabled{opacity:.5;cursor:not-allowed}.maintenance-hero-actions [aria-busy="true"]{cursor:wait}.maintenance-hero-actions .delete-selected{background:#df3550;color:#fff}.maintenance-hero-actions .export-selected{background:#617ee8;color:#fff}
 @media(max-width:1023px){.maintenance-bulk-actions{display:none}}
+
+/* Keep Status alongside the existing fixed-width Actions column. */
+.maintenance-list .maintenance-table { --maintenance-actions-width: 270px; }
+html:lang(km) .maintenance-list .maintenance-table { --maintenance-actions-width: 300px; }
+.maintenance-list .maintenance-table .maintenance-status-cell {
+    position: sticky;
+    right: var(--maintenance-actions-width);
+    z-index: 2;
+    min-width: 120px;
+    background: var(--surface);
+    border-left: 1px solid var(--line);
+    box-shadow: -5px 0 12px #102b4508;
+}
+.maintenance-list .maintenance-table thead .maintenance-status-cell { z-index: 4; }
+
+.maintenance .badge.closed { background: #fee2e2; color: #b91c1c; }
+.dark .maintenance .badge.closed { background: #7f1d1d; color: #fecaca; }
+
+/* Compact page heading and an immediately usable filter panel. */
+.maintenance-list .hero.maintenance-page-header {
+    padding: 22px 24px; margin-bottom: 16px; border: 1px solid var(--line);
+    border-radius: 16px; background: var(--surface); color: var(--ink);
+    box-shadow: 0 2px 8px #102b4504; gap: 18px; flex-wrap: wrap;
+}
+.maintenance-page-heading { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.maintenance-page-icon { display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border: 1px solid #bde5e4; border-radius: 14px; background: #e7f5f4; color: #087e8b; font-size: 20px; }
+.maintenance-page-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.maintenance-list .maintenance-page-header h1 { margin: 0; font-size: 23px; line-height: 1.3; letter-spacing: -.4px; }
+.maintenance-list .maintenance-page-header .hero-record-count { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; margin: 0; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; color: var(--muted); background: var(--surface); }
+.maintenance-list .maintenance-page-header .hero-record-count strong { font-size: inherit; color: var(--ink); }
+.maintenance-list .maintenance-page-header p { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.maintenance-list .maintenance-page-header .maintenance-hero-actions { gap: 8px; }
+.maintenance-list .maintenance-page-header .maintenance-bulk-actions { display: flex; gap: 8px; padding-right: 10px; margin-right: 2px; border-right: 1px solid var(--line); }
+.maintenance-list .maintenance-page-header .button { min-height: 36px; padding: 8px 12px; gap: 7px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; line-height: 18px; background: var(--surface); color: var(--ink); transition: background .18s, border-color .18s; }
+.maintenance-list .maintenance-page-header .export-selected { background: #ecfdf5; color: #047857; border-color: #bbf7d0; }
+.maintenance-list .maintenance-page-header .delete-selected { background: #fff1f2; color: #be123c; border-color: #fecdd3; }
+.maintenance-list .maintenance-page-header .maintenance-new-record { background: #087e8b; color: #fff; border-color: #087e8b; }
+.maintenance-list .maintenance-page-header .button:disabled { background: var(--surface); border-color: var(--line); color: var(--muted); opacity: .5; }
+.maintenance-list .maintenance-page-header .button:not(:disabled):hover { border-color: #087e8b; }
+.maintenance-list .panel.maintenance-filter-card { padding: 0; margin-bottom: 16px; border-radius: 16px; box-shadow: 0 2px 8px #102b4504; overflow: hidden; }
+.maintenance-list .maintenance-filter-card .filter-panel > summary { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; gap: 12px; margin: 0; color: var(--ink); }
+.maintenance-list .maintenance-filter-card .filter-panel > summary::after { display: none; }
+.maintenance-list .maintenance-filter-card .filter-panel > summary > .maintenance-filter-title { display: flex; flex: 1; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; color: var(--ink); }
+.maintenance-filter-title > i { color: #087e8b; }
+.maintenance-filter-title small { font-size: 11px; font-weight: 400; color: var(--muted); }
+.maintenance-filter-chevron { font-size: 11px; color: var(--muted); transition: transform .2s; }
+.filter-panel[open] .maintenance-filter-chevron { transform: rotate(180deg); }
+.maintenance-list .maintenance-filter-card .filter-panel .filters { margin: 0; padding: 18px 20px; border-top: 1px solid var(--line); gap: 14px 16px; grid-template-columns: repeat(4,minmax(0,1fr)); animation: maintenance-filter-reveal .2s ease-out; }
+.maintenance-list .maintenance-filter-card .filters label { margin: 0; gap: 6px; font-size: 12px; font-weight: 600; min-width: 0; }
+.maintenance-list .maintenance-filter-card .filters :is(input,select) { min-height: 39px; height: 39px; border-radius: 8px; padding: 8px 11px; font-size: 12px; line-height: 20px; background: var(--surface); }
+.maintenance-filter-actions { grid-column: 1/-1; display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.maintenance-list .maintenance-filter-actions .button { min-height: 36px; padding: 8px 13px; border-radius: 8px; gap: 7px; font-size: 12px; }
+.dark .maintenance-page-icon { background: #123b43; color: #89dfe4; border-color: #28565c; }
+.dark .maintenance-filter-title > i { color: #89dfe4; }
+.dark .maintenance-list .maintenance-page-header .export-selected:not(:disabled) { background: #143e32; color: #a7f3d0; border-color: #27624e; }
+.dark .maintenance-list .maintenance-page-header .delete-selected:not(:disabled) { background: #4a222e; color: #fecdd3; border-color: #773447; }
+@keyframes maintenance-filter-reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 1100px) { .maintenance-list .maintenance-filter-card .filter-panel .filters { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 640px) {
+    .maintenance-list .hero.maintenance-page-header { padding: 18px 16px; }
+    .maintenance-list .maintenance-page-header h1 { font-size: 20px; }
+    .maintenance-list .maintenance-page-header .maintenance-hero-actions { width: 100%; }
+    .maintenance-list .maintenance-filter-card .filter-panel .filters { grid-template-columns: 1fr; padding: 16px; }
+    .maintenance-list .maintenance-filter-card .filter-panel > summary { padding: 14px 16px; }
+    .maintenance-filter-title small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .maintenance-list .maintenance-filter-card .filters { animation: none; } .maintenance-filter-chevron { transition: none; } }

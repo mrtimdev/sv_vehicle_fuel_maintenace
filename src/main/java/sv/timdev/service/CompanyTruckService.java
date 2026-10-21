@@ -268,6 +268,14 @@ public class CompanyTruckService {
                 licensePlate == null ? null : licensePlate.trim(), pageable, status);
     }
 
+    public Page<CompanyTruck> findIndexFiltered(LocalDate startDate, LocalDate endDate, String query,
+            String licensePlate, Pageable pageable, Status status, sv.timdev.enums.ReviseStatus reviseStatus,
+            sv.timdev.enums.ClearStatus clearStatus) {
+        if (reviseStatus == null && clearStatus == null)
+            return findReportWithLicensePlate(startDate, endDate, query, licensePlate, pageable, status);
+        return repository.findIndexFiltered(startDate, endDate, query, licensePlate, pageable, status, reviseStatus, clearStatus);
+    }
+
     public List<CompanyTruck> findByFilterQueriesList(LocalDate startDate, LocalDate endDate, String query,
             Pageable pageable) {
 
@@ -384,8 +392,6 @@ public class CompanyTruckService {
                     var dto = row.dto();
                     if (dto.getDate() == null)
                         error = "Date is required";
-                    else if (dto.getDeductionDate() == null)
-                        error = "Deduction Date is required (column K)";
                     else if (dto.getLicensePlate() == null || dto.getLicensePlate().isBlank())
                         error = "License plate is required";
                     else if (dto.getLitreQuantity() == null)
@@ -470,7 +476,7 @@ public class CompanyTruckService {
     }
 
     private void requireTruckAndDate(CompanyTruckRequestDTO dto) {
-        if (dto.getDeductionDate() == null) throw new IllegalArgumentException("Deduction Date is required");
+
         if (dto.getTruckId() == null)
             throw new IllegalArgumentException("Truck is required");
         if (dto.getDate() == null)

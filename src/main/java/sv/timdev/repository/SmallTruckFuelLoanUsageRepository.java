@@ -41,6 +41,13 @@ public interface SmallTruckFuelLoanUsageRepository extends JpaRepository<SmallTr
             """)
     List<UsedQuantity> sumByCompanySmallTruckIds(@Param("recordIds") List<Long> recordIds);
 
+    @EntityGraph(attributePaths = {"fuelLoan", "fuelLoan.truck", "companySmallTruck"})
+    @Query("SELECT u FROM SmallTruckFuelLoanUsage u WHERE u.companySmallTruck.truck.id = :truckId AND u.companySmallTruck.clearStatus = sv.timdev.enums.ClearStatus.CLEARED")
+    List<SmallTruckFuelLoanUsage> findClearedUsageByTruckId(@Param("truckId") Long truckId);
+
+    @Query("SELECT DISTINCT u.companySmallTruck.truck.id FROM SmallTruckFuelLoanUsage u WHERE u.companySmallTruck.clearStatus = sv.timdev.enums.ClearStatus.CLEARED")
+    List<Long> findTruckIdsWithClearedUsage();
+
     interface UsedQuantity {
         Long getCompanySmallTruckId();
         BigDecimal getQuantity();

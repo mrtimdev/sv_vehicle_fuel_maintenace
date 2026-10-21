@@ -304,71 +304,7 @@
                     </div>
 
                     <div class="mb-2">
-                        <form method="get"
-                            th:class="${startDate != null or endDate != null or query != null or status != null} ? '' : 'hidden'"
-                            id="filterContent">
-                            <fieldset class="p-5 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm">
-                                <legend class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Filters
-                                </legend>
-                                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                                    <div class="mb-4">
-                                        <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                                            <i class="far fa-calendar-alt mr-2 text-primary-600"></i>Start Date
-                                        </label>
-                                        <input type="text" name="startDate"
-                                            th:value="${startDate != null} ? ${#temporals.format(startDate, 'MMM dd, yyyy')} : ''"
-                                            class="datepicker w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm"
-                                            placeholder="Select start date" />
-                                    </div>
-
-                                    <div>
-                                        <label class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                                            <i class="far fa-calendar-alt mr-2 text-primary-600"></i>End Date
-                                        </label>
-                                        <input type="text" name="endDate"
-                                            th:value="${endDate != null} ? ${#temporals.format(endDate, 'MMM dd, yyyy')} : ''"
-                                            class="datepicker w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm"
-                                            placeholder="Select end date" />
-                                    </div>
-
-                                    <div>
-                                        <label for="searchInput"
-                                            class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                                            <i class="fa fa-search mr-2 text-primary-600"></i>Search by truck or
-                                            destination
-                                        </label>
-                                        <input id="searchInput" type="text" name="query" th:value="${query}"
-                                            placeholder="Search by truck or destination"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
-                                    </div>
-                                    <div>
-                                        <label for="status"
-                                            class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                                            <i class="fa fa-info-circle mr-2 text-primary-600"></i>Status
-                                        </label>
-                                        <select id="status" name="status"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
-                                            <option value="" th:selected="${status == null}">All</option>
-                                            <option th:each="status_ : ${statuses}" th:value="${status_.name()}"
-                                                th:selected="${status_ == status}" th:text="${status_.name()}"></option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </fieldset>
-
-                            <div class="mt-4 mb-4 flex justify-end">
-                                <div class="flex gap-2">
-                                    <button type="submit" th:text="#{apply_filters}"
-                                        class="px-6 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm">
-                                        Apply Filters
-                                    </button>
-                                    <a href="/company-small-trucks" th:text="#{reset}"
-                                        class="px-6 py-2 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 focus:ring-2 focus:ring-red-500 focus:outline-none shadow-sm">
-                                        Reset
-                                    </a>
-                                </div>
-                            </div>
-                        </form>
+                        <form th:replace="~{partials/truck-index-filters :: filters('/company-small-trucks', false)}"></form>
                     </div>
 
                     <div th:replace="~{partials/truck-index-controls :: controls}"></div>
@@ -383,11 +319,6 @@
                             </table>
                         </div>
                         <th:block th:unless="${ajaxShell}">
-                            <div th:if="${totalElements == 0}" class="truck-index-empty"><i class="fas fa-search"
-                                    aria-hidden="true"></i>
-                                <h2>No truck records found</h2>
-                                <p>Try another search or change the date and status filters.</p>
-                            </div>
                             <div class="">
                                 <div class="flex justify-between items-center mb-4">
                                     <form method="get" class="flex items-center gap-4 text-gray-800 dark:text-gray-200">
@@ -398,6 +329,8 @@
                                         <input type="hidden" name="endDate"
                                             th:value="${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}" />
                                         <input type="hidden" name="status" th:value="${status}" />
+                                        <input type="hidden" name="reviseStatus" th:value="${reviseStatus}" />
+                                        <input type="hidden" name="clearStatus" th:value="${clearStatus}" />
 
                                         <!-- reset page -->
                                         <input type="hidden" name="page" value="0" />
@@ -515,6 +448,9 @@
                                         </thead>
 
                                         <tbody>
+                                            <th:block th:if="${totalElements == 0}">
+                                                <tr th:replace="~{partials/truck-index-controls :: emptyRow(${setting.showFatsAndOilMaintenance ? 29 : 26}, '/company-small-trucks')}"></tr>
+                                            </th:block>
                                             <tr th:each="data, iterStat : ${trucks}"
                                                 th:classappend="${fuelLoanBalances[data.id].depleted ? 'fuel-loan-danger' : ''}"
                                                 th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}"
@@ -756,6 +692,9 @@
                                 </div>
 
                                 <div th:if="${!isDesktop}" class="space-y-4">
+                                    <th:block th:if="${totalElements == 0}">
+                                        <div th:replace="~{partials/truck-index-controls :: emptyContent('/company-small-trucks')}"></div>
+                                    </th:block>
                                     <article th:each="data, iterStat : ${trucks}"
                                         th:classappend="${fuelLoanBalances[data.id].depleted ? 'fuel-loan-danger' : ''}"
                                         th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}"
@@ -984,7 +923,7 @@
                             query=${query != null ? query : ''},
                             startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
                             endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},
-                            status=${status != null ? status.name() : ''},
+                            reviseStatus=${reviseStatus},clearStatus=${clearStatus},status=${status != null ? status.name() : ''},
                         )}"
                         th:text="${i + 1}"
                         class="px-3 py-1 border rounded-md mr-1 
@@ -1020,7 +959,7 @@
                                     <!-- First Page -->
                                     <a th:href="@{/company-small-trucks(page=0, size=${pageSize}, query=${query != null ? query : ''},
                             startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
-                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
+                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, reviseStatus=${reviseStatus},clearStatus=${clearStatus},status=${status != null ? status.name() : ''})}"
                                         th:if="${currentPage > 0}"
                                         class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
                                         title="First Page">
@@ -1030,7 +969,7 @@
                                     <!-- Previous Page -->
                                     <a th:href="@{/company-small-trucks(page=${currentPage - 1}, size=${pageSize}, query=${query != null ? query : ''},
                             startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
-                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
+                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, reviseStatus=${reviseStatus},clearStatus=${clearStatus},status=${status != null ? status.name() : ''})}"
                                         th:if="${currentPage > 0}"
                                         class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
                                         title="Previous Page">
@@ -1043,7 +982,7 @@
                                         <span th:each="i : ${#numbers.sequence(paginationStart, paginationEnd)}">
                                             <a th:href="@{/company-small-trucks(page=${i}, size=${pageSize}, query=${query != null ? query : ''},
                                     startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
-                                    endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
+                                    endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, reviseStatus=${reviseStatus},clearStatus=${clearStatus},status=${status != null ? status.name() : ''})}"
                                                 th:text="${i + 1}"
                                                 th:classappend="${i == currentPage} ? 
                                     'bg-blue-500 text-white border-blue-500' : 
@@ -1058,7 +997,7 @@
                                     <!-- Next Page -->
                                     <a th:href="@{/company-small-trucks(page=${currentPage + 1}, size=${pageSize}, query=${query != null ? query : ''},
                             startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
-                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
+                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, reviseStatus=${reviseStatus},clearStatus=${clearStatus},status=${status != null ? status.name() : ''})}"
                                         th:if="${currentPage < totalPages - 1}"
                                         class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
                                         title="Next Page">
@@ -1068,7 +1007,7 @@
                                     <!-- Last Page -->
                                     <a th:href="@{/company-small-trucks(page=${totalPages - 1}, size=${pageSize}, query=${query != null ? query : ''},
                             startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
-                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, status=${status != null ? status.name() : ''})}"
+                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, reviseStatus=${reviseStatus},clearStatus=${clearStatus},status=${status != null ? status.name() : ''})}"
                                         th:if="${currentPage < totalPages - 1}"
                                         class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
                                         title="Last Page">
@@ -1077,11 +1016,11 @@
                                 </div>
                                 <div class="flex items-center gap-3" th:if="${!isDesktop and totalPages > 1}">
                                     <a th:if="${currentPage > 0}"
-                                        th:href="@{/company-small-trucks(page=${currentPage - 1},size=${pageSize},query=${query},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},status=${status})}"
+                                        th:href="@{/company-small-trucks(page=${currentPage - 1},size=${pageSize},query=${query},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},reviseStatus=${reviseStatus},clearStatus=${clearStatus},status=${status})}"
                                         class="rounded-lg border px-3 py-2"><i class="fa fa-angle-left"></i></a>
                                     <span class="text-sm" th:text="${(currentPage + 1) + ' / ' + totalPages}"></span>
                                     <a th:if="${currentPage < totalPages - 1}"
-                                        th:href="@{/company-small-trucks(page=${currentPage + 1},size=${pageSize},query=${query},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},status=${status})}"
+                                        th:href="@{/company-small-trucks(page=${currentPage + 1},size=${pageSize},query=${query},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},reviseStatus=${reviseStatus},clearStatus=${clearStatus},status=${status})}"
                                         class="rounded-lg border px-3 py-2"><i class="fa fa-angle-right"></i></a>
                                 </div>
                             </div>

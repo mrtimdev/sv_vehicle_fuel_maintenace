@@ -1,0 +1,24 @@
+.header-controls { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+.header-language-switch, .header-theme-switch { position: relative; display: flex; align-items: center; height: 38px; padding: 3px; border: 1px solid #ffffff26; border-radius: 999px; background: #1f293780; box-sizing: border-box; }
+.header-language-switch { width: 112px; }
+.header-language-switch a { position: relative; z-index: 1; display: grid; place-items: center; width: 50%; height: 100%; border-radius: 999px; font-size: 12px; font-weight: 700; color: #cbd5e1; text-decoration: none; }
+.header-language-switch a[aria-current="true"] { color: #fff; }
+.header-language-thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: #2563eb; box-shadow: 0 2px 5px #0002; transition: transform .22s ease; }
+.header-language-switch[data-language="km"] .header-language-thumb { transform: translateX(100%); }
+.header-theme-switch { width: 70px; justify-content: space-around; cursor: pointer; }
+.header-theme-switch svg { position: relative; z-index: 1; width: 17px; height: 17px; pointer-events: none; }
+.header-theme-thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: 30px; border-radius: 50%; background: #f8fafc; box-shadow: 0 2px 5px #0002; transition: transform .22s ease, background .22s; }
+.header-theme-sun { color: #b45309; }
+.header-theme-moon { color: #cbd5e1; }
+.dark .header-theme-thumb { transform: translateX(32px); background: #6366f1; }
+.dark .header-theme-sun { color: #94a3b8; }
+.dark .header-theme-moon { color: #fff; }
+.header-language-switch a:focus-visible, .header-theme-switch:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 3px; }
+.header-language-switch a:hover { color: #fff; }
+@media (max-width: 640px) {
+    .header-controls { gap: 8px; }
+    .header-language-switch { width: 94px; }
+    #header .logo-text { display: none; }
+    #header header { padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .header-language-thumb, .header-theme-thumb { transition: none; } }

@@ -94,11 +94,15 @@ public class CompanyTruckController {
             @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
             @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
             @RequestParam(value = "status", required = false) Status status,
+            @RequestParam(value = "reviseStatus", required = false) sv.timdev.enums.ReviseStatus reviseStatus,
+            @RequestParam(value = "clearStatus", required = false) sv.timdev.enums.ClearStatus clearStatus,
             @RequestParam(value = "export", required = false) String export,
             jakarta.servlet.http.HttpServletRequest request,
             HttpServletResponse response,
             RedirectAttributes redirectAttributes) throws IOException {
 
+        model.addAttribute("reviseStatus", reviseStatus);
+        model.addAttribute("clearStatus", clearStatus);
         boolean dataRequest = request.getServletPath().endsWith("/data");
         boolean shell = !dataRequest && export == null;
         if (shell) {
@@ -132,12 +136,17 @@ public class CompanyTruckController {
                 : PageRequest.of(page, size, sort);
 
         // ===== QUERY =====
-        Page<CompanyTruck> resultPage = service.findReportWithLicensePlate(startDate, endDate, query, licensePlate, pageable,
-                status);
+        Page<CompanyTruck> resultPage = (reviseStatus == null && clearStatus == null
+                ? service.findReportWithLicensePlate(startDate, endDate, query, licensePlate, pageable,
+                status)
+                : service.findIndexFiltered(startDate, endDate, query, licensePlate, pageable,
+                status, reviseStatus, clearStatus));
 
         if (!fetchAll && page > 0 && page >= resultPage.getTotalPages()) {
             page = Math.max(0, resultPage.getTotalPages() - 1);
-            resultPage = service.findReportWithLicensePlate(startDate, endDate, query, licensePlate, PageRequest.of(page, size, sort), status);
+            resultPage = (reviseStatus == null && clearStatus == null
+                ? service.findReportWithLicensePlate(startDate, endDate, query, licensePlate, PageRequest.of(page, size, sort), status)
+                : service.findIndexFiltered(startDate, endDate, query, licensePlate, PageRequest.of(page, size, sort), status, reviseStatus, clearStatus));
         }
         List<CompanyTruck> trucks = resultPage.getContent();
 

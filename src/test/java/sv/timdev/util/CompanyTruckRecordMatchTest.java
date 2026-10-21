@@ -69,30 +69,29 @@ class CompanyTruckRecordMatchTest {
     }
 
     @Test
-    void usesRequiredDeductionDateInsteadOfRecordDate() {
+    void matchesRecordDateIndependentlyOfOptionalDeductionDates() {
         var temporary = temporary(); var company = company();
-        company.setDate(company.getDate().plusDays(5));
-        assertTrue(CompanyTruckRecordMatch.matches(temporary, company));
         company.setDeductionDate(company.getDeductionDate().plusDays(1));
-        assertFalse(CompanyTruckRecordMatch.matches(temporary, company));
+        assertTrue(CompanyTruckRecordMatch.matches(temporary, company));
         company.setDeductionDate(null); temporary.setDeductionDate(null);
+        assertTrue(CompanyTruckRecordMatch.matches(temporary, company));
+        company.setDate(company.getDate().plusDays(5));
+        assertFalse(CompanyTruckRecordMatch.matches(temporary, company));
+        company.setDate(null); temporary.setDate(null);
         assertFalse(CompanyTruckRecordMatch.matches(temporary, company));
     }
 
     @Test
-    void syncPreviewSearchesAndDisplaysDeductionDate() {
-        var temporary = temporary(); temporary.setId(1L);
-        var company = company(); company.setId(2L); company.setDate(company.getDate().plusDays(3));
+    void syncPreviewSearchesAndDisplaysRecordDate() {
+        var temporary = temporary(); temporary.setId(1L); temporary.setDeductionDate(null);
+        var company = company(); company.setId(2L); company.setDeductionDate(company.getDate().plusDays(3));
         var temporaryRepo = org.mockito.Mockito.mock(sv.timdev.repository.TemporaryCompanyTruckRepository.class);
         var companyRepo = org.mockito.Mockito.mock(sv.timdev.repository.CompanyTruckRepository.class);
-        org.mockito.Mockito.when(temporaryRepo.findByStatusAndCompanyTruckIsNullOrderByIdAsc(Status.PENDING))
-                .thenReturn(java.util.List.of(temporary));
-        org.mockito.Mockito.when(companyRepo.findSyncPreviewCandidatesByDeductionDate("3D-0122", temporary.getDeductionDate()))
-                .thenReturn(java.util.List.of(company));
-        var service = new sv.timdev.service.TemporaryCompanyTruckMatchingService(temporaryRepo, companyRepo);
-        var match = service.previewPending().matches().get(0);
-        assertEquals(temporary.getDeductionDate(), match.date());
-        assertEquals("Deduction Date", match.fields().get(0).label());
+        org.mockito.Mockito.when(temporaryRepo.findByStatusAndCompanyTruckIsNullOrderByIdAsc(Status.PENDING)).thenReturn(java.util.List.of(temporary));
+        org.mockito.Mockito.when(companyRepo.findSyncPreviewCandidatesByDate("3D-0122", temporary.getDate())).thenReturn(java.util.List.of(company));
+        var match = new sv.timdev.service.TemporaryCompanyTruckMatchingService(temporaryRepo, companyRepo).previewPending().matches().get(0);
+        assertEquals(temporary.getDate(), match.date());
+        assertEquals("Date", match.fields().get(0).label());
     }
 
     private TemporaryCompanyTruck temporary() {

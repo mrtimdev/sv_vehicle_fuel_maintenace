@@ -41,9 +41,13 @@ jQuery(function ($) {
         const heading=results.find('.invoice-verify-group-heading')[0];
         if (!heading) return;
         const table=heading.closest('table');
-        const update=()=>table.style.setProperty('--invoice-header-height',heading.getBoundingClientRect().height+'px');
+        const update=()=>{
+            table.style.setProperty('--invoice-header-height',heading.getBoundingClientRect().height+'px');
+            table.style.setProperty('--truck-table-viewport',table.parentElement.clientWidth+'px');
+        };
         headerObserver=new ResizeObserver(update);
         headerObserver.observe(heading);
+        headerObserver.observe(table.parentElement);
         update();
     }
     function restoreFilters(url) {

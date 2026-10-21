@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Permissions')}">
+<section th:fragment="content" class="users-page permissions-page">
+<link rel="stylesheet" th:href="@{/css/admin-users.css}"><link rel="stylesheet" th:href="@{/css/admin-permissions.css}">
+
+<header class="users-header"><div><span class="users-eyebrow">ADMINISTRATION</span><h1 th:text="${permissionId == null ? 'Add permission' : 'Edit permission'}"></h1><p>Use a clear label so administrators can identify access easily.</p></div><a class="users-button" th:href="@{/admin/permissions}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Permissions</a></header>
+<form th:fragment="editor" id="permission-editor" class="permission-form" method="post" th:object="${permissionForm}" th:action="${permissionId == null} ? @{/admin/permissions/remote/create} : @{/admin/permissions/remote/{id}/edit(id=${permissionId})}">
+<label for="permission-code">Permission code<input id="permission-code" th:field="*{name}" required maxlength="100" pattern="[A-Za-z][A-Za-z0-9_]*" th:readonly="${permissionId != null}" placeholder="MODULE_ACTION" aria-describedby="permission-code-help"></label><p id="permission-code-help" class="users-muted">Codes are fixed after creation because application access rules reference them. A new code needs a corresponding application rule to control access.</p><p class="permission-field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p>
+<label for="permission-label">Display label<input id="permission-label" th:field="*{displayName}" required maxlength="200" placeholder="Create truck records"></label><p class="permission-field-error" th:if="${#fields.hasErrors('displayName')}" th:errors="*{displayName}"></p>
+<div class="users-actions"><button type="submit" class="users-button users-primary"><i class="fas fa-save" aria-hidden="true"></i> Save permission</button><button type="button" class="users-button" data-permission-close>Cancel</button></div>
+</form></section></th:block><span th:fragment="saved" id="permission-saved">Permission saved.</span></html>

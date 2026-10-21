@@ -70,6 +70,101 @@ class FuelLoanUsagePersistenceTest {
         new AuditListener().init(audit);
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void clearedAllocationMovesToNextRecordExactlyAsRequested(boolean small) {
+        Truck truck = truck(small ? "3B-6180" : "3A-1167");
+        Long firstId, nextId;
+        if (small) {
+            firstId = smallRecord(truck, 277).getId();
+            nextId = smallRecord(truck, 327).getId();
+        } else {
+            firstId = record(truck, 277, Status.PENDING).getId();
+            nextId = record(truck, 327, Status.PENDING).getId();
+        }
+        FuelLoan loan = service.create(request(truck.getId(), "250.00"), "admin");
+        assertEquals(FuelLoanStatus.COMPLETED, loan.getStatus());
+        if (small) {
+            var cleared = smallTrucks.findById(firstId).orElseThrow();
+            cleared.setClearStatus(sv.timdev.enums.ClearStatus.CLEARED);
+            smallTrucks.saveAndFlush(cleared);
+        } else {
+            var cleared = companyTrucks.findById(firstId).orElseThrow();
+            cleared.setClearStatus(sv.timdev.enums.ClearStatus.CLEARED);
+            companyTrucks.saveAndFlush(cleared);
+        }
+        assertTrue(service.trucksWithClearedLoanAllocations().contains(truck.getId()));
+        service.calculateForTruck(truck.getId(), "admin");
+        entityManager.flush(); entityManager.clear();
+        var balances = small
+                ? service.companySmallTruckBalances(smallTrucks.findAllById(List.of(firstId, nextId)))
+                : service.companyTruckBalances(companyTrucks.findAllById(List.of(firstId, nextId)));
+        assertEquals("0 L", balances.get(firstId).getLoanQuantityFormat());
+        assertEquals("277 L", balances.get(firstId).getRemainingQuantityFormat());
+        assertEquals("250 L", balances.get(nextId).getLoanQuantityFormat());
+        assertEquals("77 L", balances.get(nextId).getRemainingQuantityFormat());
+        assertEquals(FuelLoanStatus.COMPLETED, loans.findById(loan.getId()).orElseThrow().getStatus());
+        assertFalse(service.trucksWithClearedLoanAllocations().contains(truck.getId()));
+        service.calculateForTruck(truck.getId(), "admin");
+        assertEquals(1, small ? smallUsages.findByFuelLoan_Id(loan.getId()).size() : usages.findByFuelLoan_Id(loan.getId()).size());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void clearedAllocationReopensCompletedLoanWhenNoEligibleRecordRemains(boolean small) {
+        Truck truck = truck(small ? "SM-CLEAR-ONLY" : "BIG-CLEAR-ONLY");
+        var bigRecord = small ? null : record(truck, 277, Status.PENDING);
+        var smallRecord = small ? smallRecord(truck, 277) : null;
+        var loan = service.create(request(truck.getId(), "250.00"), "admin");
+        if (small) {
+            smallRecord.setClearStatus(sv.timdev.enums.ClearStatus.CLEARED);
+            smallTrucks.saveAndFlush(smallRecord);
+        } else {
+            bigRecord.setClearStatus(sv.timdev.enums.ClearStatus.CLEARED);
+            companyTrucks.saveAndFlush(bigRecord);
+        }
+        service.calculateForTruck(truck.getId(), "admin");
+        entityManager.flush(); entityManager.clear();
+        var reloaded = loans.findById(loan.getId()).orElseThrow();
+        assertEquals(FuelLoanStatus.PENDING, reloaded.getStatus());
+        assertEquals(new BigDecimal("250.00"), reloaded.getBalance());
+        assertTrue(small ? smallUsages.findByFuelLoan_Id(loan.getId()).isEmpty() : usages.findByFuelLoan_Id(loan.getId()).isEmpty());
+    }
+
+    private sv.timdev.entity.CompanySmallTruck smallRecord(Truck truck, double fuel) {
+        var record = new sv.timdev.entity.CompanySmallTruck();
+        record.setTruck(truck); record.setDate(LocalDate.of(2026, 9, 26));
+        record.setStatus(Status.PENDING); record.setTotalOilsChange(fuel);
+        return smallTrucks.saveAndFlush(record);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans={false,true})
+    void indexFiltersCombineStatusesAndPaginatePendingRecords(boolean small) {
+        var truck = truck(small ? "SM-FILTER" : "BIG-FILTER");
+        Long clearedId;
+        if (small) {
+            var cleared=smallRecord(truck,20); cleared.setClearStatus(sv.timdev.enums.ClearStatus.CLEARED); cleared.setReviseStatus(sv.timdev.enums.ReviseStatus.REVISED); smallTrucks.saveAndFlush(cleared); clearedId=cleared.getId();
+            smallRecord(truck,20);
+            var legacy=smallRecord(truck,20); smallTrucks.saveAndFlush(legacy);
+        } else {
+            var cleared=record(truck,20,Status.PENDING); cleared.setClearStatus(sv.timdev.enums.ClearStatus.CLEARED); cleared.setReviseStatus(sv.timdev.enums.ReviseStatus.REVISED); companyTrucks.saveAndFlush(cleared); clearedId=cleared.getId();
+            record(truck,20,Status.PENDING);
+            var legacy=record(truck,20,Status.PENDING); companyTrucks.saveAndFlush(legacy);
+        }
+        var pageable=org.springframework.data.domain.PageRequest.of(0,1);
+        var cleared = small
+                ? smallTrucks.findIndexFiltered(null,null,truck.getLicensePlate(),pageable,Status.PENDING,sv.timdev.enums.ReviseStatus.REVISED,sv.timdev.enums.ClearStatus.CLEARED)
+                : companyTrucks.findIndexFiltered(null,null,null,truck.getLicensePlate(),pageable,Status.PENDING,sv.timdev.enums.ReviseStatus.REVISED,sv.timdev.enums.ClearStatus.CLEARED);
+        assertEquals(1,cleared.getTotalElements());
+        assertEquals(clearedId,small ? ((sv.timdev.entity.CompanySmallTruck)cleared.getContent().get(0)).getId() : ((CompanyTruck)cleared.getContent().get(0)).getId());
+        var pending = small
+                ? smallTrucks.findIndexFiltered(null,null,truck.getLicensePlate(),pageable,null,sv.timdev.enums.ReviseStatus.PENDING,sv.timdev.enums.ClearStatus.PENDING)
+                : companyTrucks.findIndexFiltered(null,null,null,truck.getLicensePlate(),pageable,null,sv.timdev.enums.ReviseStatus.PENDING,sv.timdev.enums.ClearStatus.PENDING);
+        assertEquals(2,pending.getTotalElements());
+        assertEquals(1,pending.getNumberOfElements());
+    }
+
     @Test void smallTruckUsageSurvivesReloadAndBlocksDeletionAfterDeduction() {
         Truck truck = truck("SMALL-FUEL-01");
         var small = new sv.timdev.entity.CompanySmallTruck();

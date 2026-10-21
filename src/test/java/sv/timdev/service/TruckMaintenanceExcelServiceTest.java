@@ -58,7 +58,7 @@ class TruckMaintenanceExcelServiceTest {
     }
 
     private sv.timdev.repository.TruckRepository trucks() {
-        var repository=mock(sv.timdev.repository.TruckRepository.class);var t=new sv.timdev.entity.Truck();t.setId(10L);t.setLicensePlate("3F-2029");when(repository.findById(10L)).thenReturn(java.util.Optional.of(t));return repository;
+        var repository=mock(sv.timdev.repository.TruckRepository.class);var t=new sv.timdev.entity.Truck();t.setId(10L);t.setLicensePlate("3F-2029");when(repository.findById(10L)).thenReturn(java.util.Optional.of(t));when(repository.findByLicensePlate("3F-2029")).thenReturn(java.util.Optional.of(t));return repository;
     }
     @Test void templateContainsTruckCatalogAndIdValidation() throws Exception {
         var t=new sv.timdev.entity.Truck();t.setId(10L);t.setLicensePlate("3F-2029");
@@ -69,10 +69,20 @@ class TruckMaintenanceExcelServiceTest {
             assertEquals("TruckIds",wb.getSheetAt(0).getDataValidations().get(0).getValidationConstraint().getFormula1());
         }
     }
-    @Test void invalidTruckIdRejectsImportWithoutSaving() throws Exception {
+    @Test void unknownExportedLicensePlateRejectsImportWithoutSaving() throws Exception {
         var repository=mock(TruckMaintenanceRepository.class);var importer=new TruckMaintenanceService(repository,mock(sv.timdev.repository.TruckRepository.class),mock(ApplicationEventPublisher.class),mock(sv.timdev.repository.UserRepository.class),mock(sv.timdev.repository.TruckMaintenanceHistoryRepository.class),mock(ApplicationSettingService.class));
         var error=assertThrows(IllegalArgumentException.class,()->importer.importWorkbook(new ByteArrayInputStream(excel.export(List.of(record(TruckMaintenanceType.GREASING))))));
-        assertTrue(error.getMessage().contains("Truck ID does not exist"));verify(repository,never()).saveAll(any());
+        assertTrue(error.getMessage().contains("No existing truck matches license plate"));verify(repository,never()).saveAll(any());
+    }
+    @Test void exportUsesLicensePlateAsTextInsteadOfTruckId() throws Exception {
+        var record = record(TruckMaintenanceType.GREASING);
+        record.getTruck().setLicensePlate("00123");
+        try (var wb = WorkbookFactory.create(new ByteArrayInputStream(excel.export(List.of(record))))) {
+            assertEquals("License Plate", wb.getSheetAt(0).getRow(0).getCell(2).getStringCellValue());
+            var cell = wb.getSheetAt(0).getRow(1).getCell(2);
+            assertEquals(CellType.STRING, cell.getCellType());
+            assertEquals("00123", cell.getStringCellValue());
+        }
     }
     private TruckMaintenance record(TruckMaintenanceType type) {
         var r = new TruckMaintenance(); r.setMaintenanceType(type); var truck=new sv.timdev.entity.Truck();truck.setId(10L);truck.setLicensePlate("3F-2029");r.setTruck(truck);

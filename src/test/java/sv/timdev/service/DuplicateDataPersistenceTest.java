@@ -39,6 +39,7 @@ public class DuplicateDataPersistenceTest {
     @Autowired UserRepository users;
     @Autowired EntityManager em;
     @MockBean AuditLogService audit;
+    @MockBean FuelLoanService loans;
     private Truck truck;
     private User user;
     private final LocalDate day = LocalDate.of(2026, 10, 7);

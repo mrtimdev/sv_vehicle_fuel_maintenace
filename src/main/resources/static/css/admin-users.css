@@ -39,3 +39,35 @@
     .users-actions { grid-template-columns:1fr; }
     .users-table .users-actions-cell { width:156px; min-width:156px; max-width:156px; }
 }
+
+/* A compact account directory; secondary lists expand only when needed. */
+.users-header { margin-bottom: 16px; }
+.users-header h1 { font-size: 24px; }
+.users-header p { font-size: 12px; }
+.users-filters { padding: 14px 16px; gap: 10px; }
+.users-filters :is(input,select) { min-height: 36px; padding: 7px 10px; font-size: 12px; }
+.users-filters .users-button { min-height: 36px; padding: 7px 12px; }
+.users-summary { padding: 12px 0; font-size: 12px; }
+.users-table { font-size: 12px; min-width: 1000px; }
+.users-table th,.users-table td { padding: 9px 12px; }
+.users-identity .users-muted { font-size: 11px; line-height: 1.4; }
+.users-table td > .users-muted,.users-table small { margin-top: 2px; font-size: 11px; }
+.users-table .users-actions-cell { width: 160px; min-width: 160px; max-width: 160px; }
+.users-table .users-actions { display: flex; gap: 5px; align-items: center; }
+.users-table .users-actions form { width: auto; margin: 0; }
+.users-table .users-actions .users-button { width: 30px; min-height: 30px; height: 30px; padding: 0; border-radius: 7px; font-size: 11px; }
+.users-table .users-badge { padding: 3px 7px; font-size: 10px; }
+.users-table tbody tr:hover td { background: var(--users-soft); }
+.users-access-cell { width: 230px; min-width: 200px; }
+.users-access-list summary { display: flex; align-items: center; gap: 7px; cursor: pointer; color: #6366f1; font-size: 11px; padding: 5px 0; list-style: none; }
+.users-access-list summary::-webkit-details-marker { display: none; }
+.users-access-list summary i:last-child { margin-left: auto; font-size: 9px; transition: transform .2s; }
+.users-access-list[open] summary i:last-child { transform: rotate(180deg); }
+.users-access-list ul { max-height: 160px; overflow: auto; margin-top: 6px; padding: 8px 10px; background: var(--users-soft); border: 1px solid var(--users-border); border-radius: 8px; }
+.users-access-list li { padding: 4px 0; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.dark .users-access-list summary { color: #a5b4fc; }
+@media(max-width:640px) { .users-table th,.users-table td { padding: 8px 10px; } }
+@media(prefers-reduced-motion:reduce) { .users-access-list summary i:last-child { transition:none; } }
+
+
+#admin-users{max-width:none;margin:0 auto;padding:0}@media(min-width:640px){#admin-users{padding-left:24px;padding-right:24px}}@media(min-width:1024px){#admin-users{padding-left:32px;padding-right:32px}}

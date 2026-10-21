@@ -26,12 +26,12 @@ public interface TemporaryCompanyTruckRepository extends JpaRepository<Temporary
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             SELECT t FROM TemporaryCompanyTruck t
-            WHERE t.deductionDate = :date
+            WHERE t.date = :date
               AND COALESCE(t.truck.licensePlate, '') = COALESCE(:licensePlate, '')
               AND t.companyTruck IS NULL
             ORDER BY t.id
             """)
-    List<TemporaryCompanyTruck> findUnlinkedByLicensePlateAndDeductionDate(
+    List<TemporaryCompanyTruck> findUnlinkedByLicensePlateAndDate(
             @Param("licensePlate") String licensePlate, @Param("date") LocalDate date);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

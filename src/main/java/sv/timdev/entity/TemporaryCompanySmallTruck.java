@@ -25,7 +25,7 @@ public class TemporaryCompanySmallTruck {
     @Column(nullable = false)
     private LocalDate date;
 
-    @Column(name = "deduction_date", nullable = false)
+    @Column(name = "deduction_date")
     private LocalDate deductionDate;
 
     @OneToOne(mappedBy = "temporaryCompanySmallTruck", cascade = CascadeType.ALL, orphanRemoval = true)

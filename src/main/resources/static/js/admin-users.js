@@ -1,6 +1,22 @@
 document.addEventListener('DOMContentLoaded', () => {
     const root = document.getElementById('admin-users');
     if (!root) return;
+    function renderAccessList(cell, items, label, emptyText, iconClass) {
+        if (!cell) return;
+        cell.replaceChildren();
+        if (!items.length) {
+            const empty = document.createElement('span'); empty.className = 'users-muted'; empty.textContent = emptyText; cell.append(empty); return;
+        }
+        const details = document.createElement('details'); details.className = 'users-access-list';
+        const summary = document.createElement('summary');
+        const icon = document.createElement('i'); icon.className = iconClass; icon.setAttribute('aria-hidden','true');
+        const count = document.createElement('span'); count.textContent = items.length + ' ' + label;
+        const chevron = document.createElement('i'); chevron.className = 'fas fa-chevron-down'; chevron.setAttribute('aria-hidden','true');
+        summary.append(icon,count,chevron);
+        const list = document.createElement('ul');
+        items.forEach(item => { const li = document.createElement('li'); li.textContent = item.label; if (item.name) li.title = item.name; list.append(li); });
+        details.append(summary,list); cell.append(details);
+    }
     const dialog = document.getElementById('users-permissions-dialog');
     const body = document.getElementById('users-permissions-body');
     const feedback = document.getElementById('users-feedback');
@@ -101,6 +117,10 @@ document.addEventListener('DOMContentLoaded', () => {
             request = $.ajax({url, method: 'POST', contentType: 'application/json', dataType: 'json', headers: {[header]: token}, data: JSON.stringify(payload)});
             request.done(data => {
                 feedback.textContent = `Permissions saved for ${data.username}. If permissions changed, all sessions have been ended and the user must sign in again.`; feedback.hidden = false;
+                const row = document.querySelector('[data-user-id="' + data.id + '"]');
+                if (row && Array.isArray(data.permissions)) {
+                    renderAccessList(row.querySelector('.users-access-cell'), data.permissions, 'assigned', data.role === 'ADMIN' ? 'Admin role access' : 'No assigned permissions', 'fas fa-shield-alt');
+                }
                 dialog.close();
             }).fail(xhr => { error.textContent = failure(xhr); error.hidden = false; })
               .always(() => {

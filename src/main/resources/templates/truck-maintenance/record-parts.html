@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<th:block th:fragment="status-badge(r)"><span class="badge" th:classappend="${r.status.name() == 'OPENED'} ? 'opened'"
+<th:block th:fragment="status-badge(r)"><span class="badge" th:classappend="${r.status.name() == 'OPENED'} ? 'opened' : 'closed'"
         th:text="${r.status.name() == 'OPENED' ? #messages.msg('maintenance.modal.opened') : #messages.msg('maintenance.modal.closed')}"></span></th:block>
 <th:block th:fragment="opening-history(r)">
     <div class="history" th:if="${r.openedDate != null}"><strong>Opened <span th:text="${r.openedDate}"></span></strong>

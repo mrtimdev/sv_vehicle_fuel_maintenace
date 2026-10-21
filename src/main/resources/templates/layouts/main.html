@@ -42,6 +42,7 @@
 
     
 
+    <link rel="stylesheet" th:href="@{/css/header-controls.css}">
 </head>
 <body class="bg-gray-100 dark:bg-gray-900 h-full" th:classappend="${isMobile} ? 'mobile' : (isTablet ? 'tablet' : 'desktop')">
     <!-- Preloader -->
@@ -250,45 +251,22 @@
         // });
 
         
-        // Theme toggle functionality
+        // One shared header switch for desktop and mobile.
         document.addEventListener('DOMContentLoaded', function() {
-
-            const userAgent = SmartPhone.getUserAgent();
-            console.log({SmartPhone}, userAgent);
-
-
-            const themeToggleBtn = document.getElementById('theme-toggle');
-            const themeToggleDarkIcon = document.getElementById('theme-toggle-dark-icon');
-            const themeToggleLightIcon = document.getElementById('theme-toggle-light-icon');
-            const themeToggleText = document.getElementById('theme-toggle-text');
-            
-            // Check for saved theme preference or use system preference
-            if (localStorage.getItem('color-theme') === 'dark' || 
-                (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                document.documentElement.classList.add('dark');
-                themeToggleLightIcon.classList.remove('hidden');
-            } else {
-                document.documentElement.classList.remove('dark');
-                themeToggleDarkIcon.classList.remove('hidden');
+            const toggle = document.getElementById('theme-toggle');
+            if (!toggle) return;
+            function renderTheme(dark) {
+                document.documentElement.classList.toggle('dark', dark);
+                toggle.setAttribute('aria-checked', String(dark));
+                toggle.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
             }
-            
-            themeToggleBtn.addEventListener('click', function() {
-                // Toggle icons
-                themeToggleDarkIcon.classList.toggle('hidden');
-                themeToggleLightIcon.classList.toggle('hidden');
-                
-                // Toggle theme
-                if (document.documentElement.classList.contains('dark')) {
-                    document.documentElement.classList.remove('dark');
-                    localStorage.setItem('color-theme', 'light');
-                    themeToggleText.textContent = 'Toggle theme';
-                } else {
-                    document.documentElement.classList.add('dark');
-                    localStorage.setItem('color-theme', 'dark');
-                    themeToggleText.textContent = 'Toggle theme';
-                }
+            const saved = localStorage.getItem('color-theme');
+            renderTheme(saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches));
+            toggle.addEventListener('click', function() {
+                const dark = !document.documentElement.classList.contains('dark');
+                renderTheme(dark);
+                localStorage.setItem('color-theme', dark ? 'dark' : 'light');
             });
-
         });
 
 

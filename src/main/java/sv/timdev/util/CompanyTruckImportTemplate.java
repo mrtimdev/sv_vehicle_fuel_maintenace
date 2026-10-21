@@ -23,43 +23,43 @@ public final class CompanyTruckImportTemplate {
         // CompanyTruckService.readExcel reads columns A-L starting at Excel row 6.
         write(output, "Company Big Trucks", new String[] {
                 "Enter records from row 6. Keep rows 1-5 and all columns in place. Leave column C blank.",
-                "Date (A) and Deduction Date (K) are required: yyyy-MM-dd. Use existing plates and a Destination Setting code or name assigned to the truck on that date. Duplicate date/truck/destination rows reject the whole file.",
+                "Date (A) is required; Deduction Date (K) is optional. Date format: yyyy-MM-dd. Use existing plates and a Destination Setting code or name assigned to the truck on that date. Duplicate date/truck/destination rows reject the whole file.",
                 "Measurement: SEVERE, MODERATE, MILD or TRANSFER. Enter numbers without units; fuel quantities are in litres."
         }, new String[] {
                 "Date", "License Plate", "Unused (leave blank)", "Destination Code / Name", "Total KM", "Average",
-                "Measurement", "Litre Quantity", "Other Oils", "Total Fuel (L)", "Deduction Date (Required)", "Note"
+                "Measurement", "Litre Quantity", "Other Oils", "Total Fuel (L)", "Deduction Date (Optional)", "Note"
         }, new int[] {4, 5, 7, 9});
     }
 
     public static void writeSmallTrucks(OutputStream output) throws IOException {
         // Small-truck records start at row 4; optional invoice fields occupy columns I-M.
         write(output, "Company Small Trucks", new String[] {
-                "Enter records from row 4; keep rows 1-3 and all columns in place. Date (A) and Deduction Date (I) are required: yyyy-MM-dd. "
+                "Enter records from row 4; keep rows 1-3 and all columns in place. Date (A) is required; Deduction Date (I) is optional. Date format: yyyy-MM-dd. "
                         + "Use existing license plates and destination codes. Enter numbers without units; fuel quantities are in litres."
         }, new String[] {
                 "Date", "License Plate", "Truck Size", "Destination Code", "Total KM", "Measurement",
-                "Litre Quantity", "Total Fuel (L)", "Deduction Date (Required)", "KHB", "Coke", "FSMCG", "Other"
+                "Litre Quantity", "Total Fuel (L)", "Deduction Date (Optional)", "KHB", "Coke", "FSMCG", "Other"
         }, new int[] {4, 6, 7, 9, 10, 11, 12});
     }
 
     public static void writeTemporaryBigTrucks(OutputStream output) throws IOException {
         write(output, "Temporary Company Trucks", new String[] {
                 "Enter records from row 6. Keep rows 1-5 and all columns in place. Leave column C blank.",
-                "Date (A) and Deduction Date (K) are required: yyyy-MM-dd. Use existing license plates and a name or code from Destination Settings.",
+                "Date (A) is required; Deduction Date (K) is optional. Date format: yyyy-MM-dd. Use existing license plates and a name or code from Destination Settings.",
                 "Measurement: SEVERE, MODERATE, MILD or TRANSFER. Enter numbers without units; fuel quantities are in litres."
         }, new String[] {
                 "Date", "License Plate", "Unused (leave blank)", "Destination Code / Name", "Total KM", "Average",
-                "Measurement", "Litre Quantity", "Other Oils", "Total Fuel (L)", "Deduction Date (Required)", "Note"
+                "Measurement", "Litre Quantity", "Other Oils", "Total Fuel (L)", "Deduction Date (Optional)", "Note"
         }, new int[] {4, 5, 7, 9});
     }
 
     public static void writeTemporarySmallTrucks(OutputStream output) throws IOException {
         write(output, "Temporary Company Small Trucks", new String[] {
-                "Enter records from row 4. Keep rows 1-3 and columns A-M. Date (A) and Deduction Date (I) are required: yyyy-MM-dd. "
-                        + "Use existing license plates. KHB, Coke, FSMCG and Other are non-negative whole numbers. Matching uses Deduction Date, plate, destination, KM, measurement and fuel quantities."
+                "Enter records from row 4. Keep rows 1-3 and columns A-M. Date (A) is required; Deduction Date (I) is optional. Date format: yyyy-MM-dd. "
+                        + "Use existing license plates. KHB, Coke, FSMCG and Other are non-negative whole numbers. Matching uses Date, plate, destination, KM, measurement and fuel quantities."
         }, new String[] {
                 "Date", "License Plate", "Truck Size", "Total Destination", "Total KM", "Measurement",
-                "Fuel Quantity", "Total Fuel (L)", "Deduction Date (Required)", "KHB", "Coke", "FSMCG", "Other"
+                "Fuel Quantity", "Total Fuel (L)", "Deduction Date (Optional)", "KHB", "Coke", "FSMCG", "Other"
         }, new int[] {4, 6, 7, 9, 10, 11, 12});
     }
 

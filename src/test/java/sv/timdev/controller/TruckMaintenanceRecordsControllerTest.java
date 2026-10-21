@@ -41,7 +41,7 @@ class TruckMaintenanceRecordsControllerTest {
     @Test void selectedExportIsExactAndStatusOnlyCannotExportOpenedRecords() throws Exception {
         var record=record(1L);when(repository.findAllById(List.of(1L))).thenReturn(List.of(record));
         var request=new TruckMaintenanceController.SelectionRequest(List.of(1L,1L));var response=controller.exportSelected(request,true,false,auth("TRUCK_MAINTENANCE_CHANGE_STATUS"));assertEquals(200,response.getStatusCode().value());
-        try(var workbook=org.apache.poi.ss.usermodel.WorkbookFactory.create(new java.io.ByteArrayInputStream(response.getBody()))) {assertEquals(1,workbook.getSheetAt(0).getLastRowNum());assertEquals(10,workbook.getSheetAt(0).getRow(1).getCell(2).getNumericCellValue());}
+        try(var workbook=org.apache.poi.ss.usermodel.WorkbookFactory.create(new java.io.ByteArrayInputStream(response.getBody()))) {assertEquals(1,workbook.getSheetAt(0).getLastRowNum());assertEquals("License Plate",workbook.getSheetAt(0).getRow(0).getCell(2).getStringCellValue());assertEquals("EXPORT-1",workbook.getSheetAt(0).getRow(1).getCell(2).getStringCellValue());}
         record.setStatus(TruckMaintenanceStatus.OPENED);
         assertEquals(409,assertThrows(ResponseStatusException.class,()->controller.exportSelected(request,true,false,auth("TRUCK_MAINTENANCE_CHANGE_STATUS"))).getStatusCode().value());
         assertEquals(200,controller.exportSelected(request,false,true,auth("TRUCK_MAINTENANCE_OPENED_ACCESS")).getStatusCode().value());

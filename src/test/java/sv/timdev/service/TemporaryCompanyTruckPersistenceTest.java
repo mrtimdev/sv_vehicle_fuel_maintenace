@@ -307,12 +307,12 @@ class TemporaryCompanyTruckPersistenceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"deductionDate", "licensePlate", "destination", "km", "average", "measurement", "litres", "otherOils", "totalFuel"})
+    @ValueSource(strings = {"date", "licensePlate", "destination", "km", "average", "measurement", "litres", "otherOils", "totalFuel"})
     void differingMatchFieldDoesNotDeductTemporary(String field) {
         Long temporaryId = service.saveImport(dto(), user).getId();
         var request = companyDto();
         switch (field) {
-            case "deductionDate" -> request.setDeductionDate(request.getDeductionDate().plusDays(1));
+            case "date" -> request.setDate(request.getDate().plusDays(1));
             case "licensePlate" -> {
                 Truck other = new Truck(); other.setLicensePlate("OTHER-123"); trucks.saveAndFlush(other);
                 request.setTruckId(other.getId());
@@ -449,13 +449,13 @@ class TemporaryCompanyTruckPersistenceTest {
         }
         Long companyId = originalService.createTruck(request).getId();
         entityManager.flush(); entityManager.clear();
-        var input = dto(); input.setDate(LocalDate.of(2026, 8, 1)); input.setDeductionDate(request.getDeductionDate());
+        var input = dto(); input.setDate(request.getDate()); input.setDeductionDate(LocalDate.of(2026, 12, 7));
         var temporary = flow.equals("form") ? service.saveForm(input, user) : service.saveImport(input, user);
         Long temporaryId = temporary.getId();
         entityManager.flush(); entityManager.clear();
         assertPair(companyId, temporaryId);
         assertEquals(user.getId(), companyTrucks.findById(companyId).orElseThrow().getDeductedBy().getId());
-        assertEquals(request.getDeductionDate(), companyTrucks.findById(companyId).orElseThrow().getDeductedAt().toLocalDate());
+        assertEquals(input.getDeductionDate(), companyTrucks.findById(companyId).orElseThrow().getDeductedAt().toLocalDate());
 
         // Another matching temporary must not steal the existing one-to-one link.
         var duplicate = flow.equals("form") ? service.saveForm(input, user) : service.saveImport(input, user);
@@ -524,6 +524,42 @@ class TemporaryCompanyTruckPersistenceTest {
         destination.setCode(setting.getCode()); destination.setName(setting.getName());
         destination.setDistance(setting.getDistance());
         return destinations.saveAndFlush(destination);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"form", "import", "main-import"})
+    void nullableDeductionDatesPersistAndMatchingUsesRecordDate(String flow) {
+        destination();
+        var temporary = dto(); temporary.setDeductionDate(null);
+        Long tempId = (flow.equals("form") ? service.saveForm(temporary, user) : service.saveImport(temporary, user)).getId();
+        var main = companyDto(); main.setDeductionDate(null);
+        if (flow.equals("form")) { main.setTotalKm(125.5); main.setLitreQuantity(50.2); main.setTotalOilsChange(50.2); }
+        var before = java.time.LocalDateTime.now();
+        Long mainId;
+        if (flow.equals("main-import")) {
+            originalService.saveTruckFromExcel(main, user);
+            mainId = companyTrucks.findAll().get(0).getId();
+        } else mainId = originalService.createTruck(main).getId();
+        var after = java.time.LocalDateTime.now();
+        entityManager.flush(); entityManager.clear();
+        assertPair(mainId, tempId);
+        var saved = companyTrucks.findById(mainId).orElseThrow();
+        assertNull(saved.getDeductionDate()); assertNull(repository.findById(tempId).orElseThrow().getDeductionDate());
+        assertEquals(temporary.getDate(), saved.getDeductedAt().toLocalDate());
+        assertFalse(saved.getDeductedAt().toLocalTime().isBefore(before.toLocalTime().minusSeconds(1)));
+        assertFalse(saved.getDeductedAt().toLocalTime().isAfter(after.toLocalTime().plusSeconds(1)));
+        // The main record's optional field cannot override the temporary date.
+        main.setDeductionDate(java.time.LocalDate.of(2026, 11, 1));
+        originalService.updateTruck(mainId, main);
+        entityManager.flush(); entityManager.clear();
+        assertPair(mainId, tempId);
+        assertEquals(temporary.getDate(), companyTrucks.findById(mainId).orElseThrow().getDeductedAt().toLocalDate());
+        main.setDeductionDate(null);
+        originalService.updateTruck(mainId, main);
+        entityManager.flush(); entityManager.clear();
+        assertPair(mainId, tempId);
+        assertNull(companyTrucks.findById(mainId).orElseThrow().getDeductionDate());
+
     }
 
     private CompanyTruckRequestDTO companyDto() {

@@ -37,9 +37,9 @@ class TruckIndexAjaxControllerTest {
     }
     @Test void exportCarriesDateSearchLicenseStatusPageAndSelection() throws Exception {
         when(operations.bigExport(any(),any(),anyInt(),any(),any())).thenReturn(List.of());
-        mvc.perform(post("/company-trucks/ajax/export").servletPath("/company-trucks/ajax/export").param("scope","selected").param("page","2").param("size","20").param("query","KHB").param("licensePlate","3H").param("startDate","Oct 01, 2026").param("endDate","Oct 20, 2026").param("status","PENDING").contentType("application/json").content("{\"ids\":[1,3]}"))
+        mvc.perform(post("/company-trucks/ajax/export").servletPath("/company-trucks/ajax/export").param("scope","selected").param("page","2").param("size","20").param("query","KHB").param("licensePlate","3H").param("startDate","Oct 01, 2026").param("endDate","Oct 20, 2026").param("status","PENDING").param("reviseStatus","REVISED").param("clearStatus","CLEARED").contentType("application/json").content("{\"ids\":[1,3]}"))
             .andExpect(status().isOk());
-        verify(operations).bigExport(argThat(f->"KHB".equals(f.query()) && "3H".equals(f.licensePlate()) && f.startDate().getDayOfMonth()==1 && f.endDate().getDayOfMonth()==20 && f.status()==sv.timdev.dto.Status.PENDING),eq("selected"),eq(2),eq("20"),eq(List.of(1L,3L)));
+        verify(operations).bigExport(argThat(f->"KHB".equals(f.query()) && "3H".equals(f.licensePlate()) && f.startDate().getDayOfMonth()==1 && f.endDate().getDayOfMonth()==20 && f.status()==sv.timdev.dto.Status.PENDING && f.reviseStatus()==sv.timdev.enums.ReviseStatus.REVISED && f.clearStatus()==sv.timdev.enums.ClearStatus.CLEARED),eq("selected"),eq(2),eq("20"),eq(List.of(1L,3L)));
     }
     @Test void exportResponsesAreReadableExcelFilesForBothTruckTypes() throws Exception {
         var bigRecord=new sv.timdev.entity.CompanyTruck();var smallRecord=new sv.timdev.entity.CompanySmallTruck();

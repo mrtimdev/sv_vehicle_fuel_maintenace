@@ -32,7 +32,7 @@ public class TruckMaintenanceExcelService {
             CellStyle kmStyle = wb.createCellStyle(); kmStyle.setDataFormat(wb.createDataFormat().getFormat("#,##0.00"));
             Row header = sheet.createRow(0); header.setHeightInPoints(36);
             for (int i = 0; i < HEADERS.length; i++) {
-                Cell cell = header.createCell(i); cell.setCellValue(HEADERS[i]); cell.setCellStyle(headerStyle);
+                Cell cell = header.createCell(i); cell.setCellValue(i == 2 && !template ? "License Plate" : HEADERS[i]); cell.setCellStyle(headerStyle);
                 sheet.setColumnWidth(i, (i == 5 ? 36 : i == 12 ? 25 : i == 0 ? 7 : 23) * 256);
             }
             if (!template) {
@@ -53,7 +53,7 @@ public class TruckMaintenanceExcelService {
                 TruckMaintenance r = records.get(i);
                 row.createCell(0).setCellValue(i + 1);
                 row.getCell(1).setCellValue(r.getRequestDate());
-                row.createCell(2).setCellValue(r.getTruck().getId()); text(row, 3, r.getModel());
+                text(row, 2, r.getTruck().getLicensePlate()); text(row, 3, r.getModel());
                 if (r.getYear() != null) row.createCell(4).setCellValue(r.getYear());
                 text(row, 5, r.getDepartment());
                 row.getCell(6).setCellValue(r.getIntervalKm().doubleValue());

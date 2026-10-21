@@ -58,7 +58,7 @@
                                 Download Template (.xlsx)
                             </a>
                         </div>
-                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Download the template and enter records from row 4. Keep the first 3 rows and column order, use dates in yyyy-MM-dd format, and enter an existing license plate and destination code. Enter fuel quantities in litres, including Total Fuel. Column I (Deduction Date) is required. Optional invoice columns J–M: KHB, Coke, FSMCG, Other. Invoice quantities must be non-negative whole numbers; Add Deduction Date to older eight-column files before importing.</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Download the template and enter records from row 4. Keep the first 3 rows and column order, use dates in yyyy-MM-dd format, and enter an existing license plate and destination code. Enter fuel quantities in litres, including Total Fuel. Column I (Deduction Date) is optional. Optional invoice columns J–M: KHB, Coke, FSMCG, Other. Invoice quantities must be non-negative whole numbers; Deduction Date may be left blank.</p>
                         
                         <div class="px-6 py-5">
                             <form id="upload-form" th:action="@{/company-small-trucks/import}" enctype="multipart/form-data" method="post">

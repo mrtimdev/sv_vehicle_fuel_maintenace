@@ -24,8 +24,9 @@ import sv.timdev.repository.*;
 class UserAdministrationPersistenceTest {
     @Configuration @EntityScan(basePackageClasses=User.class)
     @EnableJpaRepositories(basePackageClasses=UserRepository.class)
-    @Import(UserAdministrationService.class) static class Config {}
+    @Import({UserAdministrationService.class,PermissionDeletionService.class}) static class Config {}
     @Autowired UserAdministrationService service;
+    @Autowired PermissionDeletionService deletion;
     @Autowired UserRepository users;
     @Autowired PermissionRepository permissions;
     @Autowired jakarta.persistence.EntityManager em;
@@ -34,6 +35,17 @@ class UserAdministrationPersistenceTest {
         user.setFirstName("Sok"); user.setLastName("Chan"); user.setPhoneNumber("0123456"); return users.saveAndFlush(user);
     }
     private Permission permission(String name) { var p = new Permission(); p.setName(name); p.setDisplayName(name); return permissions.saveAndFlush(p); }
+    @Test void deleteChecksActualUserAssignmentsAndAllowsUnassignedPermissions() {
+        var assigned=permission("ASSIGNED");var free=permission("FREE");var account=user("permission-holder",RoleType.USER,false);
+        account.setPermissions(new HashSet<>(Set.of(assigned)));users.saveAndFlush(account);
+        assertEquals(Set.of(assigned.getId()),permissions.findAssignedIds(List.of(assigned.getId(),free.getId())));
+        assertEquals(1L,permissions.countAssignedUsers(assigned.getId()));
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,()->deletion.deleteUnassigned(assigned.getId()));
+        assertTrue(permissions.existsById(assigned.getId()));
+    }
+    @Test void deleteUnassignedPersistsRemoval() {
+        var free=permission("FREE");var id=free.getId();deletion.deleteUnassigned(id);em.clear();assertFalse(permissions.existsById(id));
+    }
     @Test void permissionSourcesArePagedAndSnapshotContainsOnlyExplicitPermissionsWithoutSaving() {
         for (int index=0;index<23;index++) user("template-"+index,RoleType.USER,true);
         var admin=user("template-admin",RoleType.ADMIN,true); var p=permission("Read");

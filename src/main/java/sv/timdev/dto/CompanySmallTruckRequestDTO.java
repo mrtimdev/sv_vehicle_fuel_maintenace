@@ -61,7 +61,6 @@ public class CompanySmallTruckRequestDTO {
     private LocalDateTime updatedAt;
 
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-    @NotNull(message = "Deduction Date is required")
     private LocalDate deductionDate;
     public LocalDate getDeductionDate() { return deductionDate; }
     public void setDeductionDate(LocalDate value) { deductionDate = value; }

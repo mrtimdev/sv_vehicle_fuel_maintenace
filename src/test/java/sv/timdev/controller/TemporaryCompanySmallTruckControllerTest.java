@@ -222,18 +222,16 @@ class TemporaryCompanySmallTruckControllerTest {
     }
 
     @Test
-    void missingDeductionDateIsRejectedInManualAndImportPaths() throws Exception {
+    void missingDeductionDateIsAcceptedInManualAndImportPaths() throws Exception {
         mvc.perform(post(BASE + "/save").locale(Locale.ENGLISH).param("date", "Sep 11, 2026")
                 .param("truckId", "3").param("totalDestination", "Route").param("totalOilsChange", "45.75"))
-                .andExpect(view().name("temporary/company-small-trucks/form"))
-                .andExpect(model().attributeHasFieldErrors("truckDto", "deductionDate"));
-        verify(service, never()).saveForm(any(), any());
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl(BASE));
+        verify(service).saveForm(argThat(dto -> dto.getDeductionDate() == null && dto.getDate().equals(DATE)), same(user));
         try (Workbook workbook = WorkbookFactory.create(new ByteArrayInputStream(template()))) {
             var sheet = workbook.getSheetAt(0); fill(sheet, 3, false); sheet.getRow(3).getCell(8).setBlank();
-            var result = mvc.perform(multipart(BASE + "/import").file(upload(bytes(workbook))))
-                    .andExpect(flash().attribute("errorCount", 1)).andReturn();
-            assertTrue(result.getFlashMap().get("errorDetails").toString().contains("Deduction Date is required"));
-            verify(service, never()).saveImport(any(), any());
+            mvc.perform(multipart(BASE + "/import").file(upload(bytes(workbook))))
+                    .andExpect(flash().attribute("success", "Imported successfully: 1 rows"));
+            verify(service).saveImport(argThat(dto -> dto.getDeductionDate() == null), same(user));
         }
     }
 

@@ -218,6 +218,14 @@ public class CompanySmallTruckService {
         return repository.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable, status);
     }
 
+    public Page<CompanySmallTruck> findIndexFiltered(LocalDate startDate, LocalDate endDate, String query,
+            Pageable pageable, Status status, sv.timdev.enums.ReviseStatus reviseStatus,
+            sv.timdev.enums.ClearStatus clearStatus) {
+        if (reviseStatus == null && clearStatus == null)
+            return findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable, status);
+        return repository.findIndexFiltered(startDate, endDate, query, pageable, status, reviseStatus, clearStatus);
+    }
+
     public List<CompanySmallTruck> findByFilterQueriesList(LocalDate startDate, LocalDate endDate, String query,
             Pageable pageable) {
 
@@ -329,8 +337,6 @@ public class CompanySmallTruckService {
                 // Preserve the original import's required-column handling.
                 if (dto.getDate() != null && dto.getLicensePlate() != null
                         && dto.getTotalOilsChange() != null && dto.getTotalDestination() != null) {
-                    if (dto.getDeductionDate() == null)
-                        throw new IllegalArgumentException("Row " + row.number() + ": Deduction Date is required (column I)");
                     data.add(dto);
                 }
             }
@@ -410,7 +416,7 @@ public class CompanySmallTruckService {
         }
     }
     private void requireDeductionDate(CompanySmallTruckRequestDTO dto) {
-        if (dto.getDeductionDate() == null) throw new IllegalArgumentException("Deduction Date is required");
+
     }
 
     private void applyInvoiceDetails(CompanySmallTruck truck, CompanySmallTruckRequestDTO dto) {

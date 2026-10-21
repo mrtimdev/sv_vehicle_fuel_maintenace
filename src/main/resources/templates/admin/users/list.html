@@ -5,7 +5,7 @@
 <th:block th:fragment="content">
 <section class="users-page" id="admin-users">
     <link rel="stylesheet" th:href="@{/css/admin-users.css}"><link rel="stylesheet" th:href="@{/css/user-permissions.css}">
-    <header class="users-header"><div><span class="users-eyebrow">ADMINISTRATION</span><h1>User Management</h1><p>Manage accounts, access permissions, and fuel shift setup.</p></div><a th:href="@{/admin/users/create}" class="users-button users-primary"><i class="fas fa-user-plus" aria-hidden="true"></i> Add user</a></header>
+    <header class="users-header"><div><span class="users-eyebrow">ADMINISTRATION</span><h1>User Management</h1><p>Manage accounts, access permissions, and fuel shift setup.</p></div><div class="users-actions"><a th:href="@{/admin/permissions}" class="users-button"><i class="fas fa-shield-alt" aria-hidden="true"></i> Permissions</a><a th:href="@{/admin/users/create}" class="users-button users-primary"><i class="fas fa-user-plus" aria-hidden="true"></i> Add user</a></div></header>
     <p th:if="${success}" class="users-notice" role="status" th:text="${success}"></p>
     <p th:if="${param.success != null and success == null}" class="users-notice" role="status">Account updated successfully.</p>
     <p th:if="${error}" class="users-notice users-error" role="alert" th:text="${error}"></p>
@@ -18,19 +18,26 @@
         <button type="submit" class="users-button users-primary"><i class="fas fa-filter" aria-hidden="true"></i> Apply</button><a th:href="@{/admin/users}" class="users-button">Reset</a>
     </form>
     <div class="users-summary"><strong><span th:text="${userPage.totalElements}">0</span><span th:text="${userPage.totalElements == 1 ? ' account' : ' accounts'}"> accounts</span></strong><span th:if="${userPage.totalElements > 0}" th:text="|Showing ${currentPage * pageSize + 1}–${currentPage * pageSize + users.size()}|"></span><span>Permissions apply alongside each account’s role.</span></div>
-    <div class="users-table-wrap"><table class="users-table"><thead><tr><th scope="col">Account</th><th scope="col">Contact</th><th scope="col">Role / approval</th><th scope="col">Status</th><th scope="col" class="users-actions-cell">Actions</th></tr></thead>
+    <div class="users-table-wrap"><table class="users-table"><thead><tr><th scope="col">Account</th><th scope="col">Username</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Assigned permissions</th><th scope="col" class="users-actions-cell">Actions</th></tr></thead>
     <tbody><tr th:each="user : ${users}" th:attr="data-user-id=${user.id}">
-        <td><div class="users-identity"><div><strong th:text="${user.name}"></strong><span class="users-muted" th:text="|@${user.username}|"></span></div></div></td>
-        <td><span th:text="${user.email ?: '—'}"></span><span class="users-muted" th:text="${user.phone ?: 'No phone number'}"></span></td>
+        <td><div class="users-identity"><div><strong th:text="${user.name}"></strong></div></div></td>
+        <td><span th:text="${user.username}"></span></td>
         <td><span class="users-badge users-role" th:text="${user.role != null ? user.role.label : 'Unassigned'}"></span><small th:if="${user.approvalLevel != null}" th:text="${#strings.replace(user.approvalLevel,'_',' ')}"></small></td>
         <td><span class="users-badge" th:classappend="${user.active} ? 'users-active' : 'users-inactive'"><i class="fas" th:classappend="${user.active} ? 'fa-check-circle' : 'fa-pause-circle'" aria-hidden="true"></i><span th:text="${user.active ? 'Active' : 'Inactive'}"></span></span></td>
+        <td class="users-access-cell">
+            <details class="users-access-list" th:unless="${user.permissions.empty}">
+                <summary><i class="fas fa-shield-alt" aria-hidden="true"></i><span th:text="|${user.permissionCount} assigned|"></span><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                <ul><li th:each="permission : ${user.permissions}" th:title="${permission.name}" th:text="${permission.label}"></li></ul>
+            </details>
+            <span th:if="${user.permissions.empty}" class="users-muted" th:text="${user.role != null and user.role.name() == 'ADMIN' ? 'Admin role access' : 'No assigned permissions'}"></span>
+        </td>
         <td class="users-actions-cell"><div class="users-actions">
-            <button type="button" class="users-button users-permissions-open users-purple" th:attr="data-url=@{/admin/users/{id}/permissions(id=${user.id})},aria-label=|Change permissions for ${user.username}|" aria-haspopup="dialog" aria-controls="users-permissions-dialog"><i class="fas fa-shield-alt" aria-hidden="true"></i> Permissions</button>
-            <a th:href="@{/admin/users/edit/{id}(id=${user.id})}" class="users-button users-blue"><i class="fas fa-pen" aria-hidden="true"></i> Edit</a>
-            <a th:href="@{/admin/fuel-shifts/setup(userId=${user.id})}" class="users-button"><i class="fas fa-gas-pump" aria-hidden="true"></i> Fuel setup</a>
-            <form th:action="@{/admin/users/toggle-status/{id}(id=${user.id})}" method="post"><button type="submit" class="users-button" th:classappend="${user.active} ? 'users-danger' : 'users-green'"><i class="fas" th:classappend="${user.active} ? 'fa-user-slash' : 'fa-user-check'" aria-hidden="true"></i><span th:text="${user.active ? 'Deactivate' : 'Activate'}"></span></button></form>
+            <button type="button" class="users-button users-permissions-open users-purple" th:attr="data-url=@{/admin/users/{id}/permissions(id=${user.id})},aria-label=|Change permissions for ${user.username}|" title="Manage permissions" aria-haspopup="dialog" aria-controls="users-permissions-dialog"><i class="fas fa-shield-alt" aria-hidden="true"></i><span class="sr-only">Permissions</span></button>
+            <a th:href="@{/admin/users/edit/{id}(id=${user.id})}" class="users-button users-blue" title="Edit user" th:attr="aria-label=|Edit ${user.username}|"><i class="fas fa-pen" aria-hidden="true"></i><span class="sr-only">Edit</span></a>
+            <a th:href="@{/admin/fuel-shifts/setup(userId=${user.id})}" class="users-button" title="Fuel setup" th:attr="aria-label=|Fuel setup for ${user.username}|"><i class="fas fa-gas-pump" aria-hidden="true"></i><span class="sr-only">Fuel setup</span></a>
+            <form th:action="@{/admin/users/toggle-status/{id}(id=${user.id})}" method="post"><button type="submit" class="users-button" th:classappend="${user.active} ? 'users-danger' : 'users-green'" th:title="${user.active ? 'Deactivate user' : 'Activate user'}" th:attr="aria-label=|${user.active ? 'Deactivate' : 'Activate'} ${user.username}|"><i class="fas" th:classappend="${user.active} ? 'fa-user-slash' : 'fa-user-check'" aria-hidden="true"></i><span class="sr-only" th:text="${user.active ? 'Deactivate' : 'Activate'}"></span></button></form>
         </div></td>
-    </tr><tr th:if="${users.empty}"><td colspan="5" class="users-empty"><i class="fas fa-search" aria-hidden="true"></i><h2>No matching accounts</h2><p>Try another search or reset the filters.</p><a th:href="@{/admin/users}" class="users-button">Reset filters</a></td></tr></tbody></table></div>
+    </tr><tr th:if="${users.empty}"><td colspan="6" class="users-empty"><i class="fas fa-search" aria-hidden="true"></i><h2>No matching accounts</h2><p>Try another search or reset the filters.</p><a th:href="@{/admin/users}" class="users-button">Reset filters</a></td></tr></tbody></table></div>
     <nav class="users-pagination" aria-label="User pages" th:if="${userPage.totalPages > 1}">
         <a class="users-button" th:if="${currentPage > 0}" th:href="@{/admin/users(page=${currentPage-1},size=${pageSize},query=${query},role=${selectedRole},status=${accountStatus})}" aria-label="Previous page"><i class="fas fa-chevron-left" aria-hidden="true"></i> Prev</a><span class="users-button users-disabled" th:unless="${currentPage > 0}" aria-disabled="true">Prev</span>
         <a class="users-button" th:if="${paginationStart > 0}" th:href="@{/admin/users(page=0,size=${pageSize},query=${query},role=${selectedRole},status=${accountStatus})}">1</a><span th:if="${paginationStart > 0}" aria-hidden="true">…</span>

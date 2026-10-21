@@ -67,7 +67,7 @@ class CompanyTruckImportTemplateTest {
     void filledBigTruckTemplateMatchesImporter(boolean excelDate) throws Exception {
         byte[] bytes = fillTemplate("company-trucks", 5, new String[] {
                 "Date", "License Plate", "Unused (leave blank)", "Destination Code / Name", "Total KM", "Average",
-                "Measurement", "Litre Quantity", "Other Oils", "Total Fuel (L)", "Deduction Date (Required)", "Note"
+                "Measurement", "Litre Quantity", "Other Oils", "Total Fuel (L)", "Deduction Date (Optional)", "Note"
         }, new Object[] {
                 excelDate ? DATE : DATE.toString(), "00123", null, "DEST-01", 125.5, 32.25,
                 "MODERATE", 40.0, "Additional fuel", 45.0, DATE.plusDays(1).toString(), "Imported record"
@@ -93,7 +93,7 @@ class CompanyTruckImportTemplateTest {
     void filledSmallTruckTemplateMatchesImporter(boolean excelDate) throws Exception {
         byte[] bytes = fillTemplate("company-small-trucks", 3, new String[] {
                 "Date", "License Plate", "Truck Size", "Destination Code", "Total KM", "Measurement",
-                "Litre Quantity", "Total Fuel (L)", "Deduction Date (Required)", "KHB", "Coke", "FSMCG", "Other"
+                "Litre Quantity", "Total Fuel (L)", "Deduction Date (Optional)", "KHB", "Coke", "FSMCG", "Other"
         }, new Object[] {
                 excelDate ? DATE : DATE.toString(), "00456", "5T", "DEST-02", 75.5, "MILD", 20.0, 25.0, DATE.toString(), 1, 2, 3, 4
         });

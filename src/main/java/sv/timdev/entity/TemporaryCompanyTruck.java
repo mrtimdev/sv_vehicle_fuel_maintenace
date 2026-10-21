@@ -19,7 +19,7 @@ import sv.timdev.dto.Status;
 @Getter
 @Setter
 public class TemporaryCompanyTruck {
-    @jakarta.persistence.Column(name = "deduction_date", nullable = false)
+    @jakarta.persistence.Column(name = "deduction_date")
     private java.time.LocalDate deductionDate;
     public java.time.LocalDate getDeductionDate() { return deductionDate; }
     public void setDeductionDate(java.time.LocalDate value) { deductionDate = value; }

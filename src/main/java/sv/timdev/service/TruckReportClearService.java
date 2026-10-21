@@ -39,6 +39,7 @@ public class TruckReportClearService {
         requireClearable(record.getStatus(), balance != null && balance.isDepleted());
         record.setClearStatus(ClearStatus.CLEARED); record.setClearSource(sv.timdev.enums.ClearSource.FUEL_DEDUCTION); record.setClearedBy(user); record.setClearedAt(LocalDateTime.now());
         big.save(record);
+        loans.calculateForTruck(truckId, user.getUsername());
     }
 
     @Transactional
@@ -55,6 +56,7 @@ public class TruckReportClearService {
         requireClearable(record.getStatus(), balance != null && balance.isDepleted());
         record.setClearStatus(ClearStatus.CLEARED); record.setClearSource(sv.timdev.enums.ClearSource.FUEL_DEDUCTION); record.setClearedBy(user); record.setClearedAt(LocalDateTime.now());
         small.save(record);
+        loans.calculateForTruck(truckId, user.getUsername());
     }
 
     private void requireMaintenanceOpen(Long truckId) {

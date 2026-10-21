@@ -18,8 +18,9 @@ public class DuplicateDataService {
     private final DuplicateDataRepository duplicates;
     private final CompanyTruckRepository records;
     private final TruckRepository trucks;
-    public DuplicateDataService(DuplicateDataRepository duplicates, CompanyTruckRepository records, TruckRepository trucks) {
-        this.duplicates = duplicates; this.records = records; this.trucks = trucks;
+    private final FuelLoanService loans;
+    public DuplicateDataService(DuplicateDataRepository duplicates, CompanyTruckRepository records, TruckRepository trucks, FuelLoanService loans) {
+        this.duplicates = duplicates; this.records = records; this.trucks = trucks; this.loans = loans;
     }
     public DuplicateDataPage list(DuplicateDataRepository.Filter filter, int page, int size) {
         validate(filter, page, size);
@@ -77,6 +78,7 @@ public class DuplicateDataService {
             record.setClearedBy(user); record.setClearedAt(now);
         }
         records.save(record);
+        if (clear) loans.calculateForTruck(truckId, user.getUsername());
         return row(record);
     }
     public DuplicateDataPage.Row row(CompanyTruck c) {

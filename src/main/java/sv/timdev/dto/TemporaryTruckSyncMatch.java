@@ -15,9 +15,9 @@ public record TemporaryTruckSyncMatch(Long temporaryId, Long companyId, LocalDat
     }
 
     public static TemporaryTruckSyncMatch from(TemporaryCompanyTruck t, CompanyTruck c) {
-        return new TemporaryTruckSyncMatch(t.getId(), c.getId(), t.getDeductionDate(), t.getTruck().getLicensePlate(),
+        return new TemporaryTruckSyncMatch(t.getId(), c.getId(), t.getDate(), t.getTruck().getLicensePlate(),
                 t.getTotalDestination(), List.of(
-                    field("Deduction Date", t.getDeductionDate(), c.getDeductionDate()),
+                    field("Date", t.getDate(), c.getDate()),
                     field("License plate", t.getTruck().getLicensePlate(), c.getTruck().getLicensePlate()),
                     field("Destination", t.getTotalDestination(), c.getTotalDestination()),
                     field("Total KM", t.getTotalKm(), c.getTotalKm()),
@@ -29,9 +29,9 @@ public record TemporaryTruckSyncMatch(Long temporaryId, Long companyId, LocalDat
     }
 
     public static TemporaryTruckSyncMatch from(TemporaryCompanySmallTruck t, CompanySmallTruck c) {
-        return new TemporaryTruckSyncMatch(t.getId(), c.getId(), t.getDeductionDate(), t.getTruck().getLicensePlate(),
+        return new TemporaryTruckSyncMatch(t.getId(), c.getId(), t.getDate(), t.getTruck().getLicensePlate(),
                 t.getTotalDestination(), List.of(
-                    field("Deduction Date", t.getDeductionDate(), c.getDeductionDate()),
+                    field("Date", t.getDate(), c.getDate()),
                     field("License plate", t.getTruck().getLicensePlate(), c.getTruck().getLicensePlate()),
                     field("Destination", t.getTotalDestination(), c.getTotalDestination()),
                     field("Total KM", t.getTotalKm(), c.getTotalKm()),

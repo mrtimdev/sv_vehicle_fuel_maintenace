@@ -33,8 +33,10 @@ public class TruckIndexAjaxController {
             @RequestParam(defaultValue="20") String size,@RequestParam(required=false) String query,@RequestParam(required=false) String licensePlate,
             @RequestParam(required=false) @DateTimeFormat(pattern="MMM dd, yyyy") LocalDate startDate,
             @RequestParam(required=false) @DateTimeFormat(pattern="MMM dd, yyyy") LocalDate endDate,@RequestParam(required=false) Status status,
+            @RequestParam(required=false) sv.timdev.enums.ReviseStatus reviseStatus,
+            @RequestParam(required=false) sv.timdev.enums.ClearStatus clearStatus,
             @RequestBody(required=false) Selection selection,jakarta.servlet.http.HttpServletRequest request,HttpServletResponse response) throws IOException {
-        var filter=new TruckIndexOperations.Filter(startDate,endDate,query,licensePlate,status);
+        var filter=new TruckIndexOperations.Filter(startDate,endDate,query,licensePlate,status,reviseStatus,clearStatus);
         var ids=selection==null ? List.<Long>of() : selection.ids();
         if(request.getServletPath().startsWith("/company-small-trucks/")) small.exportCompanySmallTrucksReportToExcel(operations.smallExport(filter,scope,page,size,ids),response);
         else big.exportCompanyTrucksReportToExcel(operations.bigExport(filter,scope,page,size,ids),response);

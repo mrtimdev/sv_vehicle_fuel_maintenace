@@ -26,7 +26,7 @@ class CompanyTruckDeductionDateImportTest {
         }
     }
     @ParameterizedTest @ValueSource(strings = {"numeric", "11/10/2026", "2026-10-11"})
-    void bothImportsReadRequiredDateInKAndNotesInL(String value) throws Exception {
+    void bothImportsReadOptionalDateInKAndNotesInL(String value) throws Exception {
         var upload = file(value);
         var main = new CompanyTruckService().readExcel(upload).get(0);
         var temporary = TemporaryCompanyTruckExcelReader.read(upload).get(0);
@@ -35,12 +35,12 @@ class CompanyTruckDeductionDateImportTest {
         assertEquals("Keep note in L", main.getNote()); assertEquals(main.getNote(), temporary.dto().getNote());
         assertNotEquals(main.getDate(), main.getDeductionDate());
     }
-    @Test void bothImportsRejectMissingDeductionDate() throws Exception {
-        var main = assertThrows(IllegalArgumentException.class, () -> new CompanyTruckService().readExcel(file("")));
-        assertTrue(main.getMessage().contains("Deduction Date is required (column K)"));
-        assertTrue(TemporaryCompanyTruckExcelReader.read(file("")).get(0).error().contains("Deduction Date is required"));
-        var error = assertThrows(IllegalArgumentException.class,
-                () -> new CompanyTruckService().createTruck(new CompanyTruckRequestDTO()));
-        assertEquals("Deduction Date is required", error.getMessage());
+    @Test void bothImportsAcceptMissingDeductionDate() throws Exception {
+        var main = new CompanyTruckService().readExcel(file("")).get(0);
+        var temporary = TemporaryCompanyTruckExcelReader.read(file("")).get(0);
+        assertNull(main.getDeductionDate());
+        assertNull(temporary.error()); assertNull(temporary.dto().getDeductionDate());
+        assertEquals(main.getDate(), temporary.dto().getDate());
+        assertEquals("Keep note in L", main.getNote());
     }
 }

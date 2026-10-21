@@ -33,23 +33,23 @@ public interface CompanyTruckRepository extends JpaRepository<CompanyTruck, Long
 
         @Query("""
                 SELECT c FROM CompanyTruck c JOIN FETCH c.truck
-                WHERE c.deductionDate = :date
+                WHERE c.date = :date
                   AND COALESCE(c.truck.licensePlate, '') = COALESCE(:licensePlate, '')
                   AND NOT EXISTS (SELECT t.id FROM TemporaryCompanyTruck t WHERE t.companyTruck = c)
                 ORDER BY c.id
                 """)
-        List<CompanyTruck> findSyncPreviewCandidatesByDeductionDate(
+        List<CompanyTruck> findSyncPreviewCandidatesByDate(
                 @Param("licensePlate") String licensePlate, @Param("date") LocalDate date);
 
         @Lock(LockModeType.PESSIMISTIC_WRITE)
         @Query("""
                 SELECT c FROM CompanyTruck c
-                WHERE c.deductionDate = :date
+                WHERE c.date = :date
                   AND COALESCE(c.truck.licensePlate, '') = COALESCE(:licensePlate, '')
                   AND NOT EXISTS (SELECT t.id FROM TemporaryCompanyTruck t WHERE t.companyTruck = c)
                 ORDER BY c.id
                 """)
-        List<CompanyTruck> findUnlinkedByLicensePlateAndDeductionDate(
+        List<CompanyTruck> findUnlinkedByLicensePlateAndDate(
                 @Param("licensePlate") String licensePlate, @Param("date") LocalDate date);
 
 
@@ -238,6 +238,32 @@ public interface CompanyTruckRepository extends JpaRepository<CompanyTruck, Long
                         @Param("licensePlate") String licensePlate,
                         Pageable pageable,
                         @Param("status") Status status);
+
+        @Query("""
+                                SELECT c
+                                FROM CompanyTruck c
+                                WHERE (:startDate IS NULL OR DATE(c.deductedAt) >= :startDate)
+                                AND (:endDate IS NULL OR DATE(c.deductedAt) <= :endDate)
+                                AND (
+                                        :query IS NULL
+                                        OR LOWER(c.truck.licensePlate) LIKE LOWER(CONCAT('%', :query, '%'))
+                                        OR LOWER(c.totalDestination) LIKE LOWER(CONCAT('%', :query, '%'))
+                                )
+                                AND (:licensePlate IS NULL OR :licensePlate = '' OR LOWER(c.truck.licensePlate) LIKE LOWER(CONCAT('%', :licensePlate, '%')))
+                                AND (:status IS NULL OR c.status = :status)
+                                AND (:clearStatus IS NOT NULL OR :status <> sv.timdev.dto.Status.PENDING OR c.clearStatus = sv.timdev.enums.ClearStatus.PENDING OR c.clearStatus IS NULL OR :status IS NULL)
+                                AND (:reviseStatus IS NULL OR COALESCE(c.reviseStatus, sv.timdev.enums.ReviseStatus.PENDING) = :reviseStatus)
+                                AND (:clearStatus IS NULL OR COALESCE(c.clearStatus, sv.timdev.enums.ClearStatus.PENDING) = :clearStatus)
+                        """)
+        Page<CompanyTruck> findIndexFiltered(
+                        @Param("startDate") LocalDate startDate,
+                        @Param("endDate") LocalDate endDate,
+                        @Param("query") String query,
+                        @Param("licensePlate") String licensePlate,
+                        Pageable pageable,
+                        @Param("status") Status status,
+                        @Param("reviseStatus") sv.timdev.enums.ReviseStatus reviseStatus,
+                        @Param("clearStatus") sv.timdev.enums.ClearStatus clearStatus);
 
         @Query("""
                                 SELECT c

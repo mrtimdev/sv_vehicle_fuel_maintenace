@@ -30,7 +30,7 @@
                             <th scope="col" class="number" th:text="#{maintenance.last_km}">Last change KM</th>
                             <th scope="col" class="number" th:text="#{maintenance.next}">Next range KM</th>
                             <th scope="col" class="number" th:text="#{maintenance.balance}">KM balance</th>
-                            <th scope="col">Status</th>
+                            <th scope="col" class="maintenance-status-cell">Status</th>
                             <th th:if="${openedPage == true}" scope="col">Opening date</th><th th:if="${openedPage == true}" scope="col">Reason</th><th th:if="${openedPage == true}" scope="col">Changed at</th><th scope="col" class="table-actions" th:text="#{maintenance.action.heading}">Actions</th>
                         </tr>
                     </thead>
@@ -56,7 +56,7 @@
                             <td class="number balance-cell"
                                 th:classappend="${r.kmBalance.signum() < 0} ? 'overdue' : 'upcoming'"><strong
                                     th:text="${#numbers.formatDecimal(r.kmBalance,1,'COMMA',2,'POINT')}"></strong></td>
-                            <td>
+                            <td class="maintenance-status-cell">
                                 <th:block th:replace="~{truck-maintenance/record-parts :: status-badge(${r})}">
                                 </th:block>
                             </td>

@@ -14,4 +14,17 @@
         <td th:each="column : ${#numbers.sequence(1, columns)}"><span class="truck-cell-placeholder"></span></td>
     </tr>
 </tbody>
+<tr th:fragment="emptyRow(columns, base)" class="truck-empty-row">
+    <td th:colspan="${columns}">
+        <div th:replace="~{partials/truck-index-controls :: emptyContent(${base})}"></div>
+    </td>
+</tr>
+<div th:fragment="emptyContent(base)" class="truck-empty-state" role="status">
+    <div class="truck-empty-illustration" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" focusable="false"><rect x="12" y="10" width="34" height="43" rx="7"/><path d="M21 21h16M21 29h9M21 37h5"/><circle cx="42" cy="41" r="10"/><path d="m49 48 9 9"/></svg>
+    </div>
+    <h2>No truck records found</h2>
+    <p>Try adjusting your search, dates, or statuses.</p>
+    <a th:href="@{${base}}" class="truck-empty-reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg><span>Clear filters</span></a>
+</div>
 </html>

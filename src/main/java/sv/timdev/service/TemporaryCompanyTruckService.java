@@ -157,7 +157,7 @@ public class TemporaryCompanyTruckService {
 
     private void apply(TemporaryCompanyTruck record, TemporaryCompanyTruckRequestDTO dto, Truck truck,
             DestinationSetting setting, User user) {
-        if (dto.getDeductionDate() == null) throw new IllegalArgumentException("Deduction Date is required");
+
         if (dto.getDate() == null) {
             throw new IllegalArgumentException("Date is required");
         }

@@ -44,6 +44,50 @@ class FuelLoanServiceTest {
 
     @BeforeEach void setUp() { service = new FuelLoanService(repository, audit, new ObjectMapper(), trucks, companyTrucks, usages); }
 
+    @Test void bigTruckLoanAllocationSkipsClearedRecordsAndKeepsPendingAndLegacyRecordsEligible() {
+        var cleared = oilRecord(1L, 100.0);
+        cleared.setClearStatus(sv.timdev.enums.ClearStatus.CLEARED);
+        var pending = oilRecord(2L, 5.0);
+        var legacy = oilRecord(3L, 3.0);
+        legacy.setClearStatus(null);
+        var loan = loan(1L, "20.00");
+        when(companyTrucks.findByTruck_IdAndStatusOrderByIdAsc(1L, Status.PENDING))
+                .thenReturn(List.of(cleared, pending, legacy));
+        when(repository.findByTruck_IdAndStatusNotOrderByIdAsc(1L, FuelLoanStatus.COMPLETED)).thenReturn(List.of(loan));
+        service.calculateForTruck(1L, "admin");
+        assertEquals(new BigDecimal("12.00"), loan.getBalance());
+        var saved = ArgumentCaptor.forClass(FuelLoanUsage.class);
+        verify(usages, times(2)).save(saved.capture());
+        assertEquals(List.of(2L, 3L), saved.getAllValues().stream().map(u -> u.getCompanyTruck().getId()).toList());
+        verify(usages).sumByCompanyTruckIds(List.of(2L, 3L));
+    }
+
+    @Test void smallTruckLoanAllocationSkipsClearedRecordsAndKeepsPendingAndLegacyRecordsEligible() {
+        var smallRecords = mock(sv.timdev.repository.CompanySmallTruckRepository.class);
+        var smallUsages = mock(sv.timdev.repository.SmallTruckFuelLoanUsageRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "companySmallTruckRepository", smallRecords);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "smallUsageRepository", smallUsages);
+        var records = new ArrayList<sv.timdev.entity.CompanySmallTruck>();
+        for (long id = 1; id <= 3; id++) {
+            var record = new sv.timdev.entity.CompanySmallTruck();
+            record.setId(id); record.setTruck(truck(1L, "SM-001"));
+            record.setTotalOilsChange(id == 1 ? 100.0 : id == 2 ? 5.0 : 3.0);
+            if (id == 1) record.setClearStatus(sv.timdev.enums.ClearStatus.CLEARED);
+            if (id == 3) record.setClearStatus(null);
+            records.add(record);
+        }
+        var loan = loan(1L, "20.00");
+        when(smallRecords.findByTruck_IdAndStatusOrderByIdAsc(1L, Status.PENDING)).thenReturn(records);
+        when(repository.findByTruck_IdAndStatusNotOrderByIdAsc(1L, FuelLoanStatus.COMPLETED)).thenReturn(List.of(loan));
+        service.calculateForTruck(1L, "admin");
+        assertEquals(new BigDecimal("12.00"), loan.getBalance());
+        var saved = ArgumentCaptor.forClass(sv.timdev.entity.SmallTruckFuelLoanUsage.class);
+        verify(smallUsages, times(2)).save(saved.capture());
+        assertEquals(List.of(2L, 3L), saved.getAllValues().stream().map(u -> u.getCompanySmallTruck().getId()).toList());
+        verify(smallUsages).sumByCompanySmallTruckIds(List.of(2L, 3L));
+        verify(usages, never()).save(any());
+    }
+
     @Test void smallTruckAllocationIsPersistedAndRepeatedCalculationDoesNotReuseFuel() {
         var smallRecords = mock(sv.timdev.repository.CompanySmallTruckRepository.class);
         var smallUsages = mock(sv.timdev.repository.SmallTruckFuelLoanUsageRepository.class);

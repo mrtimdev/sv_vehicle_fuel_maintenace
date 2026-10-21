@@ -115,12 +115,11 @@ class TemporaryCompanySmallTruckPersistenceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"date", "deductionDate", "truck", "destination", "km", "fuel", "totalFuel", "note", "status"})
+    @ValueSource(strings = {"date", "truck", "destination", "km", "fuel", "totalFuel", "note", "status"})
     void rejectsInvalidTemporaryFormData(String field) {
         var dto = dto();
         switch (field) {
             case "date" -> dto.setDate(null);
-            case "deductionDate" -> dto.setDeductionDate(null);
             case "truck" -> dto.setTruckId(Long.MAX_VALUE);
             case "destination" -> dto.setTotalDestination(" ");
             case "km" -> dto.setTotalKm(Double.NaN);
@@ -165,13 +164,13 @@ class TemporaryCompanySmallTruckPersistenceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"deductionDate", "plate", "destination", "km", "measurement", "fuel", "totalFuel"})
+    @ValueSource(strings = {"date", "plate", "destination", "km", "measurement", "fuel", "totalFuel"})
     void differingMatchFieldOrTruckLeavesBothUnlinked(String field) {
         var temp = dto();
         Long tempId = service.saveForm(temp, user).getId();
         var request = companyDto();
         switch (field) {
-            case "deductionDate" -> request.setDeductionDate(request.getDeductionDate().plusDays(1));
+            case "date" -> request.setDate(request.getDate().plusDays(1));
             case "plate" -> {
                 var other = new Truck(); other.setLicensePlate("OTHER-123"); trucks.saveAndFlush(other);
                 request.setTruckId(other.getId());
@@ -286,10 +285,12 @@ class TemporaryCompanySmallTruckPersistenceTest {
     void temporaryCreateAndImportFindExistingCompanyRecord(String flow) {
         Long mainId = originalService.createTruck(companyDto()).getId();
         entityManager.flush(); entityManager.clear();
-        var temporary = flow.equals("form") ? service.saveForm(dto(), user) : service.saveImport(dto(), user);
+        var input = dto(); input.setDeductionDate(LocalDate.of(2026, 12, 7));
+        var temporary = flow.equals("form") ? service.saveForm(input, user) : service.saveImport(input, user);
         Long tempId = temporary.getId();
         entityManager.flush(); entityManager.clear();
         assertPair(mainId, tempId);
+        assertEquals(input.getDeductionDate(), originals.findById(mainId).orElseThrow().getDeductedAt().toLocalDate());
         assertEquals(user.getId(), originals.findById(mainId).orElseThrow().getDeductedBy().getId());
         var duplicate = flow.equals("form") ? service.saveForm(dto(), user) : service.saveImport(dto(), user);
         assertNull(duplicate.getCompanySmallTruck());
@@ -395,16 +396,16 @@ class TemporaryCompanySmallTruckPersistenceTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"form", "import"})
-    void deductionDateMatchesAcrossDifferentRecordDatesAndInvoicesRoundTrip(String flow) {
+    void recordDateMatchesAcrossDifferentDeductionDatesAndInvoicesRoundTrip(String flow) {
         var main = companyDto(); main.setDate(LocalDate.of(2026, 8, 1));
         main.setDeductionDate(LocalDate.of(2026, 10, 15));
         Long mainId = originalService.createTruck(main).getId();
-        var request = dto(); request.setDate(LocalDate.of(2026, 9, 1)); request.setDeductionDate(main.getDeductionDate());
+        var request = dto(); request.setDate(main.getDate()); request.setDeductionDate(null);
         request.setKhb(1); request.setCoke(2); request.setFsmcg(3); request.setOther(4);
         Long tempId = (flow.equals("form") ? service.saveForm(request, user) : service.saveImport(request, user)).getId();
         entityManager.flush(); entityManager.clear();
         assertPair(mainId, tempId);
-        assertEquals(main.getDeductionDate(), originals.findById(mainId).orElseThrow().getDeductedAt().toLocalDate());
+        assertEquals(request.getDate(), originals.findById(mainId).orElseThrow().getDeductedAt().toLocalDate());
         var saved = repository.findById(tempId).orElseThrow();
         assertEquals(request.getDeductionDate(), saved.getDeductionDate());
         assertEquals(10, saved.getInvoice().getTotal()); assertEquals(2, saved.getInvoice().getCoke());
@@ -417,21 +418,55 @@ class TemporaryCompanySmallTruckPersistenceTest {
     }
 
     @Test
-    void previewAndConfirmedSyncUseDeductionDateAndRecheckChangedPairs() {
+    void previewAndConfirmedSyncUseDateAndRecheckChangedPairs() {
         var request = dto(); request.setDeductionDate(LocalDate.of(2026, 10, 15));
         Long tempId = service.saveImport(request, user).getId();
         var main = companyDto(); main.setDate(main.getDate().plusDays(5)); main.setDeductionDate(request.getDeductionDate().plusDays(1));
         Long mainId = originalService.createTruck(main).getId();
         assertTrue(service.previewPendingSync().matches().isEmpty());
-        var company = originals.findById(mainId).orElseThrow(); company.setDeductionDate(request.getDeductionDate());
+        var company = originals.findById(mainId).orElseThrow(); company.setDate(request.getDate());
         entityManager.flush(); entityManager.clear();
         var preview = service.previewPendingSync(); assertEquals(1, preview.matches().size());
-        assertEquals("Deduction Date", preview.matches().get(0).fields().get(0).label());
-        assertEquals(request.getDeductionDate(), preview.matches().get(0).date());
-        company = originals.findById(mainId).orElseThrow(); company.setDeductionDate(request.getDeductionDate().plusDays(1));
+        assertEquals("Date", preview.matches().get(0).fields().get(0).label());
+        assertEquals(request.getDate(), preview.matches().get(0).date());
+        company = originals.findById(mainId).orElseThrow(); company.setDate(request.getDate().plusDays(1));
         entityManager.flush();
         assertThrows(org.springframework.web.server.ResponseStatusException.class,
                 () -> service.deductPendingMatch(tempId, mainId, user));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"form", "import", "main-import"})
+    void nullableDeductionDatesPersistAndMatchingUsesRecordDate(String flow) {
+        var temporary = dto(); temporary.setDeductionDate(null);
+        Long tempId = (flow.equals("form") ? service.saveForm(temporary, user) : service.saveImport(temporary, user)).getId();
+        var main = companyDto(); main.setDeductionDate(null);
+        var before = java.time.LocalDateTime.now();
+        Long mainId;
+        if (flow.equals("main-import")) {
+            originalService.saveTruckFromExcel(main, user);
+            mainId = originals.findAll().get(0).getId();
+        } else mainId = originalService.createTruck(main).getId();
+        var after = java.time.LocalDateTime.now();
+        entityManager.flush(); entityManager.clear();
+        assertPair(mainId, tempId);
+        var saved = originals.findById(mainId).orElseThrow();
+        assertNull(saved.getDeductionDate()); assertNull(repository.findById(tempId).orElseThrow().getDeductionDate());
+        assertEquals(temporary.getDate(), saved.getDeductedAt().toLocalDate());
+        assertFalse(saved.getDeductedAt().toLocalTime().isBefore(before.toLocalTime().minusSeconds(1)));
+        assertFalse(saved.getDeductedAt().toLocalTime().isAfter(after.toLocalTime().plusSeconds(1)));
+        // The main record's optional field cannot override the temporary date.
+        main.setDeductionDate(java.time.LocalDate.of(2026, 11, 1));
+        originalService.updateTruck(mainId, main);
+        entityManager.flush(); entityManager.clear();
+        assertPair(mainId, tempId);
+        assertEquals(temporary.getDate(), originals.findById(mainId).orElseThrow().getDeductedAt().toLocalDate());
+        main.setDeductionDate(null);
+        originalService.updateTruck(mainId, main);
+        entityManager.flush(); entityManager.clear();
+        assertPair(mainId, tempId);
+        assertNull(originals.findById(mainId).orElseThrow().getDeductionDate());
+
     }
 
     private CompanySmallTruckRequestDTO companyDto() {

@@ -86,11 +86,15 @@ public class CompanySmallTruckController {
             @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
             @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
             @RequestParam(value = "status", required = false) Status status,
+            @RequestParam(value = "reviseStatus", required = false) sv.timdev.enums.ReviseStatus reviseStatus,
+            @RequestParam(value = "clearStatus", required = false) sv.timdev.enums.ClearStatus clearStatus,
             @RequestParam(value = "export", required = false) String export,
             jakarta.servlet.http.HttpServletRequest request,
             HttpServletResponse response,
             RedirectAttributes redirectAttributes) throws IOException {
 
+        model.addAttribute("reviseStatus", reviseStatus);
+        model.addAttribute("clearStatus", clearStatus);
         boolean dataRequest = request.getServletPath().endsWith("/data");
         boolean shell = !dataRequest && export == null;
         if (shell) {
@@ -123,12 +127,17 @@ public class CompanySmallTruckController {
                 : PageRequest.of(page, size, sort);
 
         // ===== QUERY =====
-        Page<CompanySmallTruck> resultPage = service.findByFilterQueriesPageAndStatus(startDate, endDate, query,
-                pageable, status);
+        Page<CompanySmallTruck> resultPage = (reviseStatus == null && clearStatus == null
+                ? service.findByFilterQueriesPageAndStatus(startDate, endDate, query,
+                pageable, status)
+                : service.findIndexFiltered(startDate, endDate, query,
+                pageable, status, reviseStatus, clearStatus));
 
         if (!fetchAll && page > 0 && page >= resultPage.getTotalPages()) {
             page = Math.max(0, resultPage.getTotalPages() - 1);
-            resultPage = service.findByFilterQueriesPageAndStatus(startDate, endDate, query, PageRequest.of(page, size, sort), status);
+            resultPage = (reviseStatus == null && clearStatus == null
+                ? service.findByFilterQueriesPageAndStatus(startDate, endDate, query, PageRequest.of(page, size, sort), status)
+                : service.findIndexFiltered(startDate, endDate, query, PageRequest.of(page, size, sort), status, reviseStatus, clearStatus));
         }
         List<CompanySmallTruck> trucks = resultPage.getContent();
 
@@ -229,10 +238,6 @@ public class CompanySmallTruckController {
             @ModelAttribute("truckDto") CompanySmallTruckRequestDTO dto,
             RedirectAttributes redirectAttributes,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        if (dto.getDeductionDate() == null) {
-            redirectAttributes.addFlashAttribute("error", "Deduction Date is required");
-            return "redirect:/company-small-trucks";
-        }
         if (dto.getId() != null && service.getTruckById(dto.getId()).getReviseStatus() == ReviseStatus.REVISED) {
             redirectAttributes.addFlashAttribute("error", "Revised records cannot be edited or deleted");
             return "redirect:/company-small-trucks";

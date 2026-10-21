@@ -12,22 +12,25 @@
             <div id="maintenance-records-view">
                 <div th:if="${success}" class="notice good" role="status" th:text="${success}"></div>
                 <div th:if="${error}" class="notice bad" role="alert" th:text="${error}"></div>
-                <header class="hero">
-                    <div>
+                <header class="hero maintenance-page-header">
+                    <div class="maintenance-page-heading">
+                        <span class="maintenance-page-icon" aria-hidden="true"><i class="fas fa-tools"></i></span>
+                        <div class="maintenance-page-title">
                         <h1 th:text="${openedPage == true ? 'Opened requests' : openingPage == true ? 'Change maintenance status' : 'Truck maintenance'}"></h1>
                         <div class="hero-record-count" role="status"><strong
                                 id="maintenance-total-count">…</strong><span> records</span></div>
+                        <p>Review service intervals and manage maintenance requests.</p>
+                        </div>
                     </div>
                     <div class="maintenance-hero-actions">
                         <div class="maintenance-bulk-actions">
                             <button type="button" class="button export-selected" data-export-selected disabled><i class="fas fa-file-export" aria-hidden="true"></i><span th:text="#{maintenance.action.exportSelected}">Export selected</span></button>
                             <button th:if="${admin}" type="button" class="button delete-selected" data-delete-selected disabled><i class="fas fa-trash" aria-hidden="true"></i><span th:text="#{maintenance.action.deleteSelected}">Delete selected</span></button>
-                        </div><button th:if="${admin and openingPage != true and openedPage != true}" type="button" class="button secondary" data-maintenance-import th:attr="data-modal-url=@{/truck-maintenance/import-modal}"><i class="fas fa-file-import" aria-hidden="true"></i><span th:text="#{maintenance.import.action}">Import</span></button><a th:if="${admin}" class="button" href="/truck-maintenance/new">＋ New record</a></div>
+                        </div><button th:if="${admin and openingPage != true and openedPage != true}" type="button" class="button secondary" data-maintenance-import th:attr="data-modal-url=@{/truck-maintenance/import-modal}"><i class="fas fa-file-import" aria-hidden="true"></i><span th:text="#{maintenance.import.action}">Import</span></button><a th:if="${admin}" class="button maintenance-new-record" href="/truck-maintenance/new"><i class="fas fa-plus" aria-hidden="true"></i> New record</a></div>
                 </header>
-                <section class="panel tools">
-                    <details class="filter-panel">
-                        <summary><i class="fas fa-filter" aria-hidden="true"></i> Filters <span>Search and refine
-                                records</span></summary>
+                <section class="panel tools maintenance-filter-card">
+                    <details class="filter-panel" open>
+                        <summary><span class="maintenance-filter-title"><i class="fas fa-sliders-h" aria-hidden="true"></i><strong>Search &amp; filters</strong><small>Narrow your maintenance records</small></span><i class="fas fa-chevron-down maintenance-filter-chevron" aria-hidden="true"></i></summary>
                         <form method="get"
                             th:action="${openedPage == true} ? @{/truck-maintenance/open-requests} : (${openingPage == true} ? @{/truck-maintenance/change-status} : @{/truck-maintenance})"
                             id="maintenance-filters" class="filters" th:object="${filters}">
@@ -63,8 +66,7 @@
                                     <option value="200">200</option>
                                     <option value="all">All</option>
                                 </select></label>
-                            <button class="button">Search</button><button type="button"
-                                class="button secondary js-maintenance-reset">Reset</button>
+                            <div class="maintenance-filter-actions"><button type="button" class="button secondary js-maintenance-reset"><i class="fas fa-undo" aria-hidden="true"></i> Clear filters</button><button type="submit" class="button"><i class="fas fa-search" aria-hidden="true"></i> Apply filters</button></div>
                         </form>
                     </details>
                 </section>

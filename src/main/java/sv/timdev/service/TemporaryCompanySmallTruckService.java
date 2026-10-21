@@ -117,7 +117,7 @@ public class TemporaryCompanySmallTruckService {
     private void apply(TemporaryCompanySmallTruck record, TemporaryCompanySmallTruckRequestDTO dto,
             Truck truck, User user) {
         if (dto.getDate() == null) throw new IllegalArgumentException("Date is required");
-        if (dto.getDeductionDate() == null) throw new IllegalArgumentException("Deduction Date is required");
+
         for (Integer quantity : new Integer[] {dto.getKhb(), dto.getCoke(), dto.getFsmcg(), dto.getOther()}) {
             if (quantity != null && quantity < 0) throw new IllegalArgumentException("Invoice quantities must be non-negative whole numbers");
         }
