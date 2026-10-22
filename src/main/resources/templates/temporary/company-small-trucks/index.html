@@ -93,21 +93,21 @@
                             <td class="border border-gray-300 dark:border-gray-600 px-4 py-3">
                                 <div data-sync-actions data-preserve-actions="true" class="flex items-center gap-2 whitespace-nowrap">
                                     <th:block th:replace="~{partials/temporary-linked-truck-details :: control(${entry}, ${entry.companySmallTruck}, '/temporary/company-small-trucks')}"></th:block>
-                                    <a sec:authorize="hasRole('ADMIN') or (hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_UPDATE'))" th:href="@{/temporary/company-small-trucks/edit/{id}(id=${entry.id})}"
+                                    <a sec:authorize="(hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_UPDATE'))" th:href="@{/temporary/company-small-trucks/edit/{id}(id=${entry.id})}"
                                         class="inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
                                         <i class="fas fa-edit mr-1" aria-hidden="true"></i><span th:text="#{edit}">Edit</span>
                                     </a>
-                                    <button sec:authorize="!hasRole('ADMIN') and !(hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_UPDATE'))" type="button" disabled aria-disabled="true" title="Edit permission is required"
+                                    <button sec:authorize="!(hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_UPDATE'))" type="button" disabled aria-disabled="true" title="Edit permission is required"
                                         class="inline-flex items-center bg-blue-600 text-white px-3 py-2 rounded-md opacity-50 cursor-not-allowed">
                                         <i class="fas fa-edit mr-1" aria-hidden="true"></i><span th:text="#{edit}">Edit</span>
                                     </button>
-                                    <form sec:authorize="hasRole('ADMIN') or (hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_DELETE'))" th:action="@{/temporary/company-small-trucks/delete/{id}(id=${entry.id})}" method="post"
+                                    <form sec:authorize="(hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_DELETE'))" th:action="@{/temporary/company-small-trucks/delete/{id}(id=${entry.id})}" method="post"
                                         onsubmit="return confirm('Delete this temporary company truck entry?');">
                                         <button type="submit" class="inline-flex items-center bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500">
                                             <i class="fas fa-trash mr-1" aria-hidden="true"></i><span th:text="#{delete}">Delete</span>
                                         </button>
                                     </form>
-                                    <button sec:authorize="!hasRole('ADMIN') and !(hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_DELETE'))" type="button" disabled aria-disabled="true" title="Delete permission is required"
+                                    <button sec:authorize="!(hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_DELETE'))" type="button" disabled aria-disabled="true" title="Delete permission is required"
                                         class="inline-flex items-center bg-red-600 text-white px-3 py-2 rounded-md opacity-50 cursor-not-allowed">
                                         <i class="fas fa-trash mr-1" aria-hidden="true"></i><span th:text="#{delete}">Delete</span>
                                     </button>

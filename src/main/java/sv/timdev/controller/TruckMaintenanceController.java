@@ -21,7 +21,7 @@ import sv.timdev.service.TruckMaintenanceService;
 @Controller
 @RequestMapping("/truck-maintenance")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN') or hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
+@PreAuthorize("hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
 public class TruckMaintenanceController {
   private final TruckMaintenanceRepository repository;
   private final TruckMaintenanceService service;
@@ -29,7 +29,7 @@ public class TruckMaintenanceController {
   private final sv.timdev.service.TruckMaintenanceExcelService excel;
 
   @GetMapping("/template")
-  @PreAuthorize("hasRole('ADMIN') or hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
+  @PreAuthorize("hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
   public org.springframework.http.ResponseEntity<byte[]> template() throws java.io.IOException {
     return download(excel.template(trucks.findAll(Sort.by("licensePlate"))), "truck-maintenance-template.xlsx");
   }
@@ -47,10 +47,10 @@ public class TruckMaintenanceController {
         .body(bytes);
   }
 
-  private static final String OPEN_PERMISSION = "hasRole('ADMIN') or hasAuthority('TRUCK_MAINTENANCE_MANAGE') or hasAuthority('TRUCK_MAINTENANCE_CHANGE_STATUS')";
+  private static final String OPEN_PERMISSION = "hasAuthority('TRUCK_MAINTENANCE_MANAGE') or hasAuthority('TRUCK_MAINTENANCE_CHANGE_STATUS')";
 
   @GetMapping
-  @PreAuthorize("hasRole('ADMIN') or hasAuthority('TRUCK_MAINTENANCE_MANAGE') or hasAuthority('TRUCK_MAINTENANCE_ACCESS')")
+  @PreAuthorize("hasAuthority('TRUCK_MAINTENANCE_MANAGE') or hasAuthority('TRUCK_MAINTENANCE_ACCESS')")
   public String index(@ModelAttribute("filters") sv.timdev.dto.TruckMaintenanceFilter filters, Model model,
       Authentication auth) {
     return shell(filters, model, auth, false);
@@ -63,7 +63,7 @@ public class TruckMaintenanceController {
     return shell(filters, model, auth, true);
   }
 
-  private static final String OPENED_PERMISSION = "hasRole('ADMIN') or hasAuthority('TRUCK_MAINTENANCE_MANAGE') or hasAuthority('TRUCK_MAINTENANCE_OPENED_ACCESS')";
+  private static final String OPENED_PERMISSION = "hasAuthority('TRUCK_MAINTENANCE_MANAGE') or hasAuthority('TRUCK_MAINTENANCE_OPENED_ACCESS')";
 
   @GetMapping("/open-requests")
   @PreAuthorize(OPENED_PERMISSION)
@@ -101,7 +101,7 @@ public class TruckMaintenanceController {
     model.addAttribute("canChangeStatus", canChangeStatus(auth));
   }
 
-  private static final String RECORD_PERMISSION = "hasRole('ADMIN') or hasAuthority('TRUCK_MAINTENANCE_MANAGE') or hasAuthority('TRUCK_MAINTENANCE_ACCESS') or hasAuthority('TRUCK_MAINTENANCE_CHANGE_STATUS') or hasAuthority('TRUCK_MAINTENANCE_OPENED_ACCESS')";
+  private static final String RECORD_PERMISSION = "hasAuthority('TRUCK_MAINTENANCE_MANAGE') or hasAuthority('TRUCK_MAINTENANCE_ACCESS') or hasAuthority('TRUCK_MAINTENANCE_CHANGE_STATUS') or hasAuthority('TRUCK_MAINTENANCE_OPENED_ACCESS')";
 
   @GetMapping("/ajax")
   @PreAuthorize(RECORD_PERMISSION)
@@ -220,7 +220,7 @@ public class TruckMaintenanceController {
   }
 
   @PostMapping(value = "/delete-selected", produces = "application/json")
-  @PreAuthorize("hasRole('ADMIN') or hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
+  @PreAuthorize("hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
   @ResponseBody
   public org.springframework.http.ResponseEntity<?> deleteSelected(@RequestBody SelectionRequest request) {
     try {
@@ -241,7 +241,7 @@ public class TruckMaintenanceController {
   }
 
   @GetMapping("/new")
-  @PreAuthorize("hasRole('ADMIN') or hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
+  @PreAuthorize("hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
   public String create(Model model) {
     model.addAttribute("trucks", trucks.findAll(Sort.by("licensePlate")));
     if (!model.containsAttribute("record"))
@@ -250,7 +250,7 @@ public class TruckMaintenanceController {
   }
 
   @GetMapping("/{id}/edit")
-  @PreAuthorize("hasRole('ADMIN') or hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
+  @PreAuthorize("hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
   public String edit(@PathVariable Long id, Model model) {
     model.addAttribute("trucks", trucks.findAll(Sort.by("licensePlate")));
     if (!model.containsAttribute("record"))
@@ -259,7 +259,7 @@ public class TruckMaintenanceController {
   }
 
   @PostMapping("/save")
-  @PreAuthorize("hasRole('ADMIN') or hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
+  @PreAuthorize("hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
   public String save(@RequestParam(required = false) Long recordId, @ModelAttribute TruckMaintenance record,
       @RequestParam(required = false) Long truckId, Authentication auth, RedirectAttributes flash) {
     try {
@@ -281,13 +281,13 @@ public class TruckMaintenanceController {
   }
 
   @GetMapping("/import-modal")
-  @PreAuthorize("hasRole('ADMIN') or hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
+  @PreAuthorize("hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
   public String importModal() {
     return "truck-maintenance/import-modal :: form";
   }
 
   @PostMapping("/import")
-  @PreAuthorize("hasRole('ADMIN') or hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
+  @PreAuthorize("hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
   public String upload(@RequestParam MultipartFile file, RedirectAttributes flash, Authentication auth) {
     try {
       if (file.isEmpty() || file.getSize() > 10 * 1024 * 1024)
@@ -306,7 +306,7 @@ public class TruckMaintenanceController {
   }
 
   @PostMapping(value = "/import/ajax", produces = "application/json")
-  @PreAuthorize("hasRole('ADMIN') or hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
+  @PreAuthorize("hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
   @ResponseBody
   public org.springframework.http.ResponseEntity<?> importAjax(@RequestParam MultipartFile file, Authentication auth) {
     try {
@@ -342,7 +342,7 @@ public class TruckMaintenanceController {
   }
 
   @PostMapping("/{id}/delete")
-  @PreAuthorize("hasRole('ADMIN') or hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
+  @PreAuthorize("hasAuthority('TRUCK_MAINTENANCE_MANAGE')")
   public String delete(@PathVariable Long id, RedirectAttributes flash) {
     service.deleteSelected(java.util.List.of(id));
     flash.addFlashAttribute("success", "Record deleted.");
@@ -384,7 +384,7 @@ public class TruckMaintenanceController {
   }
 
   @GetMapping("/{id}/opening-details")
-  @PreAuthorize("hasRole('ADMIN') or hasAuthority('TRUCK_MAINTENANCE_MANAGE') or hasAuthority('TRUCK_MAINTENANCE_ACCESS') or hasAuthority('TRUCK_MAINTENANCE_OPENED_ACCESS')")
+  @PreAuthorize("hasAuthority('TRUCK_MAINTENANCE_MANAGE') or hasAuthority('TRUCK_MAINTENANCE_ACCESS') or hasAuthority('TRUCK_MAINTENANCE_OPENED_ACCESS')")
   public String openingDetails(@PathVariable Long id, Model model, Authentication auth) {
     var record = repository.findById(id).orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
         org.springframework.http.HttpStatus.NOT_FOUND, "Maintenance record not found."));
@@ -409,6 +409,6 @@ public class TruckMaintenanceController {
   }
 
   private boolean canManage(Authentication auth) {
-    return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("TRUCK_MAINTENANCE_MANAGE"));
+    return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("TRUCK_MAINTENANCE_MANAGE"));
   }
 }

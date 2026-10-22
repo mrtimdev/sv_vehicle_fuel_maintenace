@@ -15,7 +15,7 @@ import sv.timdev.service.FuelCabinetService;
 
 @Controller
 @RequestMapping("/admin/fuel-shifts/cabinets")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('FUEL_SHIFT_MANAGE')")
 @RequiredArgsConstructor
 public class AdminFuelCabinetController {
     private final FuelCabinetService cabinets;

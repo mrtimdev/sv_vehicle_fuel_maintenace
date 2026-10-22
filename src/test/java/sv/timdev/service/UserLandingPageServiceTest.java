@@ -48,9 +48,11 @@ class UserLandingPageServiceTest {
         when(shifts.activeForUser(user)).thenReturn(Optional.empty());
         assertTrue(landing.forAuthentication(auth).startsWith("/fuel-shifts?required=true"));
     }
-    @Test void administratorsAndManagersKeepTheirMenuLandingPages() {
-        assertEquals("/admin/dashboard",landing.forAuthentication(account(RoleType.ADMIN)));
-        assertEquals("/fuel-loans",landing.forAuthentication(account(RoleType.MANAGER)));
+    @Test void landingUsesPermissionsRatherThanRoles() {
+        assertEquals("/auth/no-access",landing.forAuthentication(account(RoleType.ADMIN)));
+        assertEquals("/dashboard/maintenance",landing.forAuthentication(account(RoleType.USER,"DASHBOARD_VIEW")));
+        assertEquals("/auth/no-access",landing.forAuthentication(account(RoleType.MANAGER)));
+        assertEquals("/fuel-loans",landing.forAuthentication(account(RoleType.USER,"FUEL_LOAN_MANAGE")));
     }
     @Test void otherUsersLandAtTheirOwnPermittedModule() {
         assertEquals("/destinations/u",landing.forAuthentication(account(RoleType.USER,"DESTINATION_VIEW")));

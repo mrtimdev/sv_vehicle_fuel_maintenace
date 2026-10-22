@@ -29,7 +29,7 @@ import sv.timdev.service.UserService;
 
 @Controller
 @RequestMapping("/admin/users")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('USER_VIEW')")
 public class UserController {
     
     @Autowired
@@ -66,6 +66,7 @@ public class UserController {
     }
 
     @GetMapping("/permission-sources")
+    @PreAuthorize("hasAuthority('USER_UPDATE')")
     @org.springframework.web.bind.annotation.ResponseBody
     public sv.timdev.service.UserAdministrationService.PermissionSources permissionSources(
             @RequestParam(defaultValue = "") String query, @RequestParam(defaultValue = "0") int page) {
@@ -73,18 +74,21 @@ public class UserController {
     }
 
     @GetMapping("/{id}/permission-selection")
+    @PreAuthorize("hasAuthority('USER_UPDATE')")
     @org.springframework.web.bind.annotation.ResponseBody
     public sv.timdev.service.UserAdministrationService.PermissionSelection permissionSelection(@PathVariable Long id) {
         return administration.permissionSelection(id);
     }
 
     @GetMapping("/{id}/permissions")
+    @PreAuthorize("hasAuthority('USER_UPDATE')")
     public String permissionModal(@PathVariable Long id, Model model) {
         model.addAttribute("editor", administration.editor(id));
         return "admin/users/permissions :: editor";
     }
 
     @PostMapping("/{id}/permissions")
+    @PreAuthorize("hasAuthority('USER_UPDATE')")
     @org.springframework.web.bind.annotation.ResponseBody
     public sv.timdev.service.UserAdministrationService.UserRow savePermissions(@PathVariable Long id,
             @org.springframework.web.bind.annotation.RequestBody sv.timdev.service.UserAdministrationService.PermissionChange change) {
@@ -92,6 +96,7 @@ public class UserController {
     }
 
     @GetMapping("/create")
+    @PreAuthorize("hasAuthority('USER_CREATE')")
     public String showCreateForm(Model model) {
         model.addAttribute("user", new User());
         model.addAttribute("roleTypes", RoleType.values());
@@ -100,6 +105,7 @@ public class UserController {
     }
     
     @PostMapping("/create")
+    @PreAuthorize("hasAuthority('USER_CREATE')")
     public String createUser(@Valid @ModelAttribute("user") User user, BindingResult result,
                            @RequestParam(required = false) List<Long> permissionIds, Model model) {
         user.setId(null);
@@ -130,14 +136,10 @@ public class UserController {
 
     @GetMapping("/profile")
     @PreAuthorize("isAuthenticated()")
-    public String showProfileForm(@AuthenticationPrincipal CustomUserDetails userDetails, Model model) {
-        User user = userDetails.getUser();
-        
-        model.addAttribute("user", user);
-        return "admin/users/profile";
-    }
-    
+    public String showProfileForm() { return "redirect:/account"; }
+
     @GetMapping("/edit/{id}")
+    @PreAuthorize("hasAuthority('USER_UPDATE')")
     public String showEditForm(@PathVariable Long id, Model model) {
         User user = userService.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid user ID: " + id));
@@ -148,49 +150,8 @@ public class UserController {
         return "admin/users/form";
     }
 
-    @PostMapping("/profile/{id}")
-    @PreAuthorize("isAuthenticated()")
-    public String updateUserProfile(@PathVariable Long id, 
-                           @Valid @ModelAttribute("user") User userDetails,
-                           BindingResult result, @AuthenticationPrincipal CustomUserDetails currentUser, Model model) {
-        if (result.hasErrors()) {
-            return "admin/users/profile";
-        }
-        
-        User existingUser = currentUser.getUser();
-        
-        // Check if username is changed and already exists
-        if (!existingUser.getUsername().equals(userDetails.getUsername()) && 
-            userService.existsByUsername(userDetails.getUsername())) {
-            model.addAttribute("usernameError", "Username already exists");
-            return "admin/users/profile";
-        }
-        
-        // Check if email is changed and already exists
-        if (!existingUser.getEmail().equals(userDetails.getEmail()) && 
-            userService.existsByEmail(userDetails.getEmail())) {
-            model.addAttribute("emailError", "Email already exists");
-            return "admin/users/profile";
-        }
-        
-        // Update user details
-        existingUser.setFirstName(userDetails.getFirstName());
-        existingUser.setLastName(userDetails.getLastName());
-        existingUser.setEmail(userDetails.getEmail());
-        existingUser.setUsername(userDetails.getUsername());
-        existingUser.setPhoneNumber(userDetails.getPhoneNumber());
-        existingUser.setActive(userDetails.isActive());
-        
-        // Only update password if it's not empty
-        if (userDetails.getPassword() != null && !userDetails.getPassword().isEmpty()) {
-            existingUser.setPassword(passwordEncoder.encode(userDetails.getPassword()));
-        }
-        
-        userService.updateUser(existingUser);
-        return "redirect:/dashboard";
-    }
-    
     @PostMapping("/edit/{id}")
+    @PreAuthorize("hasAuthority('USER_UPDATE')")
     public String updateUser(@PathVariable Long id, 
                            @Valid @ModelAttribute("user") User userDetails, BindingResult result,
                            @RequestParam(required = false) List<Long> permissionIds, Model model) {
@@ -244,6 +205,7 @@ public class UserController {
     }
     
     @PostMapping("/toggle-status/{id}")
+    @PreAuthorize("hasAuthority('USER_UPDATE')")
     public String toggleUserStatus(@PathVariable Long id) {
         User user = userService.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid user ID: " + id));
@@ -255,6 +217,7 @@ public class UserController {
     }
     
     @GetMapping("/assign-level/{id}")
+    @PreAuthorize("hasAuthority('USER_UPDATE')")
     public String showAssignLevelForm(@PathVariable Long id, @AuthenticationPrincipal CustomUserDetails userDetails, RedirectAttributes redirectAttributes, Model model) {
         User user = userService.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid user ID: " + id));
@@ -268,6 +231,7 @@ public class UserController {
     }
     
     @PostMapping("/assign-level/{id}")
+    @PreAuthorize("hasAuthority('USER_UPDATE')")
     public String assignApprovalLevel(@PathVariable Long id,
                                     @RequestParam ApprovalLevel approvalLevel,  RedirectAttributes redirectAttributes) {
         User user = userService.findById(id)

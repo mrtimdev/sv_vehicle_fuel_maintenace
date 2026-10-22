@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import sv.timdev.dto.CustomUserDetails;
 import sv.timdev.service.FuelShiftDetailReportService;
 
-@Controller @RequestMapping("/admin/fuel-shifts") @PreAuthorize("hasRole('ADMIN')") @RequiredArgsConstructor
+@Controller @RequestMapping("/admin/fuel-shifts") @PreAuthorize("hasAuthority('FUEL_SHIFT_MANAGE')") @RequiredArgsConstructor
 public class AdminFuelShiftDetailsController {
     private final FuelShiftDetailReportService reports;
     @GetMapping("/reports/{id}")

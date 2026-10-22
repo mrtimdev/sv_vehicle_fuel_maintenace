@@ -50,12 +50,12 @@
                 <h1
                     th:class="${isDesktop} ? 'text-2xl font-bold text-gray-800 dark:text-gray-200' : 'text-[12px] font-bold text-gray-800 dark:text-gray-200'">
                     Import Truck's Destinations</h1>
-                <a sec:authorize="hasRole('USER') && hasAuthority('DESTINATION_VIEW')" th:href="@{/destinations/u}"
+                <a sec:authorize="hasAuthority('DESTINATION_VIEW') and !hasAnyAuthority('DESTINATION_CREATE','DESTINATION_UPDATE','DESTINATION_DELETE')" th:href="@{/destinations/u}"
                     class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-600">
                     <i class="fa fa-arrow-left mr-2"></i>
                     <span th:text="#{back_to_list}" th:if="${isDesktop}"></span>
                 </a>
-                <a sec:authorize="hasRole('ADMIN') && hasAuthority('DESTINATION_VIEW')" th:href="@{/destinations}"
+                <a sec:authorize="hasAnyAuthority('DESTINATION_CREATE','DESTINATION_UPDATE','DESTINATION_DELETE')" th:href="@{/destinations}"
                     class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-600">
                     <i class="fa fa-arrow-left mr-2"></i>
                     <span th:text="#{back_to_list}" th:if="${isDesktop}"></span>

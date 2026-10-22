@@ -25,7 +25,7 @@ import java.util.Map;
 
 @Controller
 @RequestMapping("/admin/sessions")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('SESSION_MANAGE')")
 public class SessionController {
 
     @Autowired

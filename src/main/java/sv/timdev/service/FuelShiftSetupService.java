@@ -35,7 +35,7 @@ public class FuelShiftSetupService {
     }
     @Transactional
     public void updateAll(FuelShiftSetupRequest request,User admin) {
-        if (admin.getRole() != sv.timdev.enums.RoleType.ADMIN) throw new org.springframework.security.access.AccessDeniedException("Only an administrator can configure fuel cabinets.");
+        if (admin.getPermissions().stream().noneMatch(p -> "FUEL_SHIFT_MANAGE".equals(p.getName()))) throw new org.springframework.security.access.AccessDeniedException("Fuel shift management permission is required.");
         stations.lockStation().orElseThrow();
         var rows=request.getRows();
         if(rows==null || rows.isEmpty() || rows.size()>FuelShiftSetupRequest.MAX_USERS) throw error("fuel_shift.setup.invalid_users");

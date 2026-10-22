@@ -22,8 +22,7 @@ public class UserLandingPageService {
     public String forAuthentication(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated() || authentication instanceof AnonymousAuthenticationToken)
             return "/auth/login";
-        if (has(authentication, "ROLE_ADMIN")) return "/admin/dashboard";
-        if (has(authentication, "ROLE_MANAGER")) return "/fuel-loans";
+        if (has(authentication, "DASHBOARD_VIEW")) return "/dashboard/maintenance";
         if (has(authentication, "COMPANY_TRUCK_VIEW")) {
             var setting = settings.getSetting();
             if (setting.isRequireFuelCabinetSetup() && authentication.getPrincipal() instanceof CustomUserDetails principal
@@ -59,6 +58,7 @@ public class UserLandingPageService {
         for (var destination : destinations.entrySet()) {
             if (has(authentication, destination.getKey())) return destination.getValue();
         }
-        return "/auth/no-access";
+        var groups=new MenuAccessService().groups(authentication);
+        return groups.values().stream().flatMap(java.util.Collection::stream).findFirst().map(MenuAccessService.Item::url).orElse("/auth/no-access");
     }
 }

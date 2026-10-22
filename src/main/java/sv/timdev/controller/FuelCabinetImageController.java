@@ -13,7 +13,7 @@ import sv.timdev.util.DeliveryOrderImage;
 
 @Controller
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN','MANAGER') or hasAuthority('COMPANY_TRUCK_VIEW')")
+@PreAuthorize("hasAnyAuthority('COMPANY_TRUCK_VIEW','FUEL_SHIFT_MANAGE')")
 public class FuelCabinetImageController {
     private final FuelCabinetService cabinets;
     private final FuelShiftService shifts;

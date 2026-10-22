@@ -119,7 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 feedback.textContent = `Permissions saved for ${data.username}. If permissions changed, all sessions have been ended and the user must sign in again.`; feedback.hidden = false;
                 const row = document.querySelector('[data-user-id="' + data.id + '"]');
                 if (row && Array.isArray(data.permissions)) {
-                    renderAccessList(row.querySelector('.users-access-cell'), data.permissions, 'assigned', data.role === 'ADMIN' ? 'Admin role access' : 'No assigned permissions', 'fas fa-shield-alt');
+                    renderAccessList(row.querySelector('.users-access-cell'), data.permissions, 'assigned', 'No assigned permissions', 'fas fa-shield-alt');
                 }
                 dialog.close();
             }).fail(xhr => { error.textContent = failure(xhr); error.hidden = false; })

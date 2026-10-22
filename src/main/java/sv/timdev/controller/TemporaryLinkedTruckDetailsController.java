@@ -24,7 +24,7 @@ public class TemporaryLinkedTruckDetailsController {
         this.big = big; this.small = small; this.loans = loans;
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS')")
+    @PreAuthorize("hasAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS')")
     @GetMapping("/temporary/company-trucks/{id}/company-details")
     public String bigDetails(@PathVariable Long id, Model model) {
         var temporary = big.getById(id);
@@ -35,7 +35,7 @@ public class TemporaryLinkedTruckDetailsController {
         return "company-trucks/details :: details";
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS')")
+    @PreAuthorize("hasAuthority('TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS')")
     @GetMapping("/temporary/company-small-trucks/{id}/company-details")
     public String smallDetails(@PathVariable Long id, Model model) {
         var temporary = small.getById(id);

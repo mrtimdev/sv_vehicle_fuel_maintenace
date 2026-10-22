@@ -19,7 +19,7 @@ import sv.timdev.dto.CustomUserDetails;
 import sv.timdev.enums.FuelShiftStatus;
 import sv.timdev.service.*;
 
-@Controller @RequestMapping("/admin/fuel-shifts") @PreAuthorize("hasRole('ADMIN')") @RequiredArgsConstructor
+@Controller @RequestMapping("/admin/fuel-shifts") @PreAuthorize("hasAuthority('FUEL_SHIFT_MANAGE')") @RequiredArgsConstructor
 public class AdminFuelShiftController {
     private final FuelShiftSetupService setup;
     private final FuelShiftService shifts;

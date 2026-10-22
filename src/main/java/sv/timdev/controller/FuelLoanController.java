@@ -22,7 +22,7 @@ import sv.timdev.service.FuelLoanService;
 
 @Controller
 @RequestMapping("/fuel-loans")
-@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+@PreAuthorize("hasAuthority('FUEL_LOAN_MANAGE')")
 public class FuelLoanController {
     private final FuelLoanService service;
     public FuelLoanController(FuelLoanService service) { this.service = service; }

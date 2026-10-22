@@ -64,6 +64,9 @@ class FuelShiftPersistenceTest {
     }
     private User user(RoleType role) {
         User user=new User(); user.setUsername("fuel-"+UUID.randomUUID()); user.setRole(role);user.setFuelCabinetNos(Set.of(1,2));user.setFuelShiftSetupConfirmed(true);
+        if(role==RoleType.ADMIN || role==RoleType.MANAGER) {
+            var permission=new Permission();permission.setName("FUEL_SHIFT_MANAGE");entityManager.persist(permission);user.setPermissions(Set.of(permission));
+        }
         return users.saveAndFlush(user);
     }
     private FuelShiftRequest request(String... values) {
@@ -254,10 +257,11 @@ class FuelShiftPersistenceTest {
         settingService.updateFuelCabinetSetupRequirement(false,admin);
         assertNull(service.operationShift(operator));
     }
-    @Test void onlyAdminCanDeleteOpenShiftAndDeletionReleasesCabinetsWithoutErasingHistory() {
+    @Test void explicitManagementPermissionCanDeleteAndDeletionRetainsHistory() {
         var shift=open();var admin=user(RoleType.ADMIN);
         assertThrows(AccessDeniedException.class,()->service.delete(shift.getId(),operator));
-        assertThrows(AccessDeniedException.class,()->service.delete(shift.getId(),user(RoleType.MANAGER)));
+        var ungrantedAdmin=user(RoleType.ADMIN);ungrantedAdmin.setPermissions(Set.of());
+        assertThrows(AccessDeniedException.class,()->service.delete(shift.getId(),ungrantedAdmin));
         service.delete(shift.getId(),admin);entityManager.flush();entityManager.clear();
         assertTrue(service.activeForUser(operator).isEmpty());assertTrue(service.activeShifts().isEmpty());assertTrue(service.active().isEmpty());
         assertTrue(service.report(null,null,null,null,0,20).isEmpty());

@@ -12,7 +12,7 @@ import sv.timdev.dto.*;
 import sv.timdev.entity.FuelShift;
 import sv.timdev.service.FuelShiftService;
 
-@org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN','MANAGER') or hasAuthority('COMPANY_TRUCK_VIEW')")
+@org.springframework.security.access.prepost.PreAuthorize("hasAnyAuthority('COMPANY_TRUCK_VIEW','FUEL_SHIFT_MANAGE')")
 @Controller
 @RequestMapping("/fuel-shifts")
 @RequiredArgsConstructor
@@ -46,7 +46,7 @@ public class FuelShiftController {
         model.addAttribute("busyCabinets", busy);
         model.addAttribute("canViewHistory", service.canViewHistory(user));
         model.addAttribute("canOpen", active == null && !assigned.isEmpty() && !starts.isEmpty() && busy.isEmpty());
-        model.addAttribute("admin", user.getRole() == sv.timdev.enums.RoleType.ADMIN);
+        model.addAttribute("admin", user.getPermissions().stream().anyMatch(p -> "FUEL_SHIFT_MANAGE".equals(p.getName())));
         model.addAttribute("openingMeters", starts);
         model.addAttribute("assignedCabinets", assigned);
         model.addAttribute("allowPhotos", service.photosAllowed(user));

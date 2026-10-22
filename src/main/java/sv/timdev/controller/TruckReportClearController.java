@@ -26,7 +26,7 @@ public class TruckReportClearController {
         catch (IllegalArgumentException failure) { flash.addFlashAttribute("error", failure.getMessage()); }
         return "redirect:/company-small-trucks/user-record";
     }
-    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('COMPANY_TRUCK_STATUS_UPDATE')")
     @PostMapping("/company-small-trucks/{id}/clear")
     public String clearSmallFromIndex(@PathVariable Long id, @AuthenticationPrincipal CustomUserDetails user, RedirectAttributes flash) {
         try { service.clearSmall(id, user.getUser()); flash.addFlashAttribute("success", "Record cleared from report."); }

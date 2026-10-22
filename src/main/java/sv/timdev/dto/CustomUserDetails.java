@@ -29,7 +29,7 @@ public class CustomUserDetails implements UserDetails {
         List<GrantedAuthority> authorities = new ArrayList<>();
 
         // ROLE
-        authorities.add(new SimpleGrantedAuthority("ROLE_" + user.getRole().toString()));
+        if (user.getRole()!=null) authorities.add(new SimpleGrantedAuthority("ROLE_" + user.getRole().toString()));
 
         // PERMISSIONS
         user.getPermissions().forEach(p ->

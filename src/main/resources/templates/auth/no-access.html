@@ -3,6 +3,7 @@
     <main th:fragment="content" class="mx-auto max-w-2xl rounded-xl border bg-white p-6 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100">
         <h1 class="text-xl font-bold" th:text="#{account.no_access.title}"></h1>
         <p class="mt-3" th:text="#{account.no_access.description}"></p>
+        <a th:href="@{/account}" class="mt-4 mr-4 inline-block text-blue-600 dark:text-blue-300">Account settings</a>
         <a th:href="@{/auth/logout}" class="mt-4 inline-block text-blue-600 dark:text-blue-300" th:text="#{account.no_access.logout}"></a>
     </main>
 </th:block></html>

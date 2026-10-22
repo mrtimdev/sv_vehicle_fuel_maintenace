@@ -365,7 +365,7 @@
                                             th:text="#{note}">Note</th>
                                         <th class="min-w-[180px] border border-gray-300 p-3 text-center text-gray-700 dark:border-gray-600 dark:text-gray-200"
                                             th:text="#{created_at}">Created At</th>
-                                        <th sec:authorize="hasRole('ADMIN')"
+                                        <th sec:authorize="hasAuthority('DESTINATION_REPORTS')"
                                             class="min-w-[150px] border border-gray-300 p-3 text-center text-gray-700 dark:border-gray-600 dark:text-gray-200"
                                             th:text="#{created_by}">Created By</th>
                                     </tr>
@@ -411,7 +411,7 @@
                                             th:text="${item.note}" th:title="${item.note}"></td>
                                         <td class="border border-gray-300 p-3 text-center text-gray-600 dark:border-gray-700 dark:text-gray-300"
                                             th:text="${#temporals.format(item.createdAt, 'MMM dd, yyyy HH:mm a')}"></td>
-                                        <td sec:authorize="hasRole('ADMIN')"
+                                        <td sec:authorize="hasAuthority('DESTINATION_REPORTS')"
                                             class="border border-gray-300 p-3 text-center text-gray-600 dark:border-gray-700 dark:text-gray-300"
                                             th:text="${item.createdBy != null ? item.createdBy.fullName : '-'}"></td>
                                     </tr>

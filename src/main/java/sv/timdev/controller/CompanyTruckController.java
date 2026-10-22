@@ -210,6 +210,7 @@ public class CompanyTruckController {
     }
 
     @GetMapping("/create")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('COMPANY_TRUCK_CREATE')")
     public String createForm(@RequestParam(name = "truck_id", required = false) Long truckId, Model model) {
         CompanyTruckRequestDTO dto = new CompanyTruckRequestDTO();
         if (truckId != null) {
@@ -226,6 +227,7 @@ public class CompanyTruckController {
 
     // --- Edit Form ---
     @GetMapping("/edit/{id}")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('COMPANY_TRUCK_UPDATE')")
     public String editForm(@PathVariable Long id, Model model, RedirectAttributes redirectAttributes) {
         CompanyTruck companyTruck = service.getTruckById(id);
         if (companyTruck.getReviseStatus() == ReviseStatus.REVISED) {
@@ -245,6 +247,7 @@ public class CompanyTruckController {
 
     // --- Save or Update ---
     @PostMapping("/save")
+    @org.springframework.security.access.prepost.PreAuthorize("(#dto.id == null and hasAuthority('COMPANY_TRUCK_CREATE')) or (#dto.id != null and hasAuthority('COMPANY_TRUCK_UPDATE'))")
     public String saveTruck(@ModelAttribute("truckDto") CompanyTruckRequestDTO dto,
             RedirectAttributes redirectAttributes, @AuthenticationPrincipal CustomUserDetails userDetails,
             Model model) {
@@ -291,6 +294,7 @@ public class CompanyTruckController {
     }
 
     @GetMapping("/delete/{id}")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('COMPANY_TRUCK_DELETE')")
     public String delete(@PathVariable Long id, Model model, RedirectAttributes redirectAttributes) {
         try {
             Optional<CompanyTruck> truckOpt = service.findById(id);
@@ -327,6 +331,7 @@ public class CompanyTruckController {
     }
 
     @GetMapping("/import")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('COMPANY_TRUCK_CREATE')")
     public String showImportForm() {
         return "company-trucks/import";
     }
@@ -339,6 +344,7 @@ public class CompanyTruckController {
     }
 
     @PostMapping("/import")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('COMPANY_TRUCK_CREATE')")
     public String importExcel(@RequestParam("file") MultipartFile file,
             RedirectAttributes redirectAttributes,
             @AuthenticationPrincipal CustomUserDetails userDetails) {

@@ -70,7 +70,7 @@ public class DestinationSettingController {
     }
 
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('DESTINATION_SETTINGS')")
+    @PreAuthorize("hasAuthority('DESTINATION_SETTINGS')")
     @GetMapping
     public Object index(
         @RequestParam(value = "search", defaultValue = "") String search,
@@ -157,7 +157,7 @@ public class DestinationSettingController {
         return "destination-settings/index :: results";
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('DESTINATION_SETTINGS')")
+    @PreAuthorize("hasAuthority('DESTINATION_SETTINGS')")
     @GetMapping("/ajax/codes")
     @ResponseBody
     public DestinationSettingService.CodeOptions codes(@RequestParam(defaultValue = "0") int offset) {
@@ -228,7 +228,7 @@ public class DestinationSettingController {
     }
 
     // Export selected items
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('DESTINATION_SETTINGS')")
+    @PreAuthorize("hasAuthority('DESTINATION_SETTINGS')")
     @PostMapping("/export-selected")
     @ResponseBody
     public ResponseEntity<?> exportSelected(@RequestParam("selectedIds") String selectedIds, HttpServletResponse response) {
@@ -288,7 +288,7 @@ public class DestinationSettingController {
     }
 
     // Export all items
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('DESTINATION_SETTINGS')")
+    @PreAuthorize("hasAuthority('DESTINATION_SETTINGS')")
     @GetMapping("/export-all")
     public void exportAll(HttpServletResponse response) throws IOException {
         List<DestinationSetting> destinations = service.getAllFiltered("", Sort.by("id").ascending());

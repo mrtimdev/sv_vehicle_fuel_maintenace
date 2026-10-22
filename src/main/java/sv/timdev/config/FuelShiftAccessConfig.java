@@ -22,7 +22,7 @@ public class FuelShiftAccessConfig implements WebMvcConfigurer {
                 if (auth == null || !(auth.getPrincipal() instanceof CustomUserDetails principal)) return true;
                 String path = request.getRequestURI().substring(request.getContextPath().length());
                 if (shifts.assignedCabinets(principal.getUser()).isEmpty()) {
-                    if (principal.getUser().getRole() == sv.timdev.enums.RoleType.ADMIN || !setting.isRequireFuelCabinetSetup()) return true;
+                    if (shifts.supervisor(principal.getUser()) || !setting.isRequireFuelCabinetSetup()) return true;
                     response.sendRedirect(request.getContextPath()+"/fuel-shifts?setupRequired=true&returnTo="+URLEncoder.encode(path,StandardCharsets.UTF_8));
                     return false;
                 }

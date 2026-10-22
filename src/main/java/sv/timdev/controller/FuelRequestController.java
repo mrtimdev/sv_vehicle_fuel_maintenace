@@ -93,7 +93,7 @@ public class FuelRequestController {
     ) throws IOException {
 
         Long createdBy = null;
-        if (!permissionChecker.hasRole("ADMIN")) {
+        if (!permissionChecker.hasAny("FUEL_REQUEST_CREATE", "FUEL_REQUEST_UPDATE", "FUEL_REQUEST_DELETE")) {
             User user = currentUser.getUser();
             createdBy = user.getId();
         }
@@ -164,7 +164,7 @@ public class FuelRequestController {
     ) throws IOException {
 
         Long createdBy = null;
-        if (!permissionChecker.hasRole("ADMIN")) {
+        if (!permissionChecker.hasAny("FUEL_REQUEST_CREATE", "FUEL_REQUEST_UPDATE", "FUEL_REQUEST_DELETE")) {
             User user = currentUser.getUser();
             createdBy = user.getId();
         }

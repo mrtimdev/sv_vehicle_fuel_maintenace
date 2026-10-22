@@ -22,7 +22,7 @@ import sv.timdev.repository.PermissionRepository;
 
 @Controller
 @RequestMapping("/admin/permissions")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('PERMISSION_MANAGE')")
 @RequiredArgsConstructor
 public class PermissionAdministrationController {
     private final PermissionRepository permissions;

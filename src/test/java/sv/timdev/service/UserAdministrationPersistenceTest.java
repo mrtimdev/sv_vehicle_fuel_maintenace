@@ -24,9 +24,13 @@ import sv.timdev.repository.*;
 class UserAdministrationPersistenceTest {
     @Configuration @EntityScan(basePackageClasses=User.class)
     @EnableJpaRepositories(basePackageClasses=UserRepository.class)
-    @Import({UserAdministrationService.class,PermissionDeletionService.class}) static class Config {}
+    @Import({UserAdministrationService.class,PermissionDeletionService.class,AccountProfileService.class}) static class Config {
+        @Bean org.springframework.security.crypto.password.PasswordEncoder encoder(){return new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();}
+    }
     @Autowired UserAdministrationService service;
     @Autowired PermissionDeletionService deletion;
+    @Autowired AccountProfileService profiles;
+    @Autowired org.springframework.security.crypto.password.PasswordEncoder encoder;
     @Autowired UserRepository users;
     @Autowired PermissionRepository permissions;
     @Autowired jakarta.persistence.EntityManager em;
@@ -35,6 +39,14 @@ class UserAdministrationPersistenceTest {
         user.setFirstName("Sok"); user.setLastName("Chan"); user.setPhoneNumber("0123456"); return users.saveAndFlush(user);
     }
     private Permission permission(String name) { var p = new Permission(); p.setName(name); p.setDisplayName(name); return permissions.saveAndFlush(p); }
+    @Test void ownCredentialUpdatePersistsHashAndVersionWithoutChangingPrivileges() {
+        var account=user("profile-owner",RoleType.USER,true);account.setPassword(encoder.encode("old-password"));var access=permission("COMPANY_TRUCK_VIEW");account.setPermissions(new HashSet<>(Set.of(access)));users.saveAndFlush(account);
+        var oldPrincipal=new sv.timdev.dto.CustomUserDetails(account);
+        var form=profiles.form(account.getId());form.setUsername("updated-owner");form.setCurrentPassword("old-password");form.setNewPassword("new-password");form.setConfirmPassword("new-password");
+        var errors=new org.springframework.validation.BeanPropertyBindingResult(form,"profile");assertTrue(profiles.update(account.getId(),form,errors));assertFalse(errors.hasErrors());em.flush();em.clear();
+        var saved=users.findById(account.getId()).orElseThrow();assertEquals("updated-owner",saved.getUsername());assertTrue(encoder.matches("new-password",saved.getPassword()));assertFalse(encoder.matches("old-password",saved.getPassword()));
+        assertEquals(0,oldPrincipal.getPermissionVersion());assertEquals(1,saved.getPermissionVersion());assertEquals(RoleType.USER,saved.getRole());assertTrue(saved.isActive());assertEquals(Set.of(access.getId()),saved.getPermissions().stream().map(sv.timdev.entity.Permission::getId).collect(java.util.stream.Collectors.toSet()));
+    }
     @Test void deleteChecksActualUserAssignmentsAndAllowsUnassignedPermissions() {
         var assigned=permission("ASSIGNED");var free=permission("FREE");var account=user("permission-holder",RoleType.USER,false);
         account.setPermissions(new HashSet<>(Set.of(assigned)));users.saveAndFlush(account);

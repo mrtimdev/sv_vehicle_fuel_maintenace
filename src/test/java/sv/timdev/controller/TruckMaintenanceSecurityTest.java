@@ -63,7 +63,7 @@ class TruckMaintenanceSecurityTest {
   var date=LocalDate.of(2026,10,7);assertEquals("redirect:/truck-maintenance/change-status",c.status(1L,TruckMaintenanceStatus.OPENED,"Reason",date,"opening",authentication(),new RedirectAttributesModelMap()));verify(context.getBean(TruckMaintenanceService.class)).changeStatus(1L,TruckMaintenanceStatus.OPENED,"Reason",date,"user",false);
  }
  @Test void adminRetainsFullStatusAccessWithoutExplicitPermissions(){
-  auth("ROLE_ADMIN");var c=context.getBean(TruckMaintenanceController.class);assertEquals("truck-maintenance/import-modal :: form",c.importModal());assertEquals("truck-maintenance/form",c.create(new ExtendedModelMap()));assertEquals("truck-maintenance/index",c.changeRequests(new sv.timdev.dto.TruckMaintenanceFilter(),new ExtendedModelMap(),authentication()));
+  auth("ROLE_ADMIN","TRUCK_MAINTENANCE_MANAGE");var c=context.getBean(TruckMaintenanceController.class);assertEquals("truck-maintenance/import-modal :: form",c.importModal());assertEquals("truck-maintenance/form",c.create(new ExtendedModelMap()));assertEquals("truck-maintenance/index",c.changeRequests(new sv.timdev.dto.TruckMaintenanceFilter(),new ExtendedModelMap(),authentication()));
   assertEquals("redirect:/truck-maintenance",c.status(1L,TruckMaintenanceStatus.CLOSED,"",null,"records",authentication(),new RedirectAttributesModelMap()));verify(context.getBean(TruckMaintenanceService.class)).changeStatus(1L,TruckMaintenanceStatus.CLOSED,"",null,"user",true);
  }
  @Test void openedPermissionOnlyAllowsOpenedListAndReadOnlyDetails(){

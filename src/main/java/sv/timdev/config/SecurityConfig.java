@@ -51,6 +51,8 @@ public class SecurityConfig {
     @Autowired
     private UserRepository users;
 
+    @Autowired private sv.timdev.service.MenuAccessService menuAccess;
+
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
             CustomUserDetailsService customUserDetailsService,
@@ -82,41 +84,16 @@ public class SecurityConfig {
                                 "/error")
                         .permitAll()
 
-                        // Match restricted pages before the catch-all role rule.
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/fuel-shifts", "/fuel-shifts/**",
-                                "/company-trucks/user-record", "/company-trucks/user-record/**",
-                                "/company-small-trucks/user-record", "/company-small-trucks/user-record/**")
-                        .hasAnyAuthority("ROLE_ADMIN", "ROLE_MANAGER", "COMPANY_TRUCK_VIEW")
-
-                        // API endpoints
+                        .requestMatchers("/account", "/account/**", "/admin/users/profile").authenticated()
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/api/v1/**").authenticated()
-                        .requestMatchers("/api/v1/**")
-                        .hasAnyRole(
-                                RoleType.ADMIN.toString(),
-                                RoleType.MANAGER.toString(),
-                                RoleType.USER.toString()
-
-                        )
-
-                        // Web endpoints
-                        .requestMatchers("/**")
-                        .hasAnyRole(
-                                RoleType.ADMIN.toString(),
-                                RoleType.MANAGER.toString(),
-                                RoleType.USER.toString()
-
-                        )
-                        .requestMatchers("/api/v1/auth/**").permitAll()
-                        .requestMatchers("/api/v1/**").authenticated()
-
-                        .requestMatchers("/ws/**").permitAll()
-
-                        .anyRequest().authenticated())
+                        .anyRequest().access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(
+                                menuAccess.allowed(authentication.get(),context.getRequest().getServletPath()))))
 
                 .csrf(csrf -> csrf
                         .ignoringRequestMatchers("/auth/logout", "/api/v1/**", "/api/destination-invoices/**", "/ws/**"))
+
+                .exceptionHandling(errors -> errors.accessDeniedHandler(new LoginCsrfAccessDeniedHandler()))
 
                 // Form login
                 .formLogin(form -> form

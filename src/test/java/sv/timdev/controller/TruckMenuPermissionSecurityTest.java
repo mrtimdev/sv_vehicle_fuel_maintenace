@@ -42,7 +42,7 @@ class TruckMenuPermissionSecurityTest {
     @BeforeEach void setup() { context = new AnnotationConfigApplicationContext(Config.class); }
     @AfterEach void cleanup() { SecurityContextHolder.clearContext(); context.close(); }
 
-    @ParameterizedTest @ValueSource(strings = {"ROLE_USER", "ROLE_MANAGER"})
+    @ParameterizedTest @ValueSource(strings = {"ROLE_USER", "ROLE_MANAGER", "ROLE_ADMIN"})
     void blocksEveryModuleEndpointWhenPermissionIsAbsent(String role) {
         authenticate(role, "COMPANY_TRUCK_VIEW");
         for (Class<?> type : List.of(DuplicateDataController.class, TruckRevisionController.class, TemporaryCompanyTruckController.class, TemporaryCompanySmallTruckController.class, TemporaryLinkedTruckDetailsController.class)) {
@@ -56,7 +56,7 @@ class TruckMenuPermissionSecurityTest {
         }
     }
 
-    @ParameterizedTest @ValueSource(strings = {"ROLE_USER", "ROLE_MANAGER"})
+    @ParameterizedTest @ValueSource(strings = {"ROLE_USER", "ROLE_MANAGER", "ROLE_ADMIN"})
     void eachPermissionOpensOnlyItsOwnModule(String role) {
         var revisions = context.getBean(TruckRevisionController.class);
         var big = context.getBean(TemporaryCompanyTruckController.class);
@@ -73,11 +73,11 @@ class TruckMenuPermissionSecurityTest {
     }
 
     @org.junit.jupiter.api.Test
-    void administratorsRetainAccessWithoutExplicitPermissions() {
+    void administratorRoleAloneDoesNotBypassPermissions() {
         authenticate("ROLE_ADMIN");
-        assertEquals("truck-revisions/index", context.getBean(TruckRevisionController.class).index());
-        assertEquals("temporary/company-trucks/import", context.getBean(TemporaryCompanyTruckController.class).importForm());
-        assertEquals("temporary/company-small-trucks/import", context.getBean(TemporaryCompanySmallTruckController.class).importForm());
+        assertThrows(AccessDeniedException.class,() -> context.getBean(TruckRevisionController.class).index());
+        assertThrows(AccessDeniedException.class,() -> context.getBean(TemporaryCompanyTruckController.class).importForm());
+        assertThrows(AccessDeniedException.class,() -> context.getBean(TemporaryCompanySmallTruckController.class).importForm());
     }
 
     @ParameterizedTest
@@ -90,8 +90,8 @@ class TruckMenuPermissionSecurityTest {
         var model = new org.springframework.ui.ExtendedModelMap();
         var redirect = new org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap();
         var user = new sv.timdev.dto.CustomUserDetails(new sv.timdev.entity.User());
-        boolean canEdit = permission.equals("ROLE_ADMIN") || permission.endsWith("_UPDATE");
-        boolean canDelete = permission.equals("ROLE_ADMIN") || permission.endsWith("_DELETE");
+        boolean canEdit = permission.endsWith("_UPDATE");
+        boolean canDelete = permission.endsWith("_DELETE");
         for (var status : sv.timdev.dto.Status.values()) {
             var dto = new sv.timdev.dto.TemporaryCompanyTruckRequestDTO(); dto.setId(7L); dto.setStatus(status);
             var errors = new org.springframework.validation.BeanPropertyBindingResult(dto, "truckDto");
@@ -143,8 +143,8 @@ class TruckMenuPermissionSecurityTest {
         var model = new org.springframework.ui.ExtendedModelMap();
         var redirect = new org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap();
         var user = new sv.timdev.dto.CustomUserDetails(new sv.timdev.entity.User());
-        boolean canEdit = permission.equals("ROLE_ADMIN") || permission.endsWith("_UPDATE");
-        boolean canDelete = permission.equals("ROLE_ADMIN") || permission.endsWith("_DELETE");
+        boolean canEdit = permission.endsWith("_UPDATE");
+        boolean canDelete = permission.endsWith("_DELETE");
         for (var status : sv.timdev.dto.Status.values()) {
             var dto = new sv.timdev.dto.TemporaryCompanySmallTruckRequestDTO(); dto.setId(7L); dto.setStatus(status);
             var errors = new org.springframework.validation.BeanPropertyBindingResult(dto, "truckDto");
@@ -208,7 +208,8 @@ class TruckMenuPermissionSecurityTest {
         assertThrows(AccessDeniedException.class, () -> controller.check(1L, 1, principal));
         assertThrows(AccessDeniedException.class, () -> controller.clear(1L, 1, principal));
         verify(service, never()).review(any(), anyInt(), anyBoolean(), any());
-        authenticate("ROLE_ADMIN");
+        var review=new sv.timdev.entity.Permission();review.setName("DUPLICATE_DATA_REVIEW");account.setPermissions(java.util.Set.of(review));
+        authenticate("ROLE_USER","DUPLICATE_DATA_ACCESS","DUPLICATE_DATA_REVIEW");
         assertEquals("duplicate-data/index", controller.index(model, principal));
         assertEquals(true, model.get("canManage"));
         controller.check(1L, 1, principal); controller.clear(1L, 2, principal);

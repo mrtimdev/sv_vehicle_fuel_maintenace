@@ -16,13 +16,14 @@ import sv.timdev.service.TruckIndexOperations;
 
 @RestController
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN','MANAGER') or hasAuthority('COMPANY_TRUCK_VIEW')")
+@PreAuthorize("hasAnyAuthority('COMPANY_TRUCK_CREATE','COMPANY_TRUCK_UPDATE','COMPANY_TRUCK_DELETE','COMPANY_TRUCK_VIEW')")
 public class TruckIndexAjaxController {
     private final TruckIndexOperations operations;
     private final CompanyTruckController big;
     private final CompanySmallTruckController small;
     private final sv.timdev.service.TruckReportClearService clearService;
     public record Selection(List<Long> ids) {}
+    @PreAuthorize("hasAuthority('COMPANY_TRUCK_DELETE')")
     @PostMapping({"/company-trucks/ajax/delete","/company-small-trucks/ajax/delete"})
     public Map<String,Object> delete(@RequestBody Selection selection,jakarta.servlet.http.HttpServletRequest request) {
         int count=request.getServletPath().startsWith("/company-small-trucks/") ? operations.deleteSmall(selection.ids()) : operations.deleteBig(selection.ids());
@@ -41,7 +42,7 @@ public class TruckIndexAjaxController {
         if(request.getServletPath().startsWith("/company-small-trucks/")) small.exportCompanySmallTrucksReportToExcel(operations.smallExport(filter,scope,page,size,ids),response);
         else big.exportCompanyTrucksReportToExcel(operations.bigExport(filter,scope,page,size,ids),response);
     }
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('COMPANY_TRUCK_STATUS_UPDATE')")
     @PostMapping("/company-small-trucks/ajax/clear/{id}")
     public Map<String,String> clearSmall(@PathVariable Long id, @AuthenticationPrincipal CustomUserDetails user) {
         clearService.clearSmall(id,user.getUser());

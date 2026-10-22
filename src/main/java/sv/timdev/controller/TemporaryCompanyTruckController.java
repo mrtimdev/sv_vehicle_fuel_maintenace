@@ -34,7 +34,7 @@ import sv.timdev.util.TemporaryCompanyTruckExcelReader;
 
 @Controller
 @RequestMapping("/temporary/company-trucks")
-@PreAuthorize("hasRole('ADMIN') or hasAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS')")
+@PreAuthorize("hasAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS')")
 public class TemporaryCompanyTruckController {
     private static final String BASE = "/temporary/company-trucks";
     private final TemporaryCompanyTruckService service;
@@ -114,14 +114,14 @@ public class TemporaryCompanyTruckController {
     }
 
     @GetMapping("/edit/{id}")
-    @PreAuthorize("hasRole('ADMIN') or (hasAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_TRUCK_UPDATE'))")
+    @PreAuthorize("(hasAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_TRUCK_UPDATE'))")
     public String edit(@PathVariable Long id, Model model) {
         model.addAttribute("truckDto", service.getForm(id));
         return form(model);
     }
 
     @PostMapping("/save")
-    @PreAuthorize("hasRole('ADMIN') or (hasAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS') and (#dto.id == null or hasAuthority('TEMPORARY_COMPANY_TRUCK_UPDATE')))")
+    @PreAuthorize("(hasAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS') and (#dto.id == null or hasAuthority('TEMPORARY_COMPANY_TRUCK_UPDATE')))")
     public String save(@Valid @ModelAttribute("truckDto") TemporaryCompanyTruckRequestDTO dto,
             BindingResult errors, @AuthenticationPrincipal CustomUserDetails userDetails,
             Model model, RedirectAttributes redirectAttributes) {
@@ -146,7 +146,7 @@ public class TemporaryCompanyTruckController {
     }
 
     @PostMapping("/delete/{id}")
-    @PreAuthorize("hasRole('ADMIN') or (hasAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_TRUCK_DELETE'))")
+    @PreAuthorize("(hasAuthority('TEMPORARY_COMPANY_TRUCK_ACCESS') and hasAuthority('TEMPORARY_COMPANY_TRUCK_DELETE'))")
     public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         service.delete(id);
         redirectAttributes.addFlashAttribute("success", "Temporary company truck entry deleted successfully");

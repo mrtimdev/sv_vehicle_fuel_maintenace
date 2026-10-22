@@ -330,6 +330,10 @@
                         </div>
                     </div>
 
+                    <div th:if="${param.formExpired}" role="alert" class="mb-5 rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+                        Your sign-in form expired. Please enter your credentials and sign in again.
+                    </div>
+                    <div th:if="${param.accountUpdated}" role="status" class="mb-5 rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">Your account credentials have been updated. Please sign in again.</div>
                     <!-- Login Form -->
                     <form th:action="@{/auth/login}" method="post" id="loginForm" class="space-y-5">
 

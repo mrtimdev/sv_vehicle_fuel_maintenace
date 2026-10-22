@@ -11,10 +11,10 @@ public class TruckMaintenanceGarageController {
     private final CompanyTruckGarageArrivalService arrivals;
     private final org.springframework.context.MessageSource messages;
     @PostMapping("/company-trucks/user-record/{id}/garage-arrival")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER') or hasAuthority('COMPANY_TRUCK_VIEW')")
+    @PreAuthorize("hasAuthority('COMPANY_TRUCK_VIEW')")
     public Map<String,Object> notifyBigArrival(@PathVariable Long id,java.util.Locale locale){return response(arrivals.notifyBigArrival(id),locale);}
     @PostMapping("/company-small-trucks/user-record/{id}/garage-arrival")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER') or hasAuthority('COMPANY_TRUCK_VIEW')")
+    @PreAuthorize("hasAuthority('COMPANY_TRUCK_VIEW')")
     public Map<String,Object> notifySmallArrival(@PathVariable Long id,java.util.Locale locale){return response(arrivals.notifySmallArrival(id),locale);}
     private Map<String,Object> response(sv.timdev.service.TruckMaintenanceGarageNotificationService.Notice notice,java.util.Locale locale){
         var formatted=notice.arrivedAt().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd hh:mm a",java.util.Locale.ENGLISH));

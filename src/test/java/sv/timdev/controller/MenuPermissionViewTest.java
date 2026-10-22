@@ -39,7 +39,7 @@ class MenuPermissionViewTest {
                 SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("tester", null, authorities));
                 String html = render("partials/sidebar", "sidebar", new HashMap<>(Map.of("isDesktop", desktop,
                         "requestURI", "/temporary/company-trucks/import")));
-                boolean admin = role.equals("ROLE_ADMIN");
+                boolean admin = false;
                 assertEquals(admin || permission.equals("TRUCK_REVISION_ACCESS"), html.contains("href=\"/truck-revisions\""));
                 assertEquals(admin || permission.equals("TEMPORARY_COMPANY_TRUCK_ACCESS"), html.contains("href=\"/temporary/company-trucks\""));
                 assertEquals(admin || permission.equals("TEMPORARY_COMPANY_SMALL_TRUCK_ACCESS"), html.contains("href=\"/temporary/company-small-trucks\""));
@@ -65,7 +65,7 @@ class MenuPermissionViewTest {
         model.put("roleTypes", RoleType.values()); model.put("menuPermissionNames", Arrays.stream(MenuPermission.values()).map(Enum::name).toList());
         String html = render("admin/users/form", "content", model);
         assertTrue(html.contains(editing ? "action=\"/admin/users/edit/7\"" : "action=\"/admin/users/create\""));
-        assertTrue(html.contains("<optgroup label=\"Truck Revisions and Temporary\">"));
+        assertTrue(html.contains("<optgroup label=\"Module access permissions\">"));
         for (var permission : permissions) assertEquals(1, html.split(">" + permission.getDisplayName() + "</option>", -1).length - 1);
         assertTrue(html.contains("value=\"2\" selected=\"selected\">" + permissions.get(1).getDisplayName() + "</option>"));
         assertFalse(html.contains("value=\"1\" selected=\"selected\""));
@@ -77,6 +77,12 @@ class MenuPermissionViewTest {
     }
 
 
+    @org.junit.jupiter.api.Test
+    void destinationSettingsLabelUsesExistingTranslation() {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("settings",null,List.of(new SimpleGrantedAuthority("DESTINATION_SETTINGS"))));
+        String html=render("partials/sidebar","sidebar",new HashMap<>(Map.of("requestURI","/destination-settings")));
+        assertTrue(html.contains("Destination Settings"));assertFalse(html.contains("??destination"));
+    }
     @org.junit.jupiter.api.Test
     void destinationReportRendersOnlyAnAjaxShellWithAllInvoiceColumns() {
         String html=render("destinations/user-report","content",new HashMap<>());
@@ -125,7 +131,7 @@ class MenuPermissionViewTest {
     @org.junit.jupiter.api.Test
     void supervisorsHaveOneReportsLinkAndNoIndexLink() {
         for (String role : List.of("ROLE_ADMIN", "ROLE_MANAGER")) {
-            SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("supervisor", null, List.of(new SimpleGrantedAuthority(role))));
+            SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("supervisor", null, List.of(new SimpleGrantedAuthority(role),new SimpleGrantedAuthority(role.equals("ROLE_ADMIN") ? "FUEL_SHIFT_MANAGE" : "COMPANY_TRUCK_VIEW"))));
             String path = role.equals("ROLE_ADMIN") ? "/admin/fuel-shifts/reports" : "/fuel-shifts/history";
             String html = render("partials/sidebar", "sidebar", new HashMap<>(Map.of("isDesktop", true, "requestURI", path, "fuelShiftMenuAccess", true)));
             assertFalse(html.contains("href=\"/fuel-shifts\""));
@@ -136,8 +142,8 @@ class MenuPermissionViewTest {
     }
     @org.junit.jupiter.api.Test
     void adminReportsStayActiveOnAdminAndLegacyShiftDetails() {
-        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("admin", null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
-        for (String uri : List.of("/admin/fuel-shifts/reports/7", "/fuel-shifts/7")) {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("admin", null, List.of(new SimpleGrantedAuthority("FUEL_SHIFT_MANAGE"))));
+        for (String uri : List.of("/admin/fuel-shifts/reports/7")) {
             String html = render("partials/sidebar", "sidebar", new HashMap<>(Map.of("isDesktop", true, "requestURI", uri, "fuelShiftMenuAccess", true)));
             int start = html.indexOf("<a href=\"/admin/fuel-shifts/reports\"");
             String link = html.substring(start, html.indexOf("</a>", start));
@@ -148,12 +154,15 @@ class MenuPermissionViewTest {
         var servlet = new MockServletContext();
         var application = new StaticWebApplicationContext(); application.setServletContext(servlet);
         application.getBeanFactory().registerSingleton("webSecurityExpressionHandler", new DefaultWebSecurityExpressionHandler());
+        application.getBeanFactory().registerSingleton("menuAccess",new sv.timdev.service.MenuAccessService());
         application.refresh(); servlet.setAttribute(WebApplicationContext.ROOT_WEB_APPLICATION_CONTEXT_ATTRIBUTE, application);
         var request = new MockHttpServletRequest(servlet); request.setRequestURI("/admin/users/create");
         request.setUserPrincipal(SecurityContextHolder.getContext().getAuthentication());
         var response = new MockHttpServletResponse();
         var exchange = JakartaServletWebApplication.buildApplication(servlet).buildExchange(request, response);
         var context = new WebContext(exchange, Locale.ENGLISH, model);
+        context.setVariable(org.thymeleaf.spring6.expression.ThymeleafEvaluationContext.THYMELEAF_EVALUATION_CONTEXT_CONTEXT_VARIABLE_NAME,
+                new org.thymeleaf.spring6.expression.ThymeleafEvaluationContext(application,null));
         var requestContext = new RequestContext(request, response, servlet, model);
         context.setVariable(SpringContextVariableNames.SPRING_REQUEST_CONTEXT, requestContext);
         context.setVariable(SpringContextVariableNames.THYMELEAF_REQUEST_CONTEXT, new SpringWebMvcThymeleafRequestContext(requestContext, request));

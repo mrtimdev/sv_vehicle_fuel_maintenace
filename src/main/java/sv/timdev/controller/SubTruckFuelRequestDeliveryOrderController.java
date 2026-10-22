@@ -37,7 +37,7 @@ public class SubTruckFuelRequestDeliveryOrderController {
     public record Details(String number, String attachmentName, boolean imageAttachment) {}
 
     @PostMapping(value = "/sub-trucks/{id}/delivery-order", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER') or hasAnyAuthority('SUB_TRUCK_CREATE', 'SUB_TRUCK_Fill')")
+    @PreAuthorize("hasAnyAuthority('SUB_TRUCK_CREATE', 'SUB_TRUCK_Fill')")
     public Details saveSubTruck(@PathVariable Long id, @RequestParam String doNumber,
             @RequestParam(required = false) List<MultipartFile> attachment,
             @AuthenticationPrincipal CustomUserDetails principal) throws IOException {
@@ -45,7 +45,7 @@ public class SubTruckFuelRequestDeliveryOrderController {
     }
 
     @PostMapping(value = "/fuel-requests/{id}/delivery-order", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER') or hasAnyAuthority('FUEL_REQUEST_VIEW', 'FUEL_REQUEST_USER_RECORD')")
+    @PreAuthorize("hasAnyAuthority('FUEL_REQUEST_VIEW', 'FUEL_REQUEST_USER_RECORD')")
     public Details saveFuelRequest(@PathVariable Long id, @RequestParam String doNumber,
             @RequestParam(required = false) List<MultipartFile> attachment,
             @AuthenticationPrincipal CustomUserDetails principal) throws IOException {
@@ -53,25 +53,25 @@ public class SubTruckFuelRequestDeliveryOrderController {
     }
 
     @GetMapping("/sub-trucks/{id}/delivery-order/attachment")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER') or hasAnyAuthority('SUB_TRUCK_CREATE', 'SUB_TRUCK_Fill')")
+    @PreAuthorize("hasAnyAuthority('SUB_TRUCK_CREATE', 'SUB_TRUCK_Fill')")
     public ResponseEntity<byte[]> subTruckAttachment(@PathVariable Long id) throws IOException {
         return attachment(ReportType.SUB_TRUCK, id);
     }
 
     @GetMapping("/fuel-requests/{id}/delivery-order/attachment")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER') or hasAnyAuthority('FUEL_REQUEST_VIEW', 'FUEL_REQUEST_USER_RECORD')")
+    @PreAuthorize("hasAnyAuthority('FUEL_REQUEST_VIEW', 'FUEL_REQUEST_USER_RECORD')")
     public ResponseEntity<byte[]> fuelRequestAttachment(@PathVariable Long id) throws IOException {
         return attachment(ReportType.FUEL_REQUEST, id);
     }
 
     @GetMapping("/sub-trucks/{id}/delivery-order/image")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER') or hasAnyAuthority('SUB_TRUCK_CREATE', 'SUB_TRUCK_Fill')")
+    @PreAuthorize("hasAnyAuthority('SUB_TRUCK_CREATE', 'SUB_TRUCK_Fill')")
     public ResponseEntity<byte[]> subTruckImage(@PathVariable Long id) throws IOException {
         return image(ReportType.SUB_TRUCK, id);
     }
 
     @GetMapping("/fuel-requests/{id}/delivery-order/image")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER') or hasAnyAuthority('FUEL_REQUEST_VIEW', 'FUEL_REQUEST_USER_RECORD')")
+    @PreAuthorize("hasAnyAuthority('FUEL_REQUEST_VIEW', 'FUEL_REQUEST_USER_RECORD')")
     public ResponseEntity<byte[]> fuelRequestImage(@PathVariable Long id) throws IOException {
         return image(ReportType.FUEL_REQUEST, id);
     }

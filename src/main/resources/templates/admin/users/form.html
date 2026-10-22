@@ -109,7 +109,7 @@
                                     style="width: 100%;"
                                     class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
 
-                                <optgroup label="Truck Revisions and Temporary">
+                                <optgroup label="Module access permissions">
                                     <option th:each="perm : ${permissions}" th:if="${#lists.contains(menuPermissionNames, perm.name)}"
                                             th:value="${perm.id}" th:text="${perm.displayName}"
                                             th:selected="${#lists.contains(user.permissions.![id], perm.id)}"></option>

@@ -370,7 +370,7 @@
                                             class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700"
                                             th:text="#{changed_by}">Changed By</th>
 
-                                        <th:block sec:authorize="hasRole('ADMIN')">
+                                        <th:block sec:authorize="hasAnyAuthority('FUEL_REQUEST_CREATE','FUEL_REQUEST_UPDATE','FUEL_REQUEST_DELETE')">
                                             <th style="width: 100px;"
                                                 class="p-3 text-center text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700 bg-yellow-500"
                                                 th:text="#{created_at}">Created At</th>
@@ -444,7 +444,7 @@
                                         <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
                                             th:text="${st.changedBy?.fullName}"></td>
 
-                                        <th:block sec:authorize="hasRole('ADMIN')">
+                                        <th:block sec:authorize="hasAnyAuthority('FUEL_REQUEST_CREATE','FUEL_REQUEST_UPDATE','FUEL_REQUEST_DELETE')">
                                             <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
                                                 th:text="${#temporals.format(st.createdAt, 'MMM dd, yyyy HH:mm a')}">
                                             </td>
@@ -483,7 +483,7 @@
                                             <span th:unless="${st.status.name() == 'APPROVED'}">—</span>
                                         </td>
 
-                                        <td sec:authorize="hasRole('ADMIN')" class="p-3 text-center scr scr-0">
+                                        <td sec:authorize="hasAnyAuthority('FUEL_REQUEST_CREATE','FUEL_REQUEST_UPDATE','FUEL_REQUEST_DELETE')" class="p-3 text-center scr scr-0">
                                             <div class="relative inline-block text-left">
 
                                                 <button type="button"
@@ -560,7 +560,7 @@
                                         </td>
 
                                         <!-- for user -->
-                                        <td sec:authorize="hasRole('USER')" class="p-3 text-center scr scr-0">
+                                        <td sec:authorize="!hasAnyAuthority('FUEL_REQUEST_CREATE','FUEL_REQUEST_UPDATE','FUEL_REQUEST_DELETE')" class="p-3 text-center scr scr-0">
                                             <div class="relative inline-block text-left">
 
                                                 <button type="button"

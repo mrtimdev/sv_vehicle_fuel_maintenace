@@ -330,7 +330,7 @@
                         <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200">Company Big Trucks Reports
                             Histories
                         </h1>
-                        <a sec:authorize="hasRole('ADMIN') or hasAuthority('DUPLICATE_DATA_ACCESS')"
+                        <a sec:authorize="hasAuthority('DUPLICATE_DATA_ACCESS')"
                             th:href="@{/duplicate-data(query=${query},licensePlate=${licensePlate},reviseStatus=${reviseStatus},clearStatus=${clearStatus},status=${status != null ? status.name() : 'PENDING'},startDate=${startDate != null ? #temporals.format(startDate,'yyyy-MM-dd') : null},endDate=${endDate != null ? #temporals.format(endDate,'yyyy-MM-dd') : null})}"
                             class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700"><i
                                 class="fas fa-copy" aria-hidden="true"></i> Duplicate Data</a>

@@ -58,7 +58,7 @@ public class FuelShiftService {
 
     @Transactional(readOnly = true)
     public boolean cabinetSetupRequired(User user) {
-        return user.getRole() != RoleType.ADMIN && settings.getSetting().isRequireFuelCabinetSetup() && assignedCabinets(user).isEmpty();
+        return !supervisor(user) && settings.getSetting().isRequireFuelCabinetSetup() && assignedCabinets(user).isEmpty();
     }
 
     @Transactional(readOnly = true)
@@ -119,7 +119,7 @@ public class FuelShiftService {
     }
 
     public boolean supervisor(User user) {
-        return user.getRole() == RoleType.ADMIN || user.getRole() == RoleType.MANAGER;
+        return user.getPermissions().stream().anyMatch(p -> "FUEL_SHIFT_MANAGE".equals(p.getName()));
     }
 
     public boolean canOperate(FuelShift shift, User user) {
@@ -339,7 +339,7 @@ public class FuelShiftService {
 
     @Transactional
     public void delete(Long id, User admin) {
-        if (admin.getRole() != RoleType.ADMIN)
+        if (admin.getPermissions().stream().noneMatch(p -> "FUEL_SHIFT_MANAGE".equals(p.getName())))
             throw new AccessDeniedException(
                     message("fuel_shift.delete.denied", "Only an administrator can delete a shift."));
         lock();
@@ -372,7 +372,7 @@ public class FuelShiftService {
         lock();
         var setting = settings.getSetting();
         boolean unassigned = assignedCabinets(user).isEmpty();
-        if (setting.isRequireFuelCabinetSetup() && unassigned && user.getRole() != RoleType.ADMIN)
+        if (setting.isRequireFuelCabinetSetup() && unassigned && !supervisor(user))
             throw new IllegalArgumentException(message("fuel_shift.setup.required_help",
                     "An administrator must assign a fuel cabinet to your account before you can access company-truck fuel records."));
         boolean required = setting.isRequireFuelShift() && !unassigned;

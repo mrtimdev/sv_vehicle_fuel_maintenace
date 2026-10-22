@@ -41,7 +41,7 @@ class PermissionAdministrationControllerTest {
         when(repository.findFirstByName("USER_VIEW")).thenReturn(Optional.empty());
         assertEquals("admin/permissions/form :: saved",controller.remoteSaveNew(form,new BeanPropertyBindingResult(form,"permissionForm"),new ExtendedModelMap()));
     }
-    @Test void pageIsAdminOnly() {
-        assertEquals("hasRole('ADMIN')",PermissionAdministrationController.class.getAnnotation(org.springframework.security.access.prepost.PreAuthorize.class).value());
+    @Test void pageRequiresExplicitPermission() {
+        assertEquals("hasAuthority('PERMISSION_MANAGE')",PermissionAdministrationController.class.getAnnotation(org.springframework.security.access.prepost.PreAuthorize.class).value());
     }
 }

@@ -25,7 +25,7 @@ import sv.timdev.service.TruckRevisionService;
 
 @Controller
 @RequestMapping("/truck-revisions")
-@PreAuthorize("hasRole('ADMIN') or hasAuthority('TRUCK_REVISION_ACCESS')")
+@PreAuthorize("hasAuthority('TRUCK_REVISION_ACCESS')")
 public class TruckRevisionController {
 
     private final TruckRevisionService service;

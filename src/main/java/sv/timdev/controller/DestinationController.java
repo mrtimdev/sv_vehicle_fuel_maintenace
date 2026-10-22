@@ -60,7 +60,7 @@ public class DestinationController {
     private NotificationService notificationService;
     private PermissionChecker permissionChecker;
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyAuthority('DESTINATION_CREATE','DESTINATION_UPDATE','DESTINATION_DELETE')")
     @GetMapping
     public Object index(
             @RequestParam(value = "query", defaultValue = "") String query,
@@ -332,7 +332,7 @@ public class DestinationController {
         return "destinations/index_own_records_report";
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('DESTINATION_VIEW')")
+    @PreAuthorize("hasAuthority('DESTINATION_VIEW')")
     @GetMapping("/{id}/details")
     public String details(@PathVariable Long id, Model model) {
         Destination destination = service.findById(id);
@@ -429,7 +429,7 @@ public class DestinationController {
 
         redirectAttributes.addFlashAttribute("success", setting.getCode() + " | " + setting.getName() + " | "
                 + setting.getDistanceFormat() + " Destination saved successfully!" + " For " + truck.getLicensePlate());
-        if (!permissionChecker.hasRole("ADMIN")) {
+        if (!permissionChecker.hasAny("DESTINATION_CREATE", "DESTINATION_UPDATE", "DESTINATION_DELETE")) {
             return "redirect:/destinations/u";
         }
         return "redirect:/destinations";
@@ -489,7 +489,7 @@ public class DestinationController {
     }
 
     private String destinationListRedirect() {
-        return permissionChecker != null && !permissionChecker.hasRole("ADMIN")
+        return permissionChecker != null && !permissionChecker.hasAny("DESTINATION_CREATE", "DESTINATION_UPDATE", "DESTINATION_DELETE")
                 ? "redirect:/destinations/u" : "redirect:/destinations";
     }
 
@@ -561,7 +561,7 @@ public class DestinationController {
         return "redirect:/destinations/u";
     }
 
-    @PreAuthorize("hasRole('ADMIN') and hasAuthority('DESTINATION_DELETE')")
+    @PreAuthorize("hasAuthority('DESTINATION_DELETE')")
     @PostMapping("/delete-batch")
     public String deleteBatch(@RequestParam("ids") List<Long> ids, RedirectAttributes redirectAttributes) {
         if (ids == null || ids.isEmpty()) {

@@ -15,13 +15,13 @@ import sv.timdev.service.DuplicateDataService;
 
 @Controller
 @RequestMapping("/duplicate-data")
-@PreAuthorize("hasRole('ADMIN') or hasAuthority('DUPLICATE_DATA_ACCESS')")
+@PreAuthorize("hasAuthority('DUPLICATE_DATA_ACCESS')")
 public class DuplicateDataController {
     private final DuplicateDataService service;
     public DuplicateDataController(DuplicateDataService service) { this.service = service; }
     @GetMapping
     public String index(Model model, @AuthenticationPrincipal CustomUserDetails user) {
-        model.addAttribute("canManage", user != null && user.getUser().getRole() == RoleType.ADMIN);
+        model.addAttribute("canManage", user != null && user.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("DUPLICATE_DATA_REVIEW")));
         return "duplicate-data/index";
     }
     @GetMapping("/data") @ResponseBody
@@ -49,10 +49,10 @@ public class DuplicateDataController {
                 page, size, scope, response.getOutputStream());
     }
 
-    @PostMapping("/{id}/check") @ResponseBody @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/{id}/check") @ResponseBody @PreAuthorize("hasAuthority('DUPLICATE_DATA_REVIEW')")
     public DuplicateDataPage.Row check(@PathVariable Long id, @RequestParam(defaultValue = "1") int mode,
             @AuthenticationPrincipal CustomUserDetails user) { return service.review(id, mode, false, user.getUser()); }
-    @PostMapping("/{id}/clear") @ResponseBody @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/{id}/clear") @ResponseBody @PreAuthorize("hasAuthority('DUPLICATE_DATA_REVIEW')")
     public DuplicateDataPage.Row clear(@PathVariable Long id, @RequestParam(defaultValue = "1") int mode,
             @AuthenticationPrincipal CustomUserDetails user) { return service.review(id, mode, true, user.getUser()); }
 }

@@ -15,7 +15,7 @@ import sv.timdev.service.ApplicationSettingService;
 
 @Controller
 @RequestMapping("/settings")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('SETTING_UPDATE')")
 public class ApplicationSettingController {
 
     private final ApplicationSettingService settingService;
@@ -27,6 +27,7 @@ public class ApplicationSettingController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyAuthority('SETTING_VIEW','SETTING_UPDATE')")
     public String index(Model model) {
         model.addAttribute("applicationSetting", settingService.getSetting());
         model.addAttribute("duplicateFieldOptions",sv.timdev.enums.TruckMaintenanceDuplicateField.values());

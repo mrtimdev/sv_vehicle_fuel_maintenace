@@ -34,12 +34,12 @@ class FuelShiftMenuAuthorizationTest {
         assertThrows(AccessDeniedException.class,()->controller.history(principal,0,new ExtendedModelMap()));
         authenticate("ROLE_USER","COMPANY_TRUCK_VIEW");
         assertEquals("fuel-shifts/history",controller.history(principal,0,new ExtendedModelMap()));
-        authenticate("ROLE_ADMIN");assertEquals("fuel-shifts/history",controller.history(principal,0,new ExtendedModelMap()));
-        authenticate("ROLE_MANAGER");assertEquals("fuel-shifts/history",controller.history(principal,0,new ExtendedModelMap()));
+        authenticate("ROLE_USER","FUEL_SHIFT_MANAGE");assertEquals("fuel-shifts/history",controller.history(principal,0,new ExtendedModelMap()));
+        authenticate("ROLE_MANAGER");assertThrows(AccessDeniedException.class,()->controller.history(principal,0,new ExtendedModelMap()));
     }
     @Test void cabinetSetupAndImageExportsAreAdminOnly() {
         var controller=context.getBean(AdminFuelShiftController.class);
-        for(String role:List.of("ROLE_USER","ROLE_MANAGER")) {
+        for(String role:List.of("ROLE_USER","ROLE_MANAGER","ROLE_ADMIN")) {
             authenticate(role,"COMPANY_TRUCK_VIEW");
             assertThrows(AccessDeniedException.class,()->context.getBean(ApplicationSettingController.class).updateFuelCabinetSetup(true,new CustomUserDetails(new User()),new org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap()));
             assertThrows(AccessDeniedException.class,()->context.getBean(AdminFuelShiftDetailsController.class).details(1L,new CustomUserDetails(new User()),new ExtendedModelMap()));
@@ -49,7 +49,7 @@ class FuelShiftMenuAuthorizationTest {
             assertThrows(AccessDeniedException.class,()->controller.setup(null,null,new ExtendedModelMap()));
             assertThrows(AccessDeniedException.class,()->controller.reports(null,null,null,null,0,true,new ExtendedModelMap(),new org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap()));
         }
-        authenticate("ROLE_ADMIN");assertEquals("fuel-shifts/setup",controller.setup(null,null,new ExtendedModelMap()));
+        authenticate("ROLE_USER","FUEL_SHIFT_MANAGE");assertEquals("fuel-shifts/setup",controller.setup(null,null,new ExtendedModelMap()));
     }
 
 }
