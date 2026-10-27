@@ -73,8 +73,10 @@ public class FuelLoanService {
     @Transactional
     public FuelLoan create(FuelLoanRequest request, String username) {
         validateQuantity(request.getQuantity());
-        if (request.getDate() == null) throw new IllegalArgumentException("Date is required");
-        if (request.getTruckId() == null) throw new IllegalArgumentException("Select a truck");
+        if (request.getDate() == null)
+            throw new IllegalArgumentException("Date is required");
+        if (request.getTruckId() == null)
+            throw new IllegalArgumentException("Select a truck");
         Truck truck = truckRepository.findById(request.getTruckId())
                 .orElseThrow(() -> new IllegalArgumentException("Selected truck no longer exists"));
         truckRepository.lockForFuelLoanCalculation(List.of(truck.getId()));
@@ -95,7 +97,8 @@ public class FuelLoanService {
 
     private List<ImportRow> parseExcel(InputStream input) throws IOException {
         try (Workbook workbook = WorkbookFactory.create(input)) {
-            if (workbook.getNumberOfSheets() == 0) throw new IllegalArgumentException("Workbook has no sheets");
+            if (workbook.getNumberOfSheets() == 0)
+                throw new IllegalArgumentException("Workbook has no sheets");
             Sheet sheet = workbook.getSheetAt(0);
             DataFormatter formatter = new DataFormatter(Locale.ROOT);
             Row header = sheet.getRow(0);
@@ -106,15 +109,18 @@ public class FuelLoanService {
                 for (Cell cell : header) {
                     String label = formatter.formatCellValue(cell).trim();
                     if (label.equalsIgnoreCase("Date")) {
-                        if (dateColumn >= 0) throw new IllegalArgumentException("Duplicate Date column");
+                        if (dateColumn >= 0)
+                            throw new IllegalArgumentException("Duplicate Date column");
                         dateColumn = cell.getColumnIndex();
                     }
                     if (label.equalsIgnoreCase("Quantity")) {
-                        if (quantityColumn >= 0) throw new IllegalArgumentException("Duplicate Quantity column");
+                        if (quantityColumn >= 0)
+                            throw new IllegalArgumentException("Duplicate Quantity column");
                         quantityColumn = cell.getColumnIndex();
                     }
                     if (label.equalsIgnoreCase("License Plate")) {
-                        if (plateColumn >= 0) throw new IllegalArgumentException("Duplicate License Plate column");
+                        if (plateColumn >= 0)
+                            throw new IllegalArgumentException("Duplicate License Plate column");
                         plateColumn = cell.getColumnIndex();
                     }
                 }
@@ -122,16 +128,20 @@ public class FuelLoanService {
             if (dateColumn < 0 || plateColumn < 0 || quantityColumn < 0) {
                 throw new IllegalArgumentException("First row must contain Date, License Plate and Quantity headers");
             }
-            if (sheet.getLastRowNum() > 10000) throw new IllegalArgumentException("Import is limited to 10,000 rows");
+            if (sheet.getLastRowNum() > 10000)
+                throw new IllegalArgumentException("Import is limited to 10,000 rows");
             List<ImportRow> requests = new ArrayList<>();
             List<String> errors = new ArrayList<>();
             for (int i = 1; i <= sheet.getLastRowNum(); i++) {
                 Row row = sheet.getRow(i);
-                if (row == null) continue;
+                if (row == null)
+                    continue;
                 Cell date = row.getCell(dateColumn);
                 Cell plate = row.getCell(plateColumn);
                 Cell quantity = row.getCell(quantityColumn);
-                if (formatter.formatCellValue(date).isBlank() && formatter.formatCellValue(plate).isBlank() && formatter.formatCellValue(quantity).isBlank()) continue;
+                if (formatter.formatCellValue(date).isBlank() && formatter.formatCellValue(plate).isBlank()
+                        && formatter.formatCellValue(quantity).isBlank())
+                    continue;
                 try {
                     if ((date != null && date.getCellType() == CellType.FORMULA)
                             || (plate != null && plate.getCellType() == CellType.FORMULA)
@@ -141,17 +151,22 @@ public class FuelLoanService {
                     BigDecimal quantityValue = readQuantity(quantity, formatter);
                     LocalDate dateValue = readDate(date, formatter);
                     String licensePlate = formatter.formatCellValue(plate).trim();
-                    if (licensePlate.isBlank()) throw new IllegalArgumentException("License plate is required");
+                    if (licensePlate.isBlank())
+                        throw new IllegalArgumentException("License plate is required");
                     Truck truck = truckRepository.findByLicensePlate(licensePlate)
-                            .orElseThrow(() -> new IllegalArgumentException("Truck not found for license plate: " + licensePlate));
+                            .orElseThrow(() -> new IllegalArgumentException(
+                                    "Truck not found for license plate: " + licensePlate));
                     requests.add(new ImportRow(dateValue, truck, quantityValue));
                 } catch (IllegalArgumentException exception) {
                     errors.add("Row " + (i + 1) + ": " + exception.getMessage());
-                    if (errors.size() == 20) break;
+                    if (errors.size() == 20)
+                        break;
                 }
             }
-            if (!errors.isEmpty()) throw new IllegalArgumentException(String.join("; ", errors) + ". No records were imported.");
-            if (requests.isEmpty()) throw new IllegalArgumentException("No data rows found");
+            if (!errors.isEmpty())
+                throw new IllegalArgumentException(String.join("; ", errors) + ". No records were imported.");
+            if (requests.isEmpty())
+                throw new IllegalArgumentException("No data rows found");
             return requests;
         }
     }
@@ -199,8 +214,9 @@ public class FuelLoanService {
 
     @Transactional(readOnly = true)
     public FuelLoanTruckOption truckOption(Long id) {
-        return id == null ? null : truckRepository.findById(id)
-                .map(truck -> new FuelLoanTruckOption(truck.getId(), truck.getLicensePlate())).orElse(null);
+        return id == null ? null
+                : truckRepository.findById(id)
+                        .map(truck -> new FuelLoanTruckOption(truck.getId(), truck.getLicensePlate())).orElse(null);
     }
 
     private FuelLoan findLoan(Long id) {
@@ -220,8 +236,10 @@ public class FuelLoanService {
     @Transactional
     public void update(Long id, FuelLoanRequest request, String username) {
         validateQuantity(request.getQuantity());
-        if (request.getDate() == null) throw new IllegalArgumentException("Date is required");
-        if (request.getTruckId() == null) throw new IllegalArgumentException("Select a truck");
+        if (request.getDate() == null)
+            throw new IllegalArgumentException("Date is required");
+        if (request.getTruckId() == null)
+            throw new IllegalArgumentException("Select a truck");
         Truck truck = truckRepository.findById(request.getTruckId())
                 .orElseThrow(() -> new IllegalArgumentException("Selected truck no longer exists"));
         FuelLoan loan = findLoan(id);
@@ -239,7 +257,8 @@ public class FuelLoanService {
         auditLogService.log("UPDATE", "FuelLoan", id, before, snapshot(loan), username,
                 null, null, "Fuel loan updated");
         calculateTruckBalances(previousTruckId, username);
-        if (!previousTruckId.equals(truck.getId())) calculateTruckBalances(truck.getId(), username);
+        if (!previousTruckId.equals(truck.getId()))
+            calculateTruckBalances(truck.getId(), username);
     }
 
     @Transactional
@@ -267,9 +286,12 @@ public class FuelLoanService {
 
     @Transactional(readOnly = true)
     public Set<Long> deletionBlockedLoanIds(List<Long> loanIds) {
-        if (loanIds.isEmpty()) return Set.of();
-        Set<Long> blocked = new java.util.HashSet<>(usageRepository.findLoanIdsByCompanyTruckStatus(loanIds, Status.DEDUCTED));
-        if (smallUsageRepository != null) blocked.addAll(smallUsageRepository.findLoanIdsByCompanySmallTruckStatus(loanIds, Status.DEDUCTED));
+        if (loanIds.isEmpty())
+            return Set.of();
+        Set<Long> blocked = new java.util.HashSet<>(
+                usageRepository.findLoanIdsByCompanyTruckStatus(loanIds, Status.DEDUCTED));
+        if (smallUsageRepository != null)
+            blocked.addAll(smallUsageRepository.findLoanIdsByCompanySmallTruckStatus(loanIds, Status.DEDUCTED));
         return Set.copyOf(blocked);
     }
 
@@ -285,7 +307,8 @@ public class FuelLoanService {
                 }).toList();
         usages = new ArrayList<>(usages);
         if (smallUsageRepository != null) {
-            for (SmallTruckFuelLoanUsage usage : smallUsageRepository.findByFuelLoan_IdOrderByCompanySmallTruck_IdAscIdAsc(id)) {
+            for (SmallTruckFuelLoanUsage usage : smallUsageRepository
+                    .findByFuelLoan_IdOrderByCompanySmallTruck_IdAscIdAsc(id)) {
                 CompanySmallTruck record = usage.getCompanySmallTruck();
                 usages.add(new FuelLoanUsageViewDTO.Usage(record.getId(), record.getTruck().getLicensePlate(),
                         record.getDate(), "[Small truck] " + record.getTotalDestination(), record.getStatus(),
@@ -327,7 +350,9 @@ public class FuelLoanService {
                 usages.forEach(usage -> affectedLoans.put(usage.getFuelLoan().getId(), usage.getFuelLoan()));
                 deleteUsage(usages);
                 for (FuelLoan loan : affectedLoans.values()) {
-                    updateBalance(loan, loan.getQuantity().subtract(totalRetainedUsage(loan.getId())).max(BigDecimal.ZERO), username,
+                    updateBalance(loan,
+                            loan.getQuantity().subtract(totalRetainedUsage(loan.getId())).max(BigDecimal.ZERO),
+                            username,
                             "Fuel loan usage released for edited company truck record #" + record.getId());
                 }
             }
@@ -338,7 +363,8 @@ public class FuelLoanService {
     @Transactional(readOnly = true)
     public List<Long> trucksWithClearedLoanAllocations() {
         Set<Long> ids = new java.util.TreeSet<>(usageRepository.findTruckIdsWithClearedUsage());
-        if (smallUsageRepository != null) ids.addAll(smallUsageRepository.findTruckIdsWithClearedUsage());
+        if (smallUsageRepository != null)
+            ids.addAll(smallUsageRepository.findTruckIdsWithClearedUsage());
         return List.copyOf(ids);
     }
 
@@ -346,14 +372,17 @@ public class FuelLoanService {
         var bigUsage = usageRepository.findClearedUsageByTruckId(truckId);
         var smallUsage = smallUsageRepository == null ? List.<SmallTruckFuelLoanUsage>of()
                 : smallUsageRepository.findClearedUsageByTruckId(truckId);
-        if (bigUsage.isEmpty() && smallUsage.isEmpty()) return;
+        if (bigUsage.isEmpty() && smallUsage.isEmpty())
+            return;
         Map<Long, FuelLoan> affected = new java.util.TreeMap<>();
         bigUsage.forEach(usage -> affected.put(usage.getFuelLoan().getId(), usage.getFuelLoan()));
         smallUsage.forEach(usage -> affected.put(usage.getFuelLoan().getId(), usage.getFuelLoan()));
         // Usage entities are Envers-audited. Delete and flush before recomputing the
         // balance, including loans previously completed by a now-cleared record.
-        if (!bigUsage.isEmpty()) deleteUsage(bigUsage);
-        if (!smallUsage.isEmpty()) deleteSmallUsage(smallUsage);
+        if (!bigUsage.isEmpty())
+            deleteUsage(bigUsage);
+        if (!smallUsage.isEmpty())
+            deleteSmallUsage(smallUsage);
         for (FuelLoan loan : affected.values()) {
             updateBalance(loan, loan.getQuantity().subtract(totalRetainedUsage(loan.getId())).max(BigDecimal.ZERO),
                     username, "Fuel loan allocation released from CLEARED truck records");
@@ -375,9 +404,11 @@ public class FuelLoanService {
         // Keep using the current record for later loans until its available oil
         // is exhausted. Include persisted usage so repeated calculations are safe.
         for (FuelLoan loan : loans) {
-            if (loan.getStatus() == FuelLoanStatus.COMPLETED) continue;
+            if (loan.getStatus() == FuelLoanStatus.COMPLETED)
+                continue;
             BigDecimal quantity = loan.getQuantity();
-            if (quantity == null || quantity.signum() <= 0) continue;
+            if (quantity == null || quantity.signum() <= 0)
+                continue;
             BigDecimal remaining = loan.getBalance();
             while (remaining.signum() > 0 && recordIndex < records.size()) {
                 CompanyTruck record = records.get(recordIndex);
@@ -400,11 +431,13 @@ public class FuelLoanService {
                 usageRepository.save(new FuelLoanUsage(loan, record, used, username));
                 usedByRecord.merge(record.getId(), used, BigDecimal::add);
                 remaining = remaining.subtract(used);
-                if (used.compareTo(availableOil) == 0) recordIndex++;
+                if (used.compareTo(availableOil) == 0)
+                    recordIndex++;
             }
             updateBalance(loan, remaining, username, "Fuel loan balance calculated from pending company truck records");
         }
-        if (companySmallTruckRepository != null) calculateSmallTruckBalances(truckId, username);
+        if (companySmallTruckRepository != null)
+            calculateSmallTruckBalances(truckId, username);
     }
 
     @Transactional
@@ -415,7 +448,8 @@ public class FuelLoanService {
         // Check linked loan statuses before clearing usage. A completed linked
         // loan protects every deduction on this record from edit recalculation.
         if (record.getStatus() == Status.PENDING) {
-            List<SmallTruckFuelLoanUsage> usages = smallUsageRepository.findByCompanySmallTruck_IdOrderByFuelLoan_IdAsc(record.getId());
+            List<SmallTruckFuelLoanUsage> usages = smallUsageRepository
+                    .findByCompanySmallTruck_IdOrderByFuelLoan_IdAsc(record.getId());
             boolean hasCompletedLoan = usages.stream()
                     .anyMatch(usage -> usage.getFuelLoan().getStatus() == FuelLoanStatus.COMPLETED);
             if (!usages.isEmpty() && !hasCompletedLoan) {
@@ -423,7 +457,9 @@ public class FuelLoanService {
                 usages.forEach(usage -> affectedLoans.put(usage.getFuelLoan().getId(), usage.getFuelLoan()));
                 deleteSmallUsage(usages);
                 for (FuelLoan loan : affectedLoans.values()) {
-                    updateBalance(loan, loan.getQuantity().subtract(totalRetainedUsage(loan.getId())).max(BigDecimal.ZERO), username,
+                    updateBalance(loan,
+                            loan.getQuantity().subtract(totalRetainedUsage(loan.getId())).max(BigDecimal.ZERO),
+                            username,
                             "Fuel loan usage released for edited company truck record #" + record.getId());
                 }
             }
@@ -432,7 +468,8 @@ public class FuelLoanService {
     }
 
     private void calculateSmallTruckBalances(Long truckId, String username) {
-        List<CompanySmallTruck> records = companySmallTruckRepository.findByTruck_IdAndStatusOrderByIdAsc(truckId, Status.PENDING)
+        List<CompanySmallTruck> records = companySmallTruckRepository
+                .findByTruck_IdAndStatusOrderByIdAsc(truckId, Status.PENDING)
                 .stream().filter(record -> record.getClearStatus() != ClearStatus.CLEARED).toList();
         // Snapshot eligibility before allocating. An eligible record may cover
         // multiple loans in this calculation, but completed usage blocks later runs.
@@ -445,9 +482,11 @@ public class FuelLoanService {
         // Keep using the current record for later loans until its available oil
         // is exhausted. Include persisted usage so repeated calculations are safe.
         for (FuelLoan loan : loans) {
-            if (loan.getStatus() == FuelLoanStatus.COMPLETED) continue;
+            if (loan.getStatus() == FuelLoanStatus.COMPLETED)
+                continue;
             BigDecimal quantity = loan.getQuantity();
-            if (quantity == null || quantity.signum() <= 0) continue;
+            if (quantity == null || quantity.signum() <= 0)
+                continue;
             BigDecimal remaining = loan.getBalance();
             while (remaining.signum() > 0 && recordIndex < records.size()) {
                 CompanySmallTruck record = records.get(recordIndex);
@@ -470,7 +509,8 @@ public class FuelLoanService {
                 smallUsageRepository.save(new SmallTruckFuelLoanUsage(loan, record, used, username));
                 usedByRecord.merge(record.getId(), used, BigDecimal::add);
                 remaining = remaining.subtract(used);
-                if (used.compareTo(availableOil) == 0) recordIndex++;
+                if (used.compareTo(availableOil) == 0)
+                    recordIndex++;
             }
             updateBalance(loan, remaining, username, "Fuel loan balance calculated from pending company truck records");
         }
@@ -479,8 +519,9 @@ public class FuelLoanService {
     private BigDecimal totalRetainedUsage(Long loanId) {
         BigDecimal used = usageRepository.findByFuelLoan_Id(loanId).stream()
                 .map(FuelLoanUsage::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
-        if (smallUsageRepository != null) used = used.add(smallUsageRepository.findByFuelLoan_Id(loanId).stream()
-                .map(SmallTruckFuelLoanUsage::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add));
+        if (smallUsageRepository != null)
+            used = used.add(smallUsageRepository.findByFuelLoan_Id(loanId).stream()
+                    .map(SmallTruckFuelLoanUsage::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add));
         return used;
     }
 
@@ -499,7 +540,8 @@ public class FuelLoanService {
 
     private void releaseUsage(FuelLoan loan) {
         deleteUsage(usageRepository.findByFuelLoan_Id(loan.getId()));
-        if (smallUsageRepository != null) deleteSmallUsage(smallUsageRepository.findByFuelLoan_Id(loan.getId()));
+        if (smallUsageRepository != null)
+            deleteSmallUsage(smallUsageRepository.findByFuelLoan_Id(loan.getId()));
     }
 
     private void deleteSmallUsage(List<SmallTruckFuelLoanUsage> usages) {
@@ -575,7 +617,8 @@ public class FuelLoanService {
         }
     }
 
-    private record ImportRow(LocalDate date, Truck truck, BigDecimal quantity) {}
+    private record ImportRow(LocalDate date, Truck truck, BigDecimal quantity) {
+    }
 
     private FuelLoan save(ImportRow request, String username, String source) {
         FuelLoan loan = new FuelLoan();

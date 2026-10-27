@@ -78,7 +78,7 @@ public class CompanySmallTruckController {
     private TruckMaintenanceStatusService truckMaintenanceStatusService;
     private sv.timdev.service.TruckMaintenanceOperationGate maintenanceOperationGate;
 
-    @GetMapping({"", "/data"})
+    @GetMapping({ "", "/data" })
     public Object index(Model model,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "20") String sizeParam,
@@ -109,9 +109,11 @@ public class CompanySmallTruckController {
             return "company-small-trucks/index";
         }
         model.addAttribute("ajaxShell", false);
-        model.addAttribute("requestPathWithParams", "/company-small-trucks" + (request.getQueryString() == null ? "" : "?" + request.getQueryString()));
+        model.addAttribute("requestPathWithParams",
+                "/company-small-trucks" + (request.getQueryString() == null ? "" : "?" + request.getQueryString()));
         if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Start date cannot be after end date.");
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Start date cannot be after end date.");
         }
 
         // ===== SIZE / ALL =====
@@ -129,15 +131,17 @@ public class CompanySmallTruckController {
         // ===== QUERY =====
         Page<CompanySmallTruck> resultPage = (reviseStatus == null && clearStatus == null
                 ? service.findByFilterQueriesPageAndStatus(startDate, endDate, query,
-                pageable, status)
+                        pageable, status)
                 : service.findIndexFiltered(startDate, endDate, query,
-                pageable, status, reviseStatus, clearStatus));
+                        pageable, status, reviseStatus, clearStatus));
 
         if (!fetchAll && page > 0 && page >= resultPage.getTotalPages()) {
             page = Math.max(0, resultPage.getTotalPages() - 1);
             resultPage = (reviseStatus == null && clearStatus == null
-                ? service.findByFilterQueriesPageAndStatus(startDate, endDate, query, PageRequest.of(page, size, sort), status)
-                : service.findIndexFiltered(startDate, endDate, query, PageRequest.of(page, size, sort), status, reviseStatus, clearStatus));
+                    ? service.findByFilterQueriesPageAndStatus(startDate, endDate, query,
+                            PageRequest.of(page, size, sort), status)
+                    : service.findIndexFiltered(startDate, endDate, query, PageRequest.of(page, size, sort), status,
+                            reviseStatus, clearStatus));
         }
         List<CompanySmallTruck> trucks = resultPage.getContent();
 
@@ -192,8 +196,9 @@ public class CompanySmallTruckController {
     // --- Create Form ---
     @GetMapping("/{id}/details")
     public String details(@PathVariable Long id, Model model) {
-        CompanySmallTruck record = service.findById(id).orElseThrow(() ->
-                new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Record not found"));
+        CompanySmallTruck record = service.findById(id)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "Record not found"));
         model.addAttribute("record", record);
         model.addAttribute("balance", fuelLoanService.companySmallTruckBalances(List.of(record)).get(id));
         return "company-small-trucks/details :: details";
@@ -689,30 +694,38 @@ public class CompanySmallTruckController {
         switch (action.toUpperCase()) {
             case "DEDUCTED" -> {
                 if (truck.getClearStatus() == sv.timdev.enums.ClearStatus.CLEARED) {
-                    redirectAttributes.addFlashAttribute("error", "This record has been cleared from the deduction report.");
+                    redirectAttributes.addFlashAttribute("error",
+                            "This record has been cleared from the deduction report.");
                     return "redirect:" + backUrl;
                 }
 
-                if(maintenanceOperationGate.blockedForOperation(truck.getTruck().getId())) {
-                    redirectAttributes.addFlashAttribute("error",maintenanceOperationGate.blockedMessage());return "redirect:"+backUrl;
+                if (maintenanceOperationGate.blockedForOperation(truck.getTruck().getId())) {
+                    redirectAttributes.addFlashAttribute("error", maintenanceOperationGate.blockedMessage());
+                    return "redirect:" + backUrl;
                 }
-                if (truck.getStatus() == Status.DEDUCTED) return "redirect:" + backUrl;
+                if (truck.getStatus() == Status.DEDUCTED)
+                    return "redirect:" + backUrl;
                 var invoice = truck.getSmallTruckInvoice();
                 if (invoice != null && (invoice.getVerify() == null || !invoice.getVerify().isAllActioned())) {
-                    redirectAttributes.addFlashAttribute("error", "Complete invoice verification before marking deduction.");
+                    redirectAttributes.addFlashAttribute("error",
+                            "Complete invoice verification before marking deduction.");
                     return "redirect:" + backUrl;
                 }
                 sv.timdev.entity.FuelShift operationShift;
-                try { operationShift = fuelShiftService.operationShift(user); }
-                catch (IllegalArgumentException shiftRequired) {
+                try {
+                    operationShift = fuelShiftService.operationShift(user);
+                } catch (IllegalArgumentException shiftRequired) {
                     redirectAttributes.addFlashAttribute("error", shiftRequired.getMessage());
                     return "redirect:/fuel-shifts?required=true&returnTo=/company-small-trucks/user-record";
                 }
                 var fuelBalance = fuelLoanService.companySmallTruckBalances(List.of(truck)).get(truck.getId());
-                if (fuelBalance == null || fuelBalance.isDepleted()) {
-                    redirectAttributes.addFlashAttribute("error", "Cannot mark deducted: Total Fuel is 0 L.");
-                    return "redirect:" + backUrl;
-                }
+                // allow for fuel teams to mark deducted even if fuel balance is 0, as they may
+                // have already filled the fuel and just forgot to mark it deducted
+                // if (fuelBalance == null || fuelBalance.isDepleted()) {
+                // redirectAttributes.addFlashAttribute("error", "Cannot mark deducted: Total
+                // Fuel is 0 L.");
+                // return "redirect:" + backUrl;
+                // }
                 truck.setFuelShift(operationShift);
                 truck.setStatus(Status.DEDUCTED);
 
@@ -962,7 +975,8 @@ public class CompanySmallTruckController {
         }
 
         model.addAttribute("trucks", trucks);
-        model.addAttribute("maintenanceGateStatuses",maintenanceOperationGate.statuses(trucks.stream().map(r->r.getTruck().getId()).distinct().toList()));
+        model.addAttribute("maintenanceGateStatuses",
+                maintenanceOperationGate.statuses(trucks.stream().map(r -> r.getTruck().getId()).distinct().toList()));
         model.addAttribute("currentPage", page);
         model.addAttribute("totalPages", totalPages);
         model.addAttribute("pageSize", sizeParam);

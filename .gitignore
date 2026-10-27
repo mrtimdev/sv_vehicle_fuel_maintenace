@@ -40,3 +40,4 @@ build/
 
 # Uploaded report attachments
 /uploads/
+setup.sh

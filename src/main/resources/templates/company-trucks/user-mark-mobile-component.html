@@ -150,7 +150,9 @@
                 </div>
             </div>
 
-            <th:block th:replace="~{partials/truck-maintenance-operation :: panel(${data},${maintenanceGate},'company-trucks')}"></th:block>
+            <th:block
+                th:replace="~{partials/truck-maintenance-operation :: panel(${data},${maintenanceGate},'company-trucks')}">
+            </th:block>
             <!-- ═══════════════════════════════════════════════════════ -->
             <!-- STEP 1: Invoice Verification (shown FIRST, prominent) -->
             <!-- ═══════════════════════════════════════════════════════ -->
@@ -195,7 +197,9 @@
                     </div>
 
                     <!-- Field Grid (2-col mobile) -->
-                    <div class="invoice-verify-section p-3 grid gap-2" th:classappend="${inv.positiveFields.size() <= 1} ? 'grid-cols-1' : 'grid-cols-2'" th:attr="data-invoice-id=${inv.id}">
+                    <div class="invoice-verify-section p-3 grid gap-2"
+                        th:classappend="${inv.positiveFields.size() <= 1} ? 'grid-cols-1' : 'grid-cols-2'"
+                        th:attr="data-invoice-id=${inv.id}">
 
                         <div th:each="field : ${inv.positiveFields}"
                             class="invoice-field-card rounded-lg p-2.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700/50"
@@ -226,8 +230,8 @@
                         </div>
                         <div th:if="${inv.customReasonRequired}"
                             class="invoice-field-card rounded-lg p-3 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700/50"
-                            th:classappend="${inv.positiveFields.size() > 1} ? 'col-span-2' : ''"
-                            data-field="other" data-reason-only="true"
+                            th:classappend="${inv.positiveFields.size() > 1} ? 'col-span-2' : ''" data-field="other"
+                            data-reason-only="true"
                             th:attr="data-verified=${vfy != null and !#strings.isEmpty(#strings.trim(vfy.otherReason)) ? 'false' : ''}, data-reason=${vfy != null ? vfy.otherReason : ''}">
                             <label class="block text-sm font-semibold text-gray-700 dark:text-gray-200">
                                 <span>មូលហេតុបន្ថែម (តម្រូវឱ្យបញ្ចូល)</span>
@@ -280,7 +284,8 @@
                 <section class="destination-step" th:attr="aria-labelledby='destination-heading-' + ${data.id}">
                     <div class="destination-step-header">
                         <div class="destination-step-title">
-                            <span th:if="${!maintenanceBlocked and data.destination?.invoice != null}" class="destination-step-number">2</span>
+                            <span th:if="${!maintenanceBlocked and data.destination?.invoice != null}"
+                                class="destination-step-number">2</span>
                             <h3 th:id="'destination-heading-' + ${data.id}">ព័ត៌មានគោលដៅ</h3>
                         </div>
                         <div class="destination-truck-badge">
@@ -358,9 +363,7 @@
                 <div class="flex gap-2"
                     th:with="deductionUrl=@{/company-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, backUrl=${requestPathWithParams})}">
                     <!-- Has invoice: JS-gated button -->
-                    <button
-                        th:if="${data.status.name == 'PENDING' and !fuelBalance.depleted and data.destination?.invoice != null}"
-                        type="button"
+                    <button th:if="${data.status.name == 'PENDING' and data.destination?.invoice != null}" type="button"
                         class="mark-deducted-submit flex-1 px-4 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-xl text-center transition-all duration-200 shadow-md"
                         th:classappend="${invoiceOk} ? 'hover:from-blue-600 hover:to-blue-700 hover:shadow-lg cursor-pointer' : 'opacity-50 cursor-not-allowed'"
                         th:disabled="${!invoiceOk}"
@@ -368,19 +371,19 @@
                         <i class="fa fa-check-double mr-2"></i> Mark Deducted
                     </button>
                     <!-- No invoice: direct link -->
-                    <a th:if="${data.status.name == 'PENDING' and !fuelBalance.depleted and (data.destination == null or data.destination.invoice == null)}"
+                    <a th:if="${data.status.name == 'PENDING' and (data.destination == null or data.destination.invoice == null)}"
                         th:href="${deductionUrl}"
                         class="flex-1 px-4 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-xl hover:from-blue-600 hover:to-blue-700 text-center transition shadow-md">
                         <i class="fa fa-check-double mr-2"></i> Mark Deducted
                     </a>
-                    <button th:if="${data.status.name == 'PENDING' and fuelBalance.depleted}" type="button" disabled
-                        aria-disabled="true" title="No fuel balance remaining"
+                    <!-- <button th:if="${data.status.name == 'PENDING'}" type="button" disabled aria-disabled="true"
+                        title="No fuel balance remaining"
                         class="flex-1 px-4 py-3 bg-blue-600 text-white font-semibold rounded-xl text-center cursor-not-allowed opacity-50">
                         <i class="fa fa-check-double mr-2" aria-hidden="true"></i> Mark Deducted
-                    </button>
+                    </button> -->
                 </div>
             </div>
-            <th:block th:replace="~{partials/truck-clear-report :: control(${data}, '/company-trucks')}"></th:block>
+            <!-- <th:block th:replace="~{partials/truck-clear-report :: control(${data}, '/company-trucks')}"></th:block> -->
         </div>
 
     </div>
