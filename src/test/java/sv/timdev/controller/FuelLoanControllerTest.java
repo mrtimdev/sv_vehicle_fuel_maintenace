@@ -109,12 +109,43 @@ class FuelLoanControllerTest {
                 .andExpect(flash().attributeCount(1));
     }
 
+    @Test void indexShellAvoidsDataQueriesAndReturnsShell() throws Exception {
+        mvc.perform(get("/fuel-loans").servletPath("/fuel-loans"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("fuel-loans/index"))
+                .andExpect(model().attribute("ajaxShell", true));
+        verify(service, never()).list(any(), any(), any(), any(), any());
+    }
+
     @Test void indexSuppliesBlockedLoanIdsForDisabledButtons() throws Exception {
         var loan = new sv.timdev.entity.FuelLoan(); loan.setId(9L);
-        when(service.list("", 0)).thenReturn(new org.springframework.data.domain.PageImpl<>(java.util.List.of(loan)));
+        when(service.list(any(), any(), any(), any(), any())).thenReturn(new org.springframework.data.domain.PageImpl<>(java.util.List.of(loan)));
         when(service.deletionBlockedLoanIds(java.util.List.of(9L))).thenReturn(java.util.Set.of(9L));
-        mvc.perform(get("/fuel-loans"))
-                .andExpect(status().isOk()).andExpect(model().attribute("deleteBlockedLoanIds", java.util.Set.of(9L)));
+        mvc.perform(get("/fuel-loans/data").servletPath("/fuel-loans/data"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("fuel-loans/index :: results"))
+                .andExpect(model().attribute("ajaxShell", false))
+                .andExpect(model().attribute("deleteBlockedLoanIds", java.util.Set.of(9L)));
+    }
+
+    @Test void ajaxExportReturnsExcelFile() throws Exception {
+        var loan = new sv.timdev.entity.FuelLoan(); loan.setId(9L);
+        when(service.exportLoans(any(), any(), any(), any(), eq("page"), eq(0), eq("20"), any()))
+                .thenReturn(java.util.List.of(loan));
+        mvc.perform(post("/fuel-loans/ajax/export").param("scope", "page")
+                .contentType("application/json").content("{\"ids\":[]}"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"fuel_loans_report.xlsx\""))
+                .andExpect(header().string("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+    }
+
+    @Test void ajaxDeleteReturnsDeletedCount() throws Exception {
+        when(service.deleteMultiple(java.util.List.of(9L, 10L), "admin")).thenReturn(2);
+        mvc.perform(post("/fuel-loans/ajax/delete").principal(() -> "admin")
+                .contentType("application/json").content("{\"ids\":[9, 10]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(2))
+                .andExpect(jsonPath("$.message").value("2 fuel loan records deleted."));
     }
     @Test void autocompleteReturnsSelect2ResultsAndPagination() throws Exception {
         when(service.searchTrucks("ABC", 1)).thenReturn(new org.springframework.data.domain.PageImpl<>(

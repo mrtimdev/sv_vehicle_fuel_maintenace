@@ -12,16 +12,21 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.poi.ss.usermodel.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 import sv.timdev.dto.FuelLoanRequest;
 import sv.timdev.dto.CompanyTruckFuelBalance;
 import sv.timdev.dto.FuelLoanUsageViewDTO;
@@ -65,9 +70,68 @@ public class FuelLoanService {
     }
 
     @Transactional(readOnly = true)
+    public Page<FuelLoan> list(LocalDate startDate, LocalDate endDate, String query, FuelLoanStatus status, Pageable pageable) {
+        String trimmedQuery = query == null ? null : query.trim();
+        if (trimmedQuery != null && trimmedQuery.isEmpty()) {
+            trimmedQuery = null;
+        }
+        return repository.findFiltered(startDate, endDate, trimmedQuery, status, pageable);
+    }
+
+    @Transactional(readOnly = true)
     public Page<FuelLoan> list(String query, int page) {
-        return repository.findByTruck_LicensePlateContainingIgnoreCase(query == null ? "" : query.trim(),
+        return list(null, null, query, null,
                 PageRequest.of(Math.max(0, page), 20, Sort.by(Sort.Direction.DESC, "date", "id")));
+    }
+
+    @Transactional(readOnly = true)
+    public List<FuelLoan> exportLoans(LocalDate startDate, LocalDate endDate, String query, FuelLoanStatus status,
+                                      String scope, int page, String sizeParam, List<Long> ids) {
+        if ("selected".equals(scope)) {
+            if (ids == null || ids.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select valid records first.");
+            }
+            List<Long> distinctIds = ids.stream().filter(Objects::nonNull).distinct().toList();
+            var rows = repository.findAllWithTruckByIdIn(distinctIds);
+            if (rows.size() != distinctIds.size()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Some selected records no longer exist. Refresh the list.");
+            }
+            return rows;
+        }
+        return range(scope, page, sizeParam, p -> list(startDate, endDate, query, status, p));
+    }
+
+    private List<FuelLoan> range(String scope, int page, String sizeValue, Function<Pageable, Page<FuelLoan>> query) {
+        if (page < 0 || !Set.of("page", "first", "last").contains(scope)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid export scope or page.");
+        }
+        int size = TruckIndexOperations.pageSize(sizeValue);
+        boolean all = size == Integer.MAX_VALUE;
+        long start = all || scope.equals("first") ? 0 : (long) page * size;
+        long end = all || scope.equals("last") ? Long.MAX_VALUE : ((long) page + 1) * size;
+        List<FuelLoan> rows = new ArrayList<>();
+        while (start < end) {
+            int batch = (int) Math.min(200, end - start);
+            var result = query.apply(new FuelLoanOffsetPage(start, batch));
+            rows.addAll(result.getContent());
+            start += result.getNumberOfElements();
+            if (result.isEmpty() || start >= result.getTotalElements()) {
+                break;
+            }
+        }
+        return rows;
+    }
+
+    private record FuelLoanOffsetPage(long offset, int size) implements Pageable {
+        public int getPageNumber() { return (int) Math.min(Integer.MAX_VALUE, offset / size); }
+        public int getPageSize() { return size; }
+        public long getOffset() { return offset; }
+        public Sort getSort() { return Sort.by(Sort.Direction.DESC, "date", "id"); }
+        public Pageable next() { return new FuelLoanOffsetPage(offset + size, size); }
+        public Pageable previousOrFirst() { return new FuelLoanOffsetPage(Math.max(0, offset - size), size); }
+        public Pageable first() { return new FuelLoanOffsetPage(0, size); }
+        public Pageable withPage(int page) { return new FuelLoanOffsetPage((long) page * size, size); }
+        public boolean hasPrevious() { return offset > 0; }
     }
 
     @Transactional
@@ -282,6 +346,23 @@ public class FuelLoanService {
         auditLogService.log("DELETE", "FuelLoan", id, before, null, username,
                 null, null, "Fuel loan deleted");
         calculateTruckBalances(truckId, username);
+    }
+
+    @Transactional
+    public int deleteMultiple(List<Long> ids, String username) {
+        if (ids == null || ids.isEmpty()) {
+            return 0;
+        }
+        List<Long> distinctIds = ids.stream().filter(Objects::nonNull).distinct().toList();
+        Set<Long> blocked = deletionBlockedLoanIds(distinctIds);
+        if (!blocked.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    blocked.size() + " selected record(s) cannot be deleted because linked company trucks are DEDUCTED.");
+        }
+        for (Long id : distinctIds) {
+            delete(id, username);
+        }
+        return distinctIds.size();
     }
 
     @Transactional(readOnly = true)
