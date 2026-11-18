@@ -33,6 +33,9 @@ public class TruckMaintenanceService {
     private final sv.timdev.repository.TruckMaintenanceHistoryRepository histories;
     private final ApplicationSettingService settings;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private UserRecordRealtimeNotifier realtimeNotifier;
+
     public record ImportResult(int inserted) {
     }
 
@@ -105,6 +108,7 @@ public class TruckMaintenanceService {
         history.setTruck(truck);
         history.setMaintenanceType(saved.getMaintenanceType());
         histories.save(history);
+        publishRealtime(id == null ? "CREATED" : "UPDATED", saved);
         return saved;
     }
 
@@ -120,6 +124,7 @@ public class TruckMaintenanceService {
         records.forEach(r -> histories.deleteByTruckMaintenanceId(r.getId()));
         histories.flush();
         repository.deleteAll(records);
+        records.forEach(r -> publishRealtime("DELETED", r));
         return records.size();
     }
 
@@ -151,6 +156,7 @@ public class TruckMaintenanceService {
         f.setStatus(status);
         f.setChangedAt(java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Phnom_Penh")));
         repository.save(f);
+        publishRealtime("STATUS_CHANGED", f);
     }
 
     @Transactional
@@ -289,7 +295,17 @@ public class TruckMaintenanceService {
                 histories.save(history);
             }
         }
+        if (!records.isEmpty()) {
+            publishRealtime("IMPORTED", records.get(0));
+        }
         return new ImportResult(records.size());
+    }
+
+    private void publishRealtime(String action, TruckMaintenance record) {
+        if (realtimeNotifier != null && record != null) {
+            realtimeNotifier.publish("TRUCK_MAINTENANCE", action, record.getTruck(),
+                    record.getStatus() != null ? record.getStatus().name() : null);
+        }
     }
 
     private void requireExactAvailable(TruckMaintenance input, Long id,

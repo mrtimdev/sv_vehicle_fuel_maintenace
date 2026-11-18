@@ -1,0 +1,93 @@
+.user-record-skeleton-list {
+    display: grid;
+    gap: 16px;
+}
+
+.user-record-skeleton-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 16px;
+    background: #ffffff;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.dark .user-record-skeleton-card {
+    border-color: #334155;
+    background: #1e293b;
+}
+
+.user-record-skeleton-row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid #e5e7eb;
+    background: #ffffff;
+}
+
+.dark .user-record-skeleton-row {
+    border-bottom-color: #334155;
+    background: #1e293b;
+}
+
+.user-record-shimmer {
+    position: relative;
+    overflow: hidden;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+    background-size: 200% 100%;
+    animation: user-record-shimmer 1.3s ease-in-out infinite;
+}
+
+.dark .user-record-shimmer {
+    background: linear-gradient(90deg, #334155 25%, #475569 50%, #334155 75%);
+    background-size: 200% 100%;
+}
+
+.user-record-shimmer-sm { height: 14px; }
+.user-record-shimmer-md { height: 20px; }
+.user-record-shimmer-lg { height: 38px; border-radius: 10px; }
+
+.is-ajax-sending {
+    position: relative;
+    opacity: 0.62;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+}
+
+.user-record-toast {
+    position: fixed;
+    right: 16px;
+    bottom: 76px;
+    z-index: 60;
+    max-width: min(360px, calc(100vw - 32px));
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+    background: #0f766e;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.22);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.user-record-toast.is-error {
+    background: #b91c1c;
+}
+
+.user-record-toast[hidden] {
+    display: none;
+}
+
+@keyframes user-record-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .user-record-shimmer {
+        animation: none;
+    }
+}

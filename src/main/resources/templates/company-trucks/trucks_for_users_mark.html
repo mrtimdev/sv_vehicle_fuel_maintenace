@@ -222,7 +222,7 @@
             }
         }
     </style>
-<link rel="stylesheet" href="/css/truck-maintenance-operation.css"><script src="/js/truck-maintenance-operation.js" defer></script><link rel="stylesheet" href="/css/truck-record-pagination.css"></head>
+<link rel="stylesheet" href="/css/truck-maintenance-operation.css"><script src="/js/truck-maintenance-operation.js" defer></script><link rel="stylesheet" href="/css/truck-record-pagination.css"><link rel="stylesheet" href="/css/user-record-ajax.css"></head>
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Company Big Trucks')}">
     <th:block th:fragment="content">
         <div class="mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-800 dark:bg-gray-800">
@@ -333,7 +333,7 @@
                             <!-- Page size selector -->
                             <div class="flex items-center">
                                 <label for="size">Size:</label>
-                                <select id="size" name="size" onchange="this.form.submit()"
+                                <select id="size" name="size"
                                     class="truck w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-gray-100">
                                     <option th:value="5" th:selected="${pageSize == '5'}">5</option>
                                     <option th:value="10" th:selected="${pageSize == '10'}">10</option>
@@ -354,7 +354,7 @@
 
 
                     <!-- Main Content Container -->
-                    <div>
+                    <div id="user-record-results" th:attr="data-base-path=@{/company-trucks/user-record},data-desktop=${isDesktop}">
                         <!-- Mobile View -->
                         <div th:if="${!isDesktop}">
                             <div th:replace="~{company-trucks/user-mark-mobile-component :: mobile-view}">
@@ -388,6 +388,7 @@
 <th:block th:fragment="~{layouts/main :: body-scripts}">
     <script src="/js/truck-record-pagination.js" defer></script>
     <script src="/js/truck-clear-report.js" defer></script>
+    <script src="/js/user-record-ajax.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
 
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
@@ -410,48 +411,12 @@
                 }
 
             })
-            $('.toggle-details').click(function () {
-                var $card = $(this).closest('.mobile-view-row');
-                var $section = $card.find('.toggle-section');
-                var expanded = $(this).attr('aria-expanded') !== 'true';
-                $section.stop(true, true).slideToggle(200);
-                $card.find('.toggle-details').attr('aria-expanded', expanded ? 'true' : 'false');
-                $card.find('.toggle-details .fa-chevron-down, .toggle-details .fa-chevron-up')
-                    .toggleClass('fa-chevron-down', !expanded)
-                    .toggleClass('fa-chevron-up', expanded);
-            });
-            $('.api-toggle-details').click(function () {
-                const $card = $(this).closest('.mobile-view-row');
-                var $section = $card.find('.api-toggle-section');
-                $section.slideToggle(200);
-                $(this).find('i').toggleClass('fa-eye fa-eye-slash');
-            });
             $(".datepicker").flatpickr({
                 dateFormat: "M d, Y",
                 allowInput: true
             });
-            // Event delegation for better performance
-            document.addEventListener('click', function (e) {
-                if (e.target.classList.contains('undeduction-request')) {
-                    e.preventDefault();
-                    const reportId = e.target.getAttribute('data-report-id');
-                    const href = e.target.getAttribute('href');
-                    requestUndeduction(reportId, href);
-                }
-            });
-            function requestUndeduction(id, href) {
-                let note = prompt("Enter request note:");
 
-                if (note === null || note.trim() === "") {
-                    alert("Request note is required.");
-                    return;
-                }
-                note = encodeURIComponent(note);
-                let url = `${ href }&requestNote=${ note }`;
-                window.location.href = url;
-            }
-
-            // ── Invoice Verification: client-side toggle + bulk submit ──
+            // ── Invoice Verification: client-side toggle ──
 
             function updateFieldCardVisual($card) {
                 var v = $card.attr('data-verified');
@@ -556,58 +521,6 @@
                 $card.attr('data-verified', isApprove ? 'true' : 'false');
                 updateFieldCardVisual($card);
                 updateVerifyProgress($card.closest('.invoice-verify-section'));
-            });
-
-            $(document).on('click', '.mark-deducted-submit', function () {
-                var $btn = $(this);
-                if ($btn.prop('disabled')) return;
-
-                var invoiceId = $btn.data('invoice-id');
-                var deductionUrl = $btn.attr('data-deduction-url');
-                var $row = $btn.closest('tr, .mobile-view-row');
-                var $section = $row.find('.invoice-verify-section');
-                var $cards = $section.find('.invoice-field-card');
-
-                var fields = [];
-                var allActioned = true;
-                $cards.each(function () {
-                    var v = $(this).attr('data-verified');
-                    if (!isInvoiceCardComplete($(this))) { allActioned = false; return; }
-                    fields.push({
-                        field: $(this).attr('data-field'),
-                        verified: (v === 'true'),
-                        reason: $(this).attr('data-reason') || null
-                    });
-                });
-
-                if (!allActioned || fields.length === 0 || fields.length !== $cards.length) {
-                    alert('សូមបំពេញព័ត៌មានបុងដឹកទំនិញមុនពេលបន្ត');
-                    return;
-                }
-
-                $btn.prop('disabled', true).addClass('opacity-50');
-                $btn.html('<i class="fa fa-spinner fa-spin mr-2"></i> កំពុងរក្សាទុក...');
-
-                $.ajax({
-                    url: '/api/destination-invoices/verify-all',
-                    method: 'POST',
-                    contentType: 'application/json',
-                    data: JSON.stringify({ invoiceId: invoiceId, fields: fields }),
-                    success: function (res) {
-                        if (res.success && res.allActioned) {
-                            window.location.href = deductionUrl;
-                        } else {
-                            alert('មិនអាចរក្សាទុកបាន (Save failed)');
-                            $btn.prop('disabled', false).removeClass('opacity-50');
-                            $btn.html('<i class="fa fa-check-double mr-2"></i> Mark Deducted');
-                        }
-                    },
-                    error: function () {
-                        alert('បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាព (Failed to update)');
-                        $btn.prop('disabled', false).removeClass('opacity-50');
-                        $btn.html('<i class="fa fa-check-double mr-2"></i> Mark Deducted');
-                    }
-                });
             });
         })
 

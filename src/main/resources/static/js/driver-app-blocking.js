@@ -239,5 +239,30 @@ jQuery(function ($) {
         window.addEventListener('popstate', function () {
             loadList(window.location.href, false);
         });
+
+        let wsTimer = null;
+        function connectDriverAppWs() {
+            if (typeof window.SockJS !== 'function' || typeof window.Stomp === 'undefined') return;
+            const socket = new window.SockJS('/ws');
+            const client = window.Stomp.over(socket);
+            client.debug = null;
+            client.connect({}, function () {
+                client.subscribe('/topic/truck-status-updates', function (frame) {
+                    try {
+                        const payload = JSON.parse(frame.body || '{}');
+                        if (payload.type !== 'DRIVER_APP_BLOCKING') return;
+                    } catch (e) {
+                        return;
+                    }
+                    clearTimeout(wsTimer);
+                    wsTimer = setTimeout(function () {
+                        loadList(window.location.href, false);
+                    }, 250);
+                });
+            }, function () {
+                setTimeout(connectDriverAppWs, 5000);
+            });
+        }
+        connectDriverAppWs();
     }
 });

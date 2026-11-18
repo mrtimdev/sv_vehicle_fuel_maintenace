@@ -140,12 +140,32 @@ document.addEventListener('DOMContentLoaded', () => {
             const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
             const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
             if (csrfHeader && csrfToken) headers[csrfHeader] = csrfToken;
-            const response = await fetch(form.action, { method: 'POST', body: payload, headers });
-            const result = await response.json().catch(() => null);
-            if (!response.ok || !result || response.redirected) {
-                throw new Error(result?.message || (response.status === 413 ? 'The attachment exceeds the upload limit.'
-                    : response.status === 403 || response.redirected ? 'Your session expired or access was denied. Refresh the page and try again.'
-                        : 'Unable to save the delivery order. Please try again.'));
+            let result = null;
+            if (typeof window !== 'undefined' && window.jQuery) {
+                result = await new Promise((resolve, reject) => {
+                    window.jQuery.ajax({
+                        url: form.action,
+                        method: 'POST',
+                        data: payload,
+                        processData: false,
+                        contentType: false,
+                        dataType: 'json',
+                        headers
+                    }).done(resolve).fail(xhr => {
+                        const err = xhr.responseJSON;
+                        reject(new Error(err?.message || (xhr.status === 413 ? 'The attachment exceeds the upload limit.'
+                            : xhr.status === 403 ? 'Your session expired or access was denied. Refresh the page and try again.'
+                                : 'Unable to save the delivery order. Please try again.')));
+                    });
+                });
+            } else {
+                const response = await fetch(form.action, { method: 'POST', body: payload, headers });
+                result = await response.json().catch(() => null);
+                if (!response.ok || !result || response.redirected) {
+                    throw new Error(result?.message || (response.status === 413 ? 'The attachment exceeds the upload limit.'
+                        : response.status === 403 || response.redirected ? 'Your session expired or access was denied. Refresh the page and try again.'
+                            : 'Unable to save the delivery order. Please try again.'));
+                }
             }
             document.querySelectorAll('.do-record-control').forEach(control => {
                 if (control.dataset.doEndpoint !== currentControl.dataset.doEndpoint) return;

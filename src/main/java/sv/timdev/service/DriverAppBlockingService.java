@@ -3,18 +3,33 @@ package sv.timdev.service;
 import java.time.*;
 import java.util.NoSuchElementException;
 import java.util.Objects;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sv.timdev.entity.*;
 import sv.timdev.enums.DriverAppStatus;
 import sv.timdev.repository.*;
 
-@Service @RequiredArgsConstructor
+@Service
 public class DriverAppBlockingService {
     private final DriverAppBlockingRepository records;
     private final DriverAppStatusHistoryRepository history;
     private final TruckRepository trucks;
+    private final UserRecordRealtimeNotifier realtimeNotifier;
+
+    public DriverAppBlockingService(DriverAppBlockingRepository records,
+            DriverAppStatusHistoryRepository history, TruckRepository trucks) {
+        this(records, history, trucks, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public DriverAppBlockingService(DriverAppBlockingRepository records,
+            DriverAppStatusHistoryRepository history, TruckRepository trucks,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) UserRecordRealtimeNotifier realtimeNotifier) {
+        this.records = records;
+        this.history = history;
+        this.trucks = trucks;
+        this.realtimeNotifier = realtimeNotifier;
+    }
 
     @Transactional
     public DriverAppBlocking create(LocalDate date, Long truckId, String reason, String actor) {
@@ -32,6 +47,7 @@ public class DriverAppBlockingService {
         record.setUpdatedAt(record.getCreatedAt());
         records.saveAndFlush(record);
         appendHistory(record, null, reason, actor);
+        publishRealtime("CREATED", record);
         return record;
     }
 
@@ -65,6 +81,7 @@ public class DriverAppBlockingService {
         existing.setReason(reason);
         existing.setUpdatedAt(now());
         appendHistory(existing, previous, reason, resolvedActor);
+        publishRealtime("STATUS_CHANGED", existing);
         return new ApplyBlockResult(existing, false);
     }
 
@@ -81,6 +98,7 @@ public class DriverAppBlockingService {
         record.setDriverAppStatus(status);
         record.setUpdatedAt(now());
         appendHistory(record, previous, reason, actor);
+        publishRealtime("STATUS_CHANGED", record);
     }
 
     @Transactional
@@ -91,13 +109,26 @@ public class DriverAppBlockingService {
         record.setDate(date);
         record.setReason(reason);
         record.setUpdatedAt(now());
+        publishRealtime("UPDATED", record);
     }
 
     @Transactional
     public void delete(Long id, Long version) {
         var record = editableRecord(id, version);
+        var truck = record.getTruck();
+        var status = record.getDriverAppStatus();
         history.deleteByBlockingId(id);
         records.delete(record);
+        if (realtimeNotifier != null) {
+            realtimeNotifier.publish("DRIVER_APP_BLOCKING", "DELETED", truck, status != null ? status.name() : null);
+        }
+    }
+
+    private void publishRealtime(String action, DriverAppBlocking record) {
+        if (realtimeNotifier != null && record != null) {
+            realtimeNotifier.publish("DRIVER_APP_BLOCKING", action, record.getTruck(),
+                    record.getDriverAppStatus() != null ? record.getDriverAppStatus().name() : null);
+        }
     }
 
     private DriverAppBlocking editableRecord(Long id, Long version) {
