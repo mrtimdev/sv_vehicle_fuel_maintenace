@@ -32,6 +32,9 @@ class TruckIndexOperationsTest {
         assertEquals(List.of(10L,9L,8L,7L,6L,5L),ids(isSmall,"first",2,"2"));
         assertEquals(List.of(6L,5L,4L,3L,2L,1L),ids(isSmall,"last",2,"2"));
         assertEquals(10,ids(isSmall,"page",0,"all").size());
+        assertEquals(10,ids(isSmall,"page",1,"all").size());
+        assertEquals(10,ids(isSmall,"all",1,"2").size());
+        assertEquals(10,ids(isSmall,"page",0,"").size());
         assertTrue(ids(isSmall,"page",50,"2").isEmpty());
     }
     @ParameterizedTest @ValueSource(booleans={false,true}) void selectedExportUsesOnlySelectedIdsAndDeduplicates(boolean isSmall){

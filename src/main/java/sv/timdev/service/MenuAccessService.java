@@ -95,7 +95,10 @@ public class MenuAccessService {
         if(path.matches("/company(-small)?-trucks/(status/update|ajax/status|ajax/pending|ajax/clear/[^/]+|[^/]+/clear)")) return has(auth,"COMPANY_TRUCK_VIEW","COMPANY_TRUCK_STATUS_UPDATE");
         if(path.matches("/company(-small)?-trucks/[^/]+/details")) return has(auth,"COMPANY_TRUCK_VIEW","COMPANY_TRUCK_CREATE","COMPANY_TRUCK_UPDATE","COMPANY_TRUCK_DELETE");
         if(prefix(path,"/truck-maintenance/ajax") || prefix(path,"/truck-maintenance/export") || path.matches("/truck-maintenance/[^/]+/(status|status/ajax|status-modal|opening-details)")) return has(auth,"TRUCK_MAINTENANCE_MANAGE","TRUCK_MAINTENANCE_ACCESS","TRUCK_MAINTENANCE_CHANGE_STATUS","TRUCK_MAINTENANCE_OPENED_ACCESS");
-        if(prefix(path,"/truck-maintenance/garage")) return has(auth,"TRUCK_MAINTENANCE_CHANGE_STATUS","TRUCK_MAINTENANCE_MANAGE");
+        // Fuel quantity updates are submitted from the data-entry user-record pages.
+        if(path.equals("/fuel-requests/update-fuel-quantity")) return has(auth,"FUEL_REQUEST_VIEW","FUEL_REQUEST_USER_RECORD","FUEL_REQUEST_CREATE","FUEL_REQUEST_UPDATE","FUEL_REQUEST_DELETE");
+        if(path.equals("/sub-trucks/update-fuel-quantity")) return has(auth,"SUB_TRUCK_Fill","SUB_TRUCK_CREATE","SUB_TRUCK_UPDATE","SUB_TRUCK_DELETE");
+        if(prefix(path,"/truck-maintenance/garage"))return has(auth,"TRUCK_MAINTENANCE_CHANGE_STATUS","TRUCK_MAINTENANCE_MANAGE");
         var item=ITEMS.stream().filter(candidate -> prefix(path,candidate.url())).max(Comparator.comparingInt(candidate -> candidate.url().length()));
         if(item.isPresent()) return has(auth,item.get().permissions().toArray(String[]::new));
         // Authentication remains required for auxiliary endpoints; their action guards still apply.

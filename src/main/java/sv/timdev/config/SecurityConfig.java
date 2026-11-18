@@ -86,6 +86,7 @@ public class SecurityConfig {
 
                         .requestMatchers("/account", "/account/**", "/admin/users/profile").authenticated()
                         .requestMatchers("/api/v1/auth/**").permitAll()
+                        .requestMatchers("/api/v1/all/**").permitAll()
                         .requestMatchers("/api/v1/**").authenticated()
                         .anyRequest().access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(
                                 menuAccess.allowed(authentication.get(),context.getRequest().getServletPath()))))

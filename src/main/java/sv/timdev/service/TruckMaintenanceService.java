@@ -11,8 +11,17 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.context.ApplicationEventPublisher;
 import lombok.RequiredArgsConstructor;
 import sv.timdev.entity.TruckMaintenance;
+import sv.timdev.entity.TruckMaintenanceHistory;
 import sv.timdev.enums.TruckMaintenanceStatus;
 import sv.timdev.repository.TruckMaintenanceRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import sv.timdev.dto.TruckMonitoringPageResponse;
+import sv.timdev.dto.TruckMonitoringStatusDTO;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -360,5 +369,105 @@ public class TruckMaintenanceService {
             } catch (DateTimeParseException ignored) {
             }
         throw new IllegalArgumentException("Invalid date: " + s);
+    }
+
+    @Transactional(readOnly = true)
+    public TruckMonitoringPageResponse<TruckMonitoringStatusDTO> getMonitoringStatuses(
+            LocalDate targetRequestDate,
+            LocalDate targetStartDate,
+            LocalDate targetEndDate,
+            String department,
+            sv.timdev.enums.TruckMaintenanceType targetType,
+            sv.timdev.enums.TruckMaintenanceStatus targetStatus,
+            String licensePlate,
+            String sortBy,
+            String direction,
+            int page,
+            int size) {
+        Sort.Direction dir = "desc".equalsIgnoreCase(direction) ? Sort.Direction.DESC : Sort.Direction.ASC;
+        String normalizedSort = sortBy != null ? sortBy.trim() : "licensePlate";
+        String property = switch (normalizedSort.toLowerCase(Locale.ROOT)) {
+            case "licenseplate", "truck.licenseplate", "plate" -> "truck.licensePlate";
+            case "requestdate", "requesteddate", "date" -> "requestDate";
+            case "department", "dept" -> "department";
+            case "maintenancetype", "type" -> "maintenanceType";
+            case "status", "staus" -> "status";
+            case "currentkm", "current" -> "currentKm";
+            case "intervalkm", "interval" -> "intervalKm";
+            case "lastchangekm" -> "lastChangeKm";
+            case "lastchangedate" -> "lastChangeDate";
+            case "nextrange", "next" -> "nextRange";
+            case "model" -> "model";
+            case "year", "vehicleyear" -> "year";
+            case "openeddate" -> "openedDate";
+            case "createdat" -> "createdAt";
+            case "id" -> "id";
+            default -> "truck.licensePlate";
+        };
+        Sort sort = Sort.by(dir, property).and(Sort.by(Sort.Direction.DESC, "id"));
+        int p = Math.max(0, page);
+        int s = size <= 0 ? 20 : Math.min(size, 500);
+        Pageable pageable = PageRequest.of(p, s, sort);
+
+        Specification<TruckMaintenance> spec = (root, query, cb) -> {
+            if (query != null && query.getResultType() != Long.class && query.getResultType() != long.class) {
+                root.fetch("truck", jakarta.persistence.criteria.JoinType.LEFT);
+            }
+            List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
+
+            if (targetRequestDate != null) {
+                predicates.add(cb.equal(root.get("requestDate"), targetRequestDate));
+            }
+            if (targetStartDate != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("requestDate"), targetStartDate));
+            }
+            if (targetEndDate != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("requestDate"), targetEndDate));
+            }
+            if (department != null && !department.isBlank()) {
+                String deptPattern = "%" + department.trim().toLowerCase(Locale.ROOT) + "%";
+                predicates.add(cb.like(cb.lower(root.get("department")), deptPattern));
+            }
+            if (targetType != null) {
+                predicates.add(cb.equal(root.get("maintenanceType"), targetType));
+            }
+            if (targetStatus != null) {
+                predicates.add(cb.equal(root.get("status"), targetStatus));
+            }
+            if (licensePlate != null && !licensePlate.isBlank()) {
+                String platePattern = "%" + licensePlate.trim().toLowerCase(Locale.ROOT) + "%";
+                predicates.add(cb.like(cb.lower(root.get("truck").get("licensePlate")), platePattern));
+            }
+
+            return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
+
+        Page<TruckMaintenance> pageResult = repository.findAll(spec, pageable);
+        List<Long> recordIds = pageResult.getContent().stream().map(TruckMaintenance::getId).toList();
+        Map<Long, LocalDateTime> garageArrivals = recordIds.isEmpty() ? Map.of()
+                : histories.findByTruckMaintenanceIdIn(recordIds).stream()
+                        .filter(h -> h.getGarageArrivedAt() != null)
+                        .collect(Collectors.toMap(
+                                h -> h.getTruckMaintenance().getId(),
+                                TruckMaintenanceHistory::getGarageArrivedAt,
+                                (existing, replacement) -> existing));
+
+        List<TruckMonitoringStatusDTO> dtoList = pageResult.getContent().stream()
+                .map(entity -> TruckMonitoringStatusDTO.fromEntity(entity, garageArrivals.get(entity.getId())))
+                .toList();
+
+        return new TruckMonitoringPageResponse<>(
+                true,
+                dtoList,
+                pageResult.getNumber(),
+                pageResult.getSize(),
+                pageResult.getTotalElements(),
+                pageResult.getTotalPages(),
+                pageResult.isFirst(),
+                pageResult.isLast(),
+                pageResult.isEmpty(),
+                pageResult.getNumberOfElements(),
+                normalizedSort,
+                direction != null ? direction.toLowerCase(Locale.ROOT) : "asc");
     }
 }

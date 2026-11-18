@@ -37,15 +37,15 @@ public class DestinationUserReportService {
             var white=book.createFont(); white.setBold(true); white.setColor(IndexedColors.WHITE.getIndex()); heading.setFont(white);
             var date=book.createCellStyle(); date.cloneStyleFrom(base); date.setDataFormat(book.createDataFormat().getFormat("mmm dd, yyyy"));
             var time=book.createCellStyle(); time.cloneStyleFrom(base); time.setDataFormat(book.createDataFormat().getFormat("mmm dd, yyyy hh:mm AM/PM"));
-            String[] headers={"No.","Date","Truck","Distance (km)","Status","Code","Destination","KHB","General Cargo","BL/SO No.","EIR Out","EIR In","Delivery Note","Receipt","Other","Total","Note","Created at"};
+            String[] headers={"No.","Date","Truck","Distance (km)","Status","Code","Destination","KHB","General Cargo","BL/SO No.","EIR Out","EIR In","Delivery Note","Receipt","Other","Total","Note","Created at","Created by"};
             var header=sheet.createRow(0); header.setHeightInPoints(32);
-            for(int c=0;c<headers.length;c++) { var cell=header.createCell(c); cell.setCellValue(headers[c]); cell.setCellStyle(heading); sheet.setColumnWidth(c,(c==6||c==16?45:c==17?26:18)*256); }
+            for(int c=0;c<headers.length;c++) { var cell=header.createCell(c); cell.setCellValue(headers[c]); cell.setCellStyle(heading); sheet.setColumnWidth(c,(c==6||c==16?45:c==17?26:c==18?24:18)*256); }
             int row=1; long number=scope.equals("all")?0L:(long)page*size;
             do {
                 for(var item:result.records()) {
                     if(row>=1_048_576) bad("Too many Excel rows. Narrow the report filters.");
                     var target=sheet.createRow(row++); target.setHeightInPoints(42);
-                    Object[] values={++number,item.date(),item.truck(),item.distance(),item.status()==null?null:item.status().name(),item.code(),item.destination(),n(item.khb()),n(item.generalCargo()),n(item.blSoNo()),n(item.eirOut()),n(item.eirIn()),n(item.deliveryNote()),n(item.receipt()),n(item.other()),item.total(),item.note(),item.createdAt()};
+                    Object[] values={++number,item.date(),item.truck(),item.distance(),item.status()==null?null:item.status().name(),item.code(),item.destination(),n(item.khb()),n(item.generalCargo()),n(item.blSoNo()),n(item.eirOut()),n(item.eirIn()),n(item.deliveryNote()),n(item.receipt()),n(item.other()),item.total(),item.note(),item.createdAt(),item.createdBy()};
                     for(int c=0;c<values.length;c++) { var cell=target.createCell(c); var value=values[c]; cell.setCellStyle(c==1?date:c==17?time:base);
                         if(value instanceof Number num) cell.setCellValue(num.doubleValue()); else if(value instanceof java.time.LocalDate day) cell.setCellValue(day); else if(value instanceof java.time.LocalDateTime at) cell.setCellValue(at); else if(value!=null) cell.setCellValue(value.toString()); }
                 }

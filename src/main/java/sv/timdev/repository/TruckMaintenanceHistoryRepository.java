@@ -7,6 +7,8 @@ import sv.timdev.enums.TruckMaintenanceType;
 
 public interface TruckMaintenanceHistoryRepository extends JpaRepository<TruckMaintenanceHistory,Long> {
     Optional<TruckMaintenanceHistory> findByTruckMaintenanceId(Long id);
+    @org.springframework.data.jpa.repository.Query("select h from TruckMaintenanceHistory h where h.truckMaintenance.id in :ids")
+    java.util.List<TruckMaintenanceHistory> findByTruckMaintenanceIdIn(@org.springframework.data.repository.query.Param("ids") java.util.Collection<Long> ids);
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("select h from TruckMaintenanceHistory h where h.truckMaintenance.id=:id")
     Optional<TruckMaintenanceHistory> lockByTruckMaintenanceId(@org.springframework.data.repository.query.Param("id") Long id);

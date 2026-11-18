@@ -568,7 +568,10 @@ public class CompanySmallTruckController {
                         dataStyle);
 
                 // Size of Truck
-                createCell(row, 2, truck.getTruck().getSizeOfTruck() != null ? truck.getTruck().getSizeOfTruck() : "",
+                createCell(row, 2,
+                        truck.getTruck() != null && truck.getTruck().getSizeOfTruck() != null
+                                ? truck.getTruck().getSizeOfTruck()
+                                : "",
                         dataStyle);
                 // Total Destination
                 createCell(row, 3, truck.getTotalDestination() != null ? truck.getTotalDestination() : "0", dataStyle);
@@ -614,7 +617,7 @@ public class CompanySmallTruckController {
             for (int i = 0; i < headers.length; i++) {
                 sheet.autoSizeColumn(i);
                 int currentWidth = sheet.getColumnWidth(i);
-                sheet.setColumnWidth(i, Math.min(currentWidth + 1024, 256 * 256)); // Add padding but limit max width
+                sheet.setColumnWidth(i, Math.min(currentWidth + 1024, 255 * 256)); // Add padding but limit max width
             }
 
             // Freeze header rows (title, info, and header)

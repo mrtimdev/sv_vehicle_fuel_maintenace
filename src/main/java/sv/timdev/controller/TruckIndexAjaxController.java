@@ -16,19 +16,20 @@ import sv.timdev.service.TruckIndexOperations;
 
 @RestController
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyAuthority('COMPANY_TRUCK_CREATE','COMPANY_TRUCK_UPDATE','COMPANY_TRUCK_DELETE','COMPANY_TRUCK_VIEW')")
+@PreAuthorize("hasRole('ADMIN') or hasAnyAuthority('COMPANY_TRUCK_CREATE','COMPANY_TRUCK_UPDATE','COMPANY_TRUCK_DELETE','COMPANY_TRUCK_VIEW')")
 public class TruckIndexAjaxController {
     private final TruckIndexOperations operations;
     private final CompanyTruckController big;
     private final CompanySmallTruckController small;
     private final sv.timdev.service.TruckReportClearService clearService;
     public record Selection(List<Long> ids) {}
-    @PreAuthorize("hasAuthority('COMPANY_TRUCK_DELETE')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('COMPANY_TRUCK_DELETE')")
     @PostMapping({"/company-trucks/ajax/delete","/company-small-trucks/ajax/delete"})
     public Map<String,Object> delete(@RequestBody Selection selection,jakarta.servlet.http.HttpServletRequest request) {
         int count=request.getServletPath().startsWith("/company-small-trucks/") ? operations.deleteSmall(selection.ids()) : operations.deleteBig(selection.ids());
         return Map.of("message",count+" records deleted.","count",count);
     }
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     @PostMapping({"/company-trucks/ajax/export","/company-small-trucks/ajax/export"})
     public void export(@RequestParam(defaultValue="page") String scope,@RequestParam(defaultValue="0") int page,
             @RequestParam(defaultValue="20") String size,@RequestParam(required=false) String query,@RequestParam(required=false) String licensePlate,
@@ -42,7 +43,7 @@ public class TruckIndexAjaxController {
         if(request.getServletPath().startsWith("/company-small-trucks/")) small.exportCompanySmallTrucksReportToExcel(operations.smallExport(filter,scope,page,size,ids),response);
         else big.exportCompanyTrucksReportToExcel(operations.bigExport(filter,scope,page,size,ids),response);
     }
-    @PreAuthorize("hasAuthority('COMPANY_TRUCK_STATUS_UPDATE')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('COMPANY_TRUCK_STATUS_UPDATE')")
     @PostMapping("/company-small-trucks/ajax/clear/{id}")
     public Map<String,String> clearSmall(@PathVariable Long id, @AuthenticationPrincipal CustomUserDetails user) {
         clearService.clearSmall(id,user.getUser());
@@ -65,4 +66,6 @@ public class TruckIndexAjaxController {
     public ResponseEntity<?> linkedData(org.springframework.dao.DataIntegrityViolationException ex){return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message","A selected record has linked data and cannot be deleted. No records were deleted."));}
     @ExceptionHandler({IllegalStateException.class,IllegalArgumentException.class})
     public ResponseEntity<?> conflict(RuntimeException ex){return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message",Objects.toString(ex.getMessage(),"The selected records cannot be changed.")));}
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<?> general(Exception ex){return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("message",Objects.toString(ex.getMessage(),"An unexpected error occurred. Please try again.")));}
 }

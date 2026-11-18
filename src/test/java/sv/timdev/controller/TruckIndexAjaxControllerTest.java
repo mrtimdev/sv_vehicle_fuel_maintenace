@@ -16,12 +16,14 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import sv.timdev.service.*;
 
 class TruckIndexAjaxControllerTest {
-    @Configuration @EnableMethodSecurity static class Config {
+    @Configuration @EnableMethodSecurity(proxyTargetClass = true) static class Config {
         @Bean TruckIndexOperations operations(){return mock(TruckIndexOperations.class);}
         @Bean CompanyTruckController big(){return mock(CompanyTruckController.class);}
         @Bean CompanySmallTruckController small(){return mock(CompanySmallTruckController.class);}
         @Bean TruckReportClearService clearService(){return mock(TruckReportClearService.class);}
-        @Bean TruckIndexAjaxController controller(){return new TruckIndexAjaxController(operations(),big(),small(),clearService());}
+        @Bean TruckIndexAjaxController controller(TruckIndexOperations operations, CompanyTruckController big, CompanySmallTruckController small, TruckReportClearService clearService){
+            return new TruckIndexAjaxController(operations, big, small, clearService);
+        }
     }
     AnnotationConfigApplicationContext context;MockMvc mvc;TruckIndexOperations operations;
     @BeforeEach void setup(){context=new AnnotationConfigApplicationContext(Config.class);operations=context.getBean(TruckIndexOperations.class);mvc=MockMvcBuilders.standaloneSetup(context.getBean(TruckIndexAjaxController.class)).build();auth("ROLE_ADMIN");}
@@ -41,13 +43,49 @@ class TruckIndexAjaxControllerTest {
             .andExpect(status().isOk());
         verify(operations).bigExport(argThat(f->"KHB".equals(f.query()) && "3H".equals(f.licensePlate()) && f.startDate().getDayOfMonth()==1 && f.endDate().getDayOfMonth()==20 && f.status()==sv.timdev.dto.Status.PENDING && f.reviseStatus()==sv.timdev.enums.ReviseStatus.REVISED && f.clearStatus()==sv.timdev.enums.ClearStatus.CLEARED),eq("selected"),eq(2),eq("20"),eq(List.of(1L,3L)));
     }
+    @Test void exportHandlesEmptyParametersAndVariousPageSizes() throws Exception {
+        when(operations.bigExport(any(),any(),anyInt(),any(),any())).thenReturn(List.of());
+        when(operations.smallExport(any(),any(),anyInt(),any(),any())).thenReturn(List.of());
+        mvc.perform(post("/company-trucks/ajax/export")
+                .servletPath("/company-trucks/ajax/export")
+                .param("page", "1")
+                .param("size", "50")
+                .param("query", "")
+                .param("startDate", "")
+                .param("endDate", "")
+                .param("reviseStatus", "")
+                .param("clearStatus", "")
+                .param("status", "PENDING")
+                .param("scope", "page")
+                .contentType("application/json")
+                .content("{}"))
+            .andExpect(status().isOk());
+        mvc.perform(post("/company-trucks/ajax/export")
+                .servletPath("/company-trucks/ajax/export")
+                .param("page", "0")
+                .param("size", "all")
+                .param("scope", "all")
+                .contentType("application/json")
+                .content("{}"))
+            .andExpect(status().isOk());
+        mvc.perform(post("/company-small-trucks/ajax/export")
+                .servletPath("/company-small-trucks/ajax/export")
+                .param("page", "1")
+                .param("size", "all")
+                .param("scope", "page")
+                .contentType("application/json")
+                .content("{}"))
+            .andExpect(status().isOk());
+    }
     @Test void exportResponsesAreReadableExcelFilesForBothTruckTypes() throws Exception {
         var bigRecord=new sv.timdev.entity.CompanyTruck();var smallRecord=new sv.timdev.entity.CompanySmallTruck();
-        var truck=new sv.timdev.entity.Truck();truck.setLicensePlate("3H-2026");
+        var truck=new sv.timdev.entity.Truck();truck.setLicensePlate("3H-2026");truck.setSizeOfTruck("5T");
         bigRecord.setId(1L);bigRecord.setTruck(truck);bigRecord.setDate(java.time.LocalDate.of(2026,10,20));bigRecord.setStatus(sv.timdev.dto.Status.PENDING);
+        var smallRecordNullTruck = new sv.timdev.entity.CompanySmallTruck();
+        smallRecordNullTruck.setId(3L);
         smallRecord.setId(2L);smallRecord.setTruck(truck);smallRecord.setDate(java.time.LocalDate.of(2026,10,20));
         when(operations.bigExport(any(),eq("selected"),anyInt(),any(),any())).thenReturn(List.of(bigRecord));
-        when(operations.smallExport(any(),eq("selected"),anyInt(),any(),any())).thenReturn(List.of(smallRecord));
+        when(operations.smallExport(any(),eq("selected"),anyInt(),any(),any())).thenReturn(List.of(smallRecord, smallRecordNullTruck));
         var bigFormatter=new CompanyTruckController(null,null,null,null,null,null,null,null,null,null);
         var smallFormatter=new CompanySmallTruckController(null,null,null,null,null,null,null,null,null);
         var download=MockMvcBuilders.standaloneSetup(new TruckIndexAjaxController(operations,bigFormatter,smallFormatter,context.getBean(TruckReportClearService.class))).build();

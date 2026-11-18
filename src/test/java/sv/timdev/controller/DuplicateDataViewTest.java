@@ -14,7 +14,7 @@ import org.thymeleaf.web.servlet.JakartaServletWebApplication;
 
 class DuplicateDataViewTest {
     @ParameterizedTest @ValueSource(booleans = {true, false})
-    void rendersAjaxShellWithThreeTabsAndRemoteDetails(boolean admin) {
+    void rendersAjaxShellWithFourTabsAndRemoteDetails(boolean admin) {
         var servlet = new MockServletContext();
         var request = new MockHttpServletRequest(servlet);
         var context = new WebContext(JakartaServletWebApplication.buildApplication(servlet)
@@ -22,7 +22,8 @@ class DuplicateDataViewTest {
         var resolver = new ClassLoaderTemplateResolver(); resolver.setPrefix("templates/"); resolver.setSuffix(".html");
         var engine = new SpringTemplateEngine(); engine.setTemplateResolver(resolver);
         String html = engine.process(new TemplateSpec("duplicate-data/index", Set.of("content"), TemplateMode.HTML, null), context);
-        assertEquals(3, html.split("role=\"tab\"", -1).length - 1);
+        assertEquals(4, html.split("role=\"tab\"", -1).length - 1);
+        assertTrue(html.contains("4. Same date · same license plate"));
         assertTrue(html.contains("data-admin=\"" + admin + "\""));
         assertTrue(html.contains("<tbody id=\"dup-body\"></tbody>"));
         assertTrue(html.contains("id=\"dup-pagination\""));

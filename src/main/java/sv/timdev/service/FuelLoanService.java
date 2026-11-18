@@ -474,11 +474,6 @@ public class FuelLoanService {
         releaseClearedAllocations(truckId, username);
         List<CompanyTruck> records = companyTruckRepository.findByTruck_IdAndStatusOrderByIdAsc(truckId, Status.PENDING)
                 .stream().filter(record -> record.getClearStatus() != ClearStatus.CLEARED).toList();
-        // Snapshot eligibility before allocating. An eligible record may cover
-        // multiple loans in this calculation, but completed usage blocks later runs.
-        Set<Long> completedRecordIds = records.isEmpty() ? Set.of()
-                : Set.copyOf(usageRepository.findCompanyTruckIdsByLoanStatus(
-                        records.stream().map(CompanyTruck::getId).toList(), FuelLoanStatus.COMPLETED));
         List<FuelLoan> loans = repository.findByTruck_IdAndStatusNotOrderByIdAsc(truckId, FuelLoanStatus.COMPLETED);
         Map<Long, BigDecimal> usedByRecord = usedQuantities(records);
         int recordIndex = 0;
@@ -493,10 +488,6 @@ public class FuelLoanService {
             BigDecimal remaining = loan.getBalance();
             while (remaining.signum() > 0 && recordIndex < records.size()) {
                 CompanyTruck record = records.get(recordIndex);
-                if (completedRecordIds.contains(record.getId())) {
-                    recordIndex++;
-                    continue;
-                }
                 Double oils = record.getTotalOilsChange();
                 if (oils == null || !Double.isFinite(oils) || oils <= 0) {
                     recordIndex++;
@@ -552,11 +543,6 @@ public class FuelLoanService {
         List<CompanySmallTruck> records = companySmallTruckRepository
                 .findByTruck_IdAndStatusOrderByIdAsc(truckId, Status.PENDING)
                 .stream().filter(record -> record.getClearStatus() != ClearStatus.CLEARED).toList();
-        // Snapshot eligibility before allocating. An eligible record may cover
-        // multiple loans in this calculation, but completed usage blocks later runs.
-        Set<Long> completedRecordIds = records.isEmpty() ? Set.of()
-                : Set.copyOf(smallUsageRepository.findCompanySmallTruckIdsByLoanStatus(
-                        records.stream().map(CompanySmallTruck::getId).toList(), FuelLoanStatus.COMPLETED));
         List<FuelLoan> loans = repository.findByTruck_IdAndStatusNotOrderByIdAsc(truckId, FuelLoanStatus.COMPLETED);
         Map<Long, BigDecimal> usedByRecord = smallUsedQuantities(records);
         int recordIndex = 0;
@@ -571,10 +557,6 @@ public class FuelLoanService {
             BigDecimal remaining = loan.getBalance();
             while (remaining.signum() > 0 && recordIndex < records.size()) {
                 CompanySmallTruck record = records.get(recordIndex);
-                if (completedRecordIds.contains(record.getId())) {
-                    recordIndex++;
-                    continue;
-                }
                 Double oils = record.getTotalOilsChange();
                 if (oils == null || !Double.isFinite(oils) || oils <= 0) {
                     recordIndex++;

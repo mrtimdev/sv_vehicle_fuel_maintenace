@@ -523,12 +523,12 @@ public class CompanyTruck {
 
     @Transient
     public String getLitreQuantityFormat() {
-        return String.format("%,.0f L", litreQuantity);
+        return litreQuantity != null ? String.format("%,.0f L", litreQuantity) : "0 L";
     }
 
     @Transient
     public String getTotalOilsChangeFormat() {
-        return String.format("%,.0f L", totalOilsChange);
+        return totalOilsChange != null ? String.format("%,.0f L", totalOilsChange) : "0 L";
     }
 
     public Destination getDestination() {

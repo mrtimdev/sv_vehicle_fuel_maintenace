@@ -576,7 +576,7 @@ public class CompanyTruckController {
             for (int i = 0; i < headers.length; i++) {
                 sheet.autoSizeColumn(i);
                 int currentWidth = sheet.getColumnWidth(i);
-                sheet.setColumnWidth(i, Math.min(currentWidth + 1024, 256 * 256)); // Add padding but limit max width
+                sheet.setColumnWidth(i, Math.min(currentWidth + 1024, 255 * 256)); // Add padding but limit max width
             }
 
             // Freeze title, info, group header, and column header rows

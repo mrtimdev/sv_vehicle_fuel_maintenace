@@ -39,7 +39,7 @@ final class DuplicateDataExcelWriter implements AutoCloseable {
         var titleStyle = style(IndexedColors.DARK_BLUE.getIndex(), IndexedColors.WHITE.getIndex(), true);
         Font titleFont = book.createFont(); titleFont.setFontName("Battambang"); titleFont.setFontHeightInPoints((short) 18); titleFont.setBold(true); titleFont.setColor(IndexedColors.WHITE.getIndex()); titleStyle.setFont(titleFont);
         banner(0, "Company Big Trucks — Duplicate Data", titleStyle);
-        String rule = switch (filter.mode()) { case 1 -> "Same date / truck / full route"; case 2 -> "Same date / truck / first 3 route segments"; default -> "Any date / same truck / first 3 route segments"; };
+        String rule = switch (filter.mode()) { case 1 -> "Same date / truck / full route"; case 2 -> "Same date / truck / first 3 route segments"; case 4 -> "Same date / same license plate (any route)"; default -> "Any date / same truck / first 3 route segments"; };
         banner(1, rule + " | " + (scope.equals("all") ? "All filtered groups" : "Page " + (page + 1) + " / " + size + " groups per page"), styles[0][0]);
         banner(2, "Dates: " + text(filter.start()) + " to " + text(filter.end()) + " | Query: " + text(filter.query()) + " | Plate: " + text(filter.licensePlate())
                 + " | Fuel: " + filter.status() + " | Check: " + filter.checkStatus() + " | Clear: " + filter.clearStatus(), styles[0][0]);
@@ -89,7 +89,7 @@ final class DuplicateDataExcelWriter implements AutoCloseable {
             Row row = sheet.createRow(nextRow++);
             int lines = Math.max((group.route() == null ? 0 : group.route().length()) / 35, (record.destination() == null ? 0 : record.destination().length()) / 55);
             row.setHeightInPoints(Math.min(180, Math.max(46, (lines + 1) * 18)));
-            Object[] values = {number, mode == 3 ? record.date() : group.date(), group.licensePlate(), group.route(), "#" + record.id(), record.deductionDate(),
+            Object[] values = {number, mode == 3 ? record.date() : group.date(), group.licensePlate(), mode == 4 ? "Any route" : group.route(), "#" + record.id(), record.deductionDate(),
                     record.destination(), record.totalKm(), record.fuel(), record.status(), record.checkStatus(), record.checkedBy(), record.checkedAt(),
                     record.clearStatus(), record.clearSource() == null ? null : record.clearSource().equals("DUPLICATE_CHECKED") ? "Duplicate checked" : "Fuel deduction", record.clearedBy(), record.clearedAt()};
             for (int col = 0; col < values.length; col++) {

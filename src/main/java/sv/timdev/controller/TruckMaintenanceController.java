@@ -409,6 +409,6 @@ public class TruckMaintenanceController {
   }
 
   private boolean canManage(Authentication auth) {
-    return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("TRUCK_MAINTENANCE_MANAGE"));
+    return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("TRUCK_MAINTENANCE_MANAGE"));
   }
 }

@@ -49,12 +49,12 @@ document.addEventListener('DOMContentLoaded', () => {
     function render(data,append) {
         if(!append){body.replaceChildren();cards.replaceChildren();wrap.scrollTop=0;}
         data.records.forEach((record,index)=>{
-            const values=[data.page*data.size+index+1,date(record.date),record.truck,number(record.distance)+' km',null,record.code,record.destination,...invoiceFields.map(([key])=>number(record[key])),number(record.total),record.note||'—',date(record.createdAt,true)];
+            const values=[data.page*data.size+index+1,date(record.date),record.truck,number(record.distance)+' km',null,record.code,record.destination,...invoiceFields.map(([key])=>number(record[key])),number(record.total),record.note||'—',date(record.createdAt,true),record.createdBy||'—'];
             const row=node('tr');row.dataset.page=data.page;if(index===0)row.dataset.pageStart=data.page;
             values.forEach((value,col)=>{const cell=node('td',value);if(col===4)cell.replaceChildren(status(record));row.append(cell);});body.append(row);
             const card=node('article',undefined,'dr-card');card.dataset.page=data.page;if(index===0)card.dataset.pageStart=data.page;
             const header=node('header');header.append(node('h2',record.truck||'No truck'),status(record));card.append(header,node('p',date(record.date)+' · '+number(record.distance)+' km'),node('p',record.destination||'—'),node('small',record.code||'—'));
-            const invoices=node('div',undefined,'dr-invoices');invoiceFields.forEach(([key,label])=>{const item=node('span');item.append(node('span',label),node('strong',number(record[key])));invoices.append(item);});card.append(invoices,node('p','Total: '+number(record.total)));if(record.note)card.append(node('p',record.note));card.append(node('small','Created: '+date(record.createdAt,true)));cards.append(card);
+            const invoices=node('div',undefined,'dr-invoices');invoiceFields.forEach(([key,label])=>{const item=node('span');item.append(node('span',label),node('strong',number(record[key])));invoices.append(item);});card.append(invoices,node('p','Total: '+number(record.total)));if(record.note)card.append(node('p',record.note));card.append(node('small','Created: '+date(record.createdAt,true)+(record.createdBy?' · '+record.createdBy:'')));cards.append(card);
         });
         totalPages=data.totalPages;totalElements=data.totalElements;lastLoaded=data.page;
         if(!append)page=data.page;

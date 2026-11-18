@@ -94,7 +94,7 @@ public class DuplicateDataService {
         String full = ((user.getFirstName() == null ? "" : user.getFirstName()) + " " + (user.getLastName() == null ? "" : user.getLastName())).trim();
         return full.isBlank() ? user.getUsername() : full;
     }
-    private void requireMode(int mode) { if (mode < 1 || mode > 3) bad("Choose one of the three duplicate checks."); }
+    private void requireMode(int mode) { if (mode < 1 || mode > 4) bad("Choose one of the four duplicate checks."); }
     private void bad(String message) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, message); }
     private void conflict(String message) { throw new ResponseStatusException(HttpStatus.CONFLICT, message); }
     private ResponseStatusException missing() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "Record not found."); }

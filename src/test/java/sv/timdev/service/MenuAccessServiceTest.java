@@ -37,4 +37,11 @@ class MenuAccessServiceTest {
         assertTrue(menus.allowed(auth("TRUCK_MAINTENANCE_CHANGE_STATUS"),"/truck-maintenance/ajax"));
         assertFalse(menus.allowed(auth("TRUCK_MAINTENANCE_CHANGE_STATUS"),"/truck-maintenance/new"));
     }
+    @Test void dataEntryUsersCanUpdateFuelQuantityFromUserRecordPages() {
+        var entry=auth("COMPANY_TRUCK_VIEW","FUEL_REQUEST_VIEW","SUB_TRUCK_Fill");
+        assertTrue(menus.allowed(entry,"/fuel-requests/user-record"));assertTrue(menus.allowed(entry,"/fuel-requests/update-fuel-quantity"));
+        assertTrue(menus.allowed(entry,"/sub-trucks/user-record"));assertTrue(menus.allowed(entry,"/sub-trucks/update-fuel-quantity"));
+        assertFalse(menus.allowed(entry,"/fuel-requests"));assertFalse(menus.allowed(entry,"/fuel-requests/delete/1"));assertFalse(menus.allowed(entry,"/sub-trucks/delete/1"));
+        assertFalse(menus.allowed(auth("COMPANY_TRUCK_VIEW"),"/fuel-requests/update-fuel-quantity"));
+    }
 }

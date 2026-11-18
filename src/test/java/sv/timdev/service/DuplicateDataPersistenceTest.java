@@ -136,6 +136,17 @@ public class DuplicateDataPersistenceTest {
         var anyDate = service.list(filter(3), 0, 10); assertEquals(1, anyDate.totalGroups()); assertEquals(4, anyDate.totalRecords());
         assertNull(anyDate.groups().get(0).date()); assertEquals(truck.getId(), anyDate.groups().get(0).truckId());
     }
+    @Test void sameDateModeGroupsByTruckAndDateWhateverTheRoute() {
+        var blank = record(truck, day, "");
+        var sameDay = service.list(filter(4), 0, 10); assertEquals(1, sameDay.totalGroups()); assertEquals(5, sameDay.totalRecords());
+        var group = sameDay.groups().get(0);
+        assertEquals(day, group.date()); assertEquals("3H-0146", group.licensePlate()); assertNull(group.route());
+        assertTrue(group.records().stream().anyMatch(row -> row.id().equals(blank.getId())));
+        assertEquals(0, service.list(new DuplicateDataRepository.Filter(4, null, null, "", "PENDING", "ALL", "PENDING", "3D-0122"), 0, 10).totalGroups());
+        for (var row : group.records().subList(1, group.records().size())) service.review(row.id(), 4, true, user);
+        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> service.review(group.records().get(0).id(), 4, true, user));
+        assertEquals(0, service.list(filter(4), 0, 10).totalGroups());
+    }
     @Test void paginationKeepsGroupsWholeAndPreservesFilterScope() {
         var another = truck("3A-0001"); record(another, day, "Other route"); record(another, day, "Other route");
         var first = service.list(filter(1), 0, 1); var second = service.list(filter(1), 1, 1);
@@ -164,7 +175,7 @@ public class DuplicateDataPersistenceTest {
         assertEquals(2, service.list(history, 0, 10).totalRecords());
         var old = records.findById(a.getId()).orElseThrow(); var at = old.getClearedAt();
         service.review(a.getId(), 1, true, user); assertEquals(at, old.getClearedAt());
-        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> service.list(filter(4), 0, 10));
+        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> service.list(filter(5), 0, 10));
         assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> service.list(filter(1), -1, 10));
     }
 }

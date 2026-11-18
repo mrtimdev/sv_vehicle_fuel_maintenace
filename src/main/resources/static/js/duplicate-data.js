@@ -15,7 +15,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const descriptions = {
         1: 'Same record date + truck + full destination. Only groups with at least two matching records are shown.',
         2: 'Same record date + truck + first three route segments. For example, “ការ៉ាស់ថ្មី - KHB - KRG7” matches longer routes with that prefix.',
-        3: 'Same truck + first three route segments across all dates. The date is not compared.'
+        3: 'Same truck + first three route segments across all dates. The date is not compared.',
+        4: 'Same record date + same license plate, whatever the destination. Use it to find a truck recorded more than once on one day.'
     };
     const element = (tag, className, text) => {
         const el = document.createElement(tag); if (className) el.className = className;
@@ -33,7 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
             disableMobile: true, defaultDate: input.value || null,
             onReady: (_dates, _text, instance) => instance.calendarContainer.classList.add('dup-calendar')
         })) : [];
-    mode = [1, 2, 3].includes(Number(initial.get('mode'))) ? Number(initial.get('mode')) : 1;
+    mode = [1, 2, 3, 4].includes(Number(initial.get('mode'))) ? Number(initial.get('mode')) : 1;
     page = Math.max(0, Number.parseInt(initial.get('page'), 10) || 0);
     function params() { const p = new URLSearchParams(new FormData(form)); p.set('mode', mode); p.set('page', page); return p; }
     function showNotice(text, error = false) { notice.hidden = false; notice.textContent = text; notice.classList.toggle('error', error); }
@@ -64,6 +65,12 @@ document.addEventListener('DOMContentLoaded', () => {
         return new Intl.DateTimeFormat('en-US', {year: 'numeric', month: 'short', day: '2-digit',
             hour: '2-digit', minute: '2-digit', hour12: true}).format(date);
     }
+    // The big truck report parses dates as "MMM dd, yyyy".
+    function reportDate(value) {
+        const [year, month, day] = String(value || '').split('-').map(Number);
+        if (!year || !month || !day) return '';
+        return new Intl.DateTimeFormat('en-US', {year: 'numeric', month: 'short', day: '2-digit', timeZone: 'UTC'}).format(new Date(Date.UTC(year, month - 1, day)));
+    }
     function audit(cell, who, when) { if (who || when) cell.append(element('small', 'dup-meta', [who, formatAuditTime(when)].filter(Boolean).join(' · '))); }
     function render(data) {
         body.replaceChildren();
@@ -75,16 +82,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 else tr.append(element('td', 'dup-sticky-date', record.date));
                 if (position === 0) {
                     shared(tr, group.licensePlate, group.records.length, 'dup-sticky-truck');
-                    shared(tr, group.route, group.records.length, 'dup-route');
+                    shared(tr, mode === 4 ? 'Any route' : group.route, group.records.length, 'dup-route');
                 }
                 const destination = element('td', 'dup-full-route');
                 destination.append(element('span', 'dup-record-id', `#${record.id} · ${record.status || '—'} · Deduction: ${record.deductionDate || '—'}`));
                 const report = element('a', 'dup-report-link');
-                report.href = '/company-trucks?' + new URLSearchParams({startDate: '', endDate: '', query: group.route, licensePlate: group.licensePlate || '', status: ''});
+                report.href = '/company-trucks?' + new URLSearchParams({startDate: mode === 4 ? reportDate(group.date) : '', endDate: mode === 4 ? reportDate(group.date) : '', query: mode === 4 ? '' : group.route, licensePlate: group.licensePlate || '', status: ''});
                 report.target = '_blank'; report.rel = 'noopener noreferrer';
-                report.setAttribute('aria-label', 'Open big truck report for ' + group.route + ' in a new tab');
+                report.setAttribute('aria-label', 'Open big truck report for ' + (mode === 4 ? group.licensePlate + ' on ' + group.date : group.route) + ' in a new tab');
                 const route = record.destination || '';
-                if (mode !== 1 && route.trim().startsWith(group.route)) {
+                if ((mode === 2 || mode === 3) && route.trim().startsWith(group.route)) {
                     const trimmed = route.trim(); report.append(element('mark', '', group.route), document.createTextNode(trimmed.slice(group.route.length)));
                 } else report.append(document.createTextNode(route || '—'));
                 destination.append(report);

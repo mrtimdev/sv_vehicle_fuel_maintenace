@@ -38,6 +38,7 @@ public class SessionValidationFilter extends OncePerRequestFilter {
         String path = request.getServletPath();
         return path.equals("/auth/login") || path.equals("/auth/logout") || path.equals("/auth/register")
                 || path.startsWith("/css/") || path.startsWith("/js/") || path.startsWith("/images/")
-                || path.startsWith("/webjars/") || path.equals("/error") || path.startsWith("/api/v1/auth/");
+                || path.startsWith("/webjars/") || path.equals("/error") || path.startsWith("/api/v1/auth/")
+                || path.startsWith("/api/v1/all/");
     }
 }

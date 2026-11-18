@@ -39,7 +39,7 @@ class DestinationUserReportPersistenceTest {
         em.clear(); var statistics=em.getEntityManagerFactory().unwrap(org.hibernate.SessionFactory.class).getStatistics(); statistics.clear();
         var first=service.data(filter("KHB"),0,1);
         assertEquals(2,statistics.getQueryExecutionCount()); assertEquals(0,statistics.getEntityLoadCount());assertEquals(2,first.totalElements());assertEquals(2,first.totalPages());
-        assertEquals("KHB",first.records().get(0).destination());assertEquals(120D,first.records().get(0).distance());assertEquals(5,first.records().get(0).total());
+        assertEquals("KHB",first.records().get(0).destination());assertEquals(120D,first.records().get(0).distance());assertEquals(5,first.records().get(0).total());assertNull(first.records().get(0).createdBy());
         var second=service.data(filter("KHB"),1,1);assertNotEquals(first.records().get(0).id(),second.records().get(0).id());
         assertEquals(2,service.data(filter("3A-0001"),0,20).totalElements());assertEquals(0,service.data(filter("%"),0,20).totalElements());
         assertEquals(1,service.data(new DestinationUserReportRepository.Filter("",day,day,"distance","asc"),0,20).totalElements());
@@ -50,6 +50,14 @@ class DestinationUserReportPersistenceTest {
         try(var book=new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(output.toByteArray()))) {assertEquals(1,book.getSheetAt(0).getLastRowNum());assertEquals(5D,book.getSheetAt(0).getRow(1).getCell(15).getNumericCellValue());}
         output.reset();service.export(filter("KHB"),0,1,"all",output);
         try(var book=new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(output.toByteArray()))) {assertEquals(2,book.getSheetAt(0).getLastRowNum());}
+    }
+    @Test void reportShowsCreatorNameWithoutLoadingUserEntities() throws Exception {
+        var creator=new sv.timdev.entity.User();creator.setUsername("sambath");creator.setFirstName("Sun");creator.setLastName("Sambath");em.persist(creator);
+        var d=record("KHB",Status.PENDING,day);d.setCreatedBy(creator);em.flush();em.clear();
+        var statistics=em.getEntityManagerFactory().unwrap(org.hibernate.SessionFactory.class).getStatistics();statistics.clear();
+        assertEquals("Sun Sambath",service.data(filter("KHB"),0,20).records().get(0).createdBy());assertEquals(0,statistics.getEntityLoadCount());
+        var output=new java.io.ByteArrayOutputStream();service.export(filter("KHB"),0,20,"page",output);
+        try(var book=new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(output.toByteArray()))) {var sheet=book.getSheetAt(0);assertEquals("Created by",sheet.getRow(0).getCell(18).getStringCellValue());assertEquals("Sun Sambath",sheet.getRow(1).getCell(18).getStringCellValue());}
     }
     @Test void rejectsInvalidSortPaginationAndReversedDates() {
         assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.data(filter(""),0,100000));

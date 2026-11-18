@@ -67,6 +67,34 @@ class TruckMaintenanceServiceTest {
   assertThrows(IllegalArgumentException.class,()->service.deleteSelected(List.of(2L,1L)));verify(repository,never()).deleteAll(any());
   when(repository.lockSelected(List.of(1L))).thenReturn(List.of(record));assertEquals(1,service.deleteSelected(List.of(1L,1L)));verify(repository).deleteAll(List.of(record));
  }
+ @Test void getMonitoringStatusesPaginatesSortsAndEnrichesWithGarageArrival() {
+  var r=new TruckMaintenance();r.setId(5L);r.setTruck(truck("3D-0122"));r.setRequestDate(LocalDate.of(2026,10,30));
+  r.setIntervalKm(new BigDecimal("5000"));r.setCurrentKm(new BigDecimal("120000"));r.setLastChangeKm(new BigDecimal("115000"));
+  r.setNextRange(new BigDecimal("120000"));r.setDepartment("Logistics");r.setStatus(TruckMaintenanceStatus.OPENED);
+  r.setMaintenanceType(sv.timdev.enums.TruckMaintenanceType.GREASING);
+  var page=new org.springframework.data.domain.PageImpl<>(List.of(r),org.springframework.data.domain.PageRequest.of(0,20),1);
+  when(repository.findAll(any(org.springframework.data.jpa.domain.Specification.class),any(org.springframework.data.domain.Pageable.class)))
+      .thenReturn(page);
+  var history=new sv.timdev.entity.TruckMaintenanceHistory();history.setTruckMaintenance(r);
+  var arrival=java.time.LocalDateTime.of(2026,10,30,9,15);history.setGarageArrivedAt(arrival);
+  when(histories.findByTruckMaintenanceIdIn(List.of(5L))).thenReturn(List.of(history));
+
+  var response=service.getMonitoringStatuses(LocalDate.of(2026,10,30),null,null,"Logistics",
+      sv.timdev.enums.TruckMaintenanceType.GREASING,TruckMaintenanceStatus.OPENED,"3D-0122","licensePlate","asc",0,20);
+
+  assertTrue(response.success());assertEquals(1,response.totalElements());assertEquals(1,response.totalPages());
+  assertEquals(0,response.page());assertEquals(20,response.size());assertEquals("licensePlate",response.sortBy());
+  assertEquals("asc",response.direction());assertEquals(1,response.content().size());
+  var dto=response.content().get(0);assertEquals(5L,dto.id());assertEquals("3D-0122",dto.licensePlate());
+  assertEquals("Logistics",dto.department());assertEquals("GREASING",dto.maintenanceType());
+  assertEquals(arrival,dto.garageArrivedAt());assertEquals(BigDecimal.ZERO,dto.kmBalance());
+ }
+ @Test void getMonitoringStatusesHandlesEmptyResultsGracefully() {
+  when(repository.findAll(any(org.springframework.data.jpa.domain.Specification.class),any(org.springframework.data.domain.Pageable.class)))
+      .thenReturn(org.springframework.data.domain.Page.empty());
+  var response=service.getMonitoringStatuses(null,null,null,null,null,null,null,"status","desc",-1,-5);
+  assertTrue(response.empty());assertEquals(0,response.totalElements());verify(histories,never()).findByTruckMaintenanceIdIn(any());
+ }
  private byte[] workbook(boolean invalid) throws Exception {
   try(var wb=new XSSFWorkbook();var out=new ByteArrayOutputStream()) {
    var sheet=wb.createSheet();var header=sheet.createRow(0);String[] names={"#","Date of Request","License Plate","Model","Year","ផ្នែកការរ៉ាស់","KM for Fats Change","Current KM","Last Fats Change Date","Last Fats Change KM","Next Range","KM Balance"};for(int i=0;i<names.length;i++)header.createCell(i).setCellValue(names[i]);

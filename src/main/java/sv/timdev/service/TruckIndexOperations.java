@@ -26,26 +26,26 @@ public class TruckIndexOperations {
         public Filter { if (startDate != null && endDate != null && startDate.isAfter(endDate)) throw bad("Start date cannot be after end date."); }
     }
     public static int pageSize(String value) {
-        if ("all".equalsIgnoreCase(value)) return Integer.MAX_VALUE;
-        try { int size = Integer.parseInt(value); if (size > 0 && size <= 1000) return size; } catch (NumberFormatException ignored) { }
+        if (value == null || value.isBlank() || "all".equalsIgnoreCase(value.trim())) return Integer.MAX_VALUE;
+        try { int size = Integer.parseInt(value.trim()); if (size > 0 && size <= 1000) return size; } catch (NumberFormatException ignored) { }
         throw bad("Choose a page size between 1 and 1000, or All.");
     }
     private static List<Long> selection(List<Long> ids) {
         if (ids == null || ids.isEmpty() || ids.size() > 100000 || ids.stream().anyMatch(id -> id == null || id <= 0)) throw bad("Select valid records first.");
         return ids.stream().distinct().sorted().toList();
     }
-    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    @Transactional(readOnly = true)
     public List<CompanyTruck> bigExport(Filter filter, String scope, int page, String size, List<Long> ids) {
-        if ("selected".equals(scope)) {
+        if ("selected".equalsIgnoreCase(scope)) {
             var selected = selection(ids); var rows = bigRepository.findAllById(selected);
             if (rows.size() != selected.size()) throw bad("Some selected records no longer exist. Refresh the list.");
             return rows.stream().sorted(Comparator.comparing(CompanyTruck::getId).reversed()).toList();
         }
         return range(scope,page,size, p -> filter.reviseStatus()==null && filter.clearStatus()==null ? big.findReportWithLicensePlate(filter.startDate(),filter.endDate(),filter.query(),filter.licensePlate(),p,filter.status()) : big.findIndexFiltered(filter.startDate(),filter.endDate(),filter.query(),filter.licensePlate(),p,filter.status(),filter.reviseStatus(),filter.clearStatus()));
     }
-    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    @Transactional(readOnly = true)
     public List<CompanySmallTruck> smallExport(Filter filter, String scope, int page, String size, List<Long> ids) {
-        if ("selected".equals(scope)) {
+        if ("selected".equalsIgnoreCase(scope)) {
             var selected = selection(ids);var rows=smallRepository.findAllById(selected);
             if (rows.size() != selected.size()) throw bad("Some selected records no longer exist. Refresh the list.");
             return rows.stream().sorted(Comparator.comparing(CompanySmallTruck::getId).reversed()).toList();
@@ -53,17 +53,19 @@ public class TruckIndexOperations {
         return range(scope,page,size,p -> filter.reviseStatus()==null && filter.clearStatus()==null ? small.findByFilterQueriesPageAndStatus(filter.startDate(),filter.endDate(),filter.query(),p,filter.status()) : small.findIndexFiltered(filter.startDate(),filter.endDate(),filter.query(),p,filter.status(),filter.reviseStatus(),filter.clearStatus()));
     }
     private <T> List<T> range(String scope, int page, String sizeValue, Function<Pageable,Page<T>> query) {
-        if (page < 0 || !Set.of("page","first","last").contains(scope)) throw bad("Invalid export scope or page.");
-        int size=pageSize(sizeValue); boolean all=size==Integer.MAX_VALUE;
-        long start=all || scope.equals("first") ? 0 : (long)page*size;
-        long end=all || scope.equals("last") ? Long.MAX_VALUE : ((long)page+1)*size;
-        List<T> rows=new ArrayList<>();
+        String normalizedScope = scope == null ? "page" : scope.trim().toLowerCase();
+        if (page < 0 || !Set.of("page","first","last","all").contains(normalizedScope)) throw bad("Invalid export scope or page.");
+        int size = pageSize(sizeValue);
+        boolean all = size == Integer.MAX_VALUE || "all".equals(normalizedScope);
+        long start = all || normalizedScope.equals("first") ? 0 : (long)page * size;
+        long end = all || normalizedScope.equals("last") ? Long.MAX_VALUE : ((long)page + 1) * size;
+        List<T> rows = new ArrayList<>();
         while (start < end) {
-            int batch=(int)Math.min(200,end-start);
-            var result=query.apply(new OffsetPage(start,batch));
+            int batch = (int)Math.min(200, end - start);
+            var result = query.apply(new OffsetPage(start, batch));
             rows.addAll(result.getContent());
-            start+=result.getNumberOfElements();
-            if (result.isEmpty() || start>=result.getTotalElements()) break;
+            start += result.getNumberOfElements();
+            if (result.isEmpty() || start >= result.getTotalElements()) break;
         }
         return rows;
     }

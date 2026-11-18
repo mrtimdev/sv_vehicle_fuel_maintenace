@@ -401,31 +401,39 @@ class FuelLoanServiceTest {
         assertEquals(FuelLoanStatus.COMPLETED, loan.getStatus());
     }
 
-    @Test void createSkipsCompanyTruckLinkedToCompletedLoanEvenWhenOilRemains() {
+    @Test void createAppliesToCompanyTruckLinkedToCompletedLoanWhenOilRemains() {
         FuelLoan old = loan(1L, "30.00");
         Ledger ledger = ledger(List.of(old), List.of(oilRecord(10L, 50.0)));
         service.calculateBalance(1L, "admin");
+        assertEquals(FuelLoanStatus.COMPLETED, old.getStatus());
+        assertEquals(new BigDecimal("0.00"), old.getBalance());
         when(trucks.findById(1L)).thenReturn(Optional.of(old.getTruck()));
         FuelLoan added = service.create(request(1L, "60.00"), "admin");
-        assertEquals(new BigDecimal("60.00"), added.getBalance());
-        assertEquals(FuelLoanStatus.PENDING, added.getStatus());
-        assertEquals(1, ledger.usages.size());
+        assertEquals(new BigDecimal("40.00"), added.getBalance());
+        assertEquals(FuelLoanStatus.PARTIAL, added.getStatus());
+        assertEquals(2, ledger.usages.size());
         assertEquals(new BigDecimal("30.00"), ledger.usages.get(0).getQuantity());
+        assertEquals(new BigDecimal("20.00"), ledger.usages.get(1).getQuantity());
+        var balance = service.companyTruckBalances(List.of(oilRecord(10L, 50.0))).get(10L);
+        assertEquals("50 L", balance.getLoanQuantityFormat());
+        assertEquals("0 L", balance.getRemainingQuantityFormat());
     }
 
-    @Test void skipsCompletedLoanRecordAndContinuesWithNextEligibleRecord() {
+    @Test void appliesToCompletedLoanRecordAndContinuesWithNextEligibleRecord() {
         FuelLoan old = loan(1L, "30.00");
         Ledger ledger = ledger(List.of(old), List.of(oilRecord(10L, 50.0)));
         service.calculateBalance(1L, "admin");
         ledger.records.add(oilRecord(11L, 25.0));
         when(trucks.findById(1L)).thenReturn(Optional.of(old.getTruck()));
         FuelLoan added = service.create(request(1L, "60.00"), "admin");
-        assertEquals(new BigDecimal("35.00"), added.getBalance());
+        assertEquals(new BigDecimal("15.00"), added.getBalance());
         assertEquals(FuelLoanStatus.PARTIAL, added.getStatus());
-        assertEquals(List.of(10L, 11L), ledger.usages.stream().map(u -> u.getCompanyTruck().getId()).toList());
+        assertEquals(List.of(10L, 10L, 11L), ledger.usages.stream().map(u -> u.getCompanyTruck().getId()).toList());
+        assertEquals(new BigDecimal("20.00"), ledger.usages.get(1).getQuantity());
+        assertEquals(new BigDecimal("25.00"), ledger.usages.get(2).getQuantity());
     }
 
-    @Test void anyCompletedLinkedLoanBlocksRecordEvenWhenAnotherLinkedLoanIsPartial() {
+    @Test void completedLinkedLoanAllowsFurtherDeductionWhenOilIncreases() {
         FuelLoan completed = loan(1L, "30.00");
         FuelLoan partial = loan(2L, "60.00");
         CompanyTruck shared = oilRecord(10L, 50.0);
@@ -438,9 +446,31 @@ class FuelLoanServiceTest {
         shared.setTotalOilsChange(100.0);
         ledger.records.add(oilRecord(11L, 25.0));
         service.calculateForTruck(1L, "admin");
-        assertEquals(new BigDecimal("15.00"), partial.getBalance());
-        assertEquals(List.of(10L, 10L, 11L), ledger.usages.stream().map(u -> u.getCompanyTruck().getId()).toList());
-        assertEquals(new BigDecimal("25.00"), ledger.usages.get(2).getQuantity());
+        assertEquals(new BigDecimal("0.00"), partial.getBalance());
+        assertEquals(FuelLoanStatus.COMPLETED, partial.getStatus());
+        assertEquals(List.of(10L, 10L, 10L), ledger.usages.stream().map(u -> u.getCompanyTruck().getId()).toList());
+        assertEquals(new BigDecimal("40.00"), ledger.usages.get(2).getQuantity());
+    }
+
+    @Test void multipleLoansAccumulateOnSingleCompanyTruckRecordUpToCapacity() {
+        CompanyTruck record = oilRecord(17419L, 272.0);
+        FuelLoan loan1 = loan(1L, "150.00");
+        FuelLoan loan2 = loan(2L, "90.00");
+        Ledger ledger = ledger(List.of(loan1, loan2), List.of(record));
+
+        service.calculateForTruck(1L, "admin");
+
+        assertEquals(FuelLoanStatus.COMPLETED, loan1.getStatus());
+        assertEquals(new BigDecimal("0.00"), loan1.getBalance());
+        assertEquals(FuelLoanStatus.COMPLETED, loan2.getStatus());
+        assertEquals(new BigDecimal("0.00"), loan2.getBalance());
+        assertEquals(2, ledger.usages.size());
+        assertEquals(new BigDecimal("150.00"), ledger.usages.get(0).getQuantity());
+        assertEquals(new BigDecimal("90.00"), ledger.usages.get(1).getQuantity());
+
+        var balance = service.companyTruckBalances(List.of(record)).get(17419L);
+        assertEquals("240 L", balance.getLoanQuantityFormat());
+        assertEquals("32 L", balance.getRemainingQuantityFormat());
     }
 
     @Test void editingReplacesOwnUsageAndPreservesOtherLoanUsage() {

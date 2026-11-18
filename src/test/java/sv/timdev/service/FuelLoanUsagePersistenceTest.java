@@ -19,6 +19,7 @@ import sv.timdev.dto.CompanyTruckRequestDTO;
 import sv.timdev.dto.Measurement;
 import sv.timdev.dto.Status;
 import sv.timdev.entity.CompanyTruck;
+import sv.timdev.entity.CompanySmallTruck;
 import sv.timdev.entity.FuelLoan;
 import sv.timdev.entity.Truck;
 import sv.timdev.entity.User;
@@ -427,8 +428,7 @@ class FuelLoanUsagePersistenceTest {
         Truck truck = truck("TEST-MULTIPLE-" + action);
         User user = user("multiple-editor");
         FuelLoan completed = service.create(request(truck.getId(), "5.00"), user.getUsername());
-        // The spare 35 L must never be applied after this loan is completed.
-        companyTruckService.createTruck(companyRequest(truck, user, 40));
+        companyTruckService.createTruck(companyRequest(truck, user, 5));
         FuelLoan partial = service.create(request(truck.getId(), "60.00"), user.getUsername());
         companyTruckService.createTruck(companyRequest(truck, user, 50, 11));
         FuelLoan pending = service.create(request(truck.getId(), "60.00"), user.getUsername());
@@ -470,24 +470,82 @@ class FuelLoanUsagePersistenceTest {
         assertEquals(usageIds, usages.findByCompanyTruck_IdOrderByFuelLoan_IdAsc(sourceId).stream()
                 .map(u -> u.getId()).sorted().toList());
 
-        // One completed linked loan protects the entire shared record on edit.
+        // When oil increases, pending loan can use the additional oil even if another linked loan is completed
         companyTruckService.updateTruck(sourceId, companyRequest(truck, user, 100, 12));
         entityManager.flush(); entityManager.clear();
-        assertEquals(usageIds, usages.findByCompanyTruck_IdOrderByFuelLoan_IdAsc(sourceId).stream()
-                .map(u -> u.getId()).sorted().toList());
-        assertEquals(new BigDecimal("20.00"), loans.findById(pending.getId()).orElseThrow().getBalance());
+        assertEquals(new BigDecimal("0.00"), loans.findById(pending.getId()).orElseThrow().getBalance());
+        assertEquals(FuelLoanStatus.COMPLETED, loans.findById(pending.getId()).orElseThrow().getStatus());
         balance = service.companyTruckBalances(companyTrucks.findAllById(List.of(sourceId))).get(sourceId);
-        assertEquals("50 L", balance.getLoanQuantityFormat());
-        assertEquals("50 L", balance.getRemainingQuantityFormat());
+        assertEquals("70 L", balance.getLoanQuantityFormat());
+        assertEquals("30 L", balance.getRemainingQuantityFormat());
 
         companyTruckService.updateTruck(sourceId, companyRequest(truck, user, 5, 12));
         entityManager.flush(); entityManager.clear();
-        assertEquals(usageIds, usages.findByCompanyTruck_IdOrderByFuelLoan_IdAsc(sourceId).stream()
-                .map(u -> u.getId()).sorted().toList());
         assertEquals(new BigDecimal("0.00"), loans.findById(partial.getId()).orElseThrow().getBalance());
         assertEquals(FuelLoanStatus.COMPLETED, loans.findById(partial.getId()).orElseThrow().getStatus());
-        assertEquals(new BigDecimal("20.00"), loans.findById(pending.getId()).orElseThrow().getBalance());
-        assertEquals(FuelLoanStatus.PARTIAL, loans.findById(pending.getId()).orElseThrow().getStatus());
+        assertEquals(new BigDecimal("0.00"), loans.findById(pending.getId()).orElseThrow().getBalance());
+        assertEquals(FuelLoanStatus.COMPLETED, loans.findById(pending.getId()).orElseThrow().getStatus());
+    }
+
+    @Test
+    void bigTruckCalculatesMultipleLoansOnSameCompanyTruckRecord() {
+        Truck truck = truck("3D-0122");
+        User user = user("loan-user");
+        FuelLoan loan1 = service.create(request(truck.getId(), "150.00"), user.getUsername());
+        CompanyTruck record = companyTruckService.createTruck(companyRequest(truck, user, 272));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(FuelLoanStatus.COMPLETED, loans.findById(loan1.getId()).orElseThrow().getStatus());
+        assertEquals(new BigDecimal("0.00"), loans.findById(loan1.getId()).orElseThrow().getBalance());
+
+        var balance1 = service.companyTruckBalances(List.of(companyTrucks.findById(record.getId()).orElseThrow()))
+                .get(record.getId());
+        assertEquals("150 L", balance1.getLoanQuantityFormat());
+        assertEquals("122 L", balance1.getRemainingQuantityFormat());
+
+        FuelLoan loan2 = service.create(request(truck.getId(), "90.00"), user.getUsername());
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(FuelLoanStatus.COMPLETED, loans.findById(loan2.getId()).orElseThrow().getStatus());
+        assertEquals(new BigDecimal("0.00"), loans.findById(loan2.getId()).orElseThrow().getBalance());
+
+        var balance2 = service.companyTruckBalances(List.of(companyTrucks.findById(record.getId()).orElseThrow()))
+                .get(record.getId());
+        assertEquals("240 L", balance2.getLoanQuantityFormat());
+        assertEquals("32 L", balance2.getRemainingQuantityFormat());
+    }
+
+    @Test
+    void smallTruckCalculatesMultipleLoansOnSameRecord() {
+        Truck truck = truck("SMALL-3D-0122");
+        User user = user("small-loan-user");
+        FuelLoan loan1 = service.create(request(truck.getId(), "150.00"), user.getUsername());
+        CompanySmallTruck record = smallRecord(truck, 272);
+        service.calculateForTruck(truck.getId(), user.getUsername());
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(FuelLoanStatus.COMPLETED, loans.findById(loan1.getId()).orElseThrow().getStatus());
+        assertEquals(new BigDecimal("0.00"), loans.findById(loan1.getId()).orElseThrow().getBalance());
+
+        var balance1 = service.companySmallTruckBalances(List.of(smallTrucks.findById(record.getId()).orElseThrow()))
+                .get(record.getId());
+        assertEquals("150 L", balance1.getLoanQuantityFormat());
+        assertEquals("122 L", balance1.getRemainingQuantityFormat());
+
+        FuelLoan loan2 = service.create(request(truck.getId(), "90.00"), user.getUsername());
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(FuelLoanStatus.COMPLETED, loans.findById(loan2.getId()).orElseThrow().getStatus());
+        assertEquals(new BigDecimal("0.00"), loans.findById(loan2.getId()).orElseThrow().getBalance());
+
+        var balance2 = service.companySmallTruckBalances(List.of(smallTrucks.findById(record.getId()).orElseThrow()))
+                .get(record.getId());
+        assertEquals("240 L", balance2.getLoanQuantityFormat());
+        assertEquals("32 L", balance2.getRemainingQuantityFormat());
     }
 
     private User user(String username) {
