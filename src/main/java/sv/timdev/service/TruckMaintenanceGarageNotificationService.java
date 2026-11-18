@@ -40,7 +40,8 @@ public class TruckMaintenanceGarageNotificationService {
         String types=pending.stream().map(h->h.getMaintenanceType().getDisplayName()).distinct().collect(Collectors.joining(" / "));
         var arrivedAt=LocalDateTime.now(ZoneId.of("Asia/Phnom_Penh"));
         String time=arrivedAt.format(DateTimeFormatter.ofPattern("yyyy-MM-dd hh:mm a",Locale.ENGLISH));
-        String text="This Truck is on "+types+" maintenance, arrived at Garage "+time+"\nTruck: "+pending.get(0).getTruck().getLicensePlate();
+        String actor=resolveNotifiedBy();
+        String text="This Truck is on "+types+" maintenance, arrived at Garage "+time+"\nTruck: "+pending.get(0).getTruck().getLicensePlate()+(actor!=null?"\nNotified by: "+actor:"");
         int sent=0;
         for(var target:targets){
             try {
@@ -52,5 +53,12 @@ public class TruckMaintenanceGarageNotificationService {
         // Any acknowledged delivery consumes this cycle's notification, avoiding resend to successful destinations.
         pending.forEach(h->h.setGarageArrivedAt(arrivedAt));histories.saveAll(pending);histories.flush();
         return new Notice(arrivedAt,sent<targets.size());
+    }
+
+    private String resolveNotifiedBy() {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) return null;
+        String name = auth.getName();
+        return (name != null && !name.isBlank() && !"anonymousUser".equals(name)) ? name : null;
     }
 }

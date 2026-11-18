@@ -62,7 +62,6 @@ import sv.timdev.service.TruckMaintenanceStatusService;
 import sv.timdev.util.CompanyTruckImportTemplate;
 
 @Controller
-@AllArgsConstructor
 @RequestMapping("/company-small-trucks")
 public class CompanySmallTruckController {
     private sv.timdev.service.FuelShiftService fuelShiftService;
@@ -77,6 +76,38 @@ public class CompanySmallTruckController {
     private DestinationSettingService destinationSettingService;
     private TruckMaintenanceStatusService truckMaintenanceStatusService;
     private sv.timdev.service.TruckMaintenanceOperationGate maintenanceOperationGate;
+    private sv.timdev.service.DriverAppBlockingOperationGate driverAppOperationGate;
+
+    public CompanySmallTruckController(sv.timdev.service.FuelShiftService fuelShiftService,
+            sv.timdev.service.FuelLoanService fuelLoanService, CompanySmallTruckService service,
+            TruckService truckService, NotificationService notificationService,
+            DestinationService destinationService, DestinationSettingService destinationSettingService,
+            TruckMaintenanceStatusService truckMaintenanceStatusService,
+            sv.timdev.service.TruckMaintenanceOperationGate maintenanceOperationGate) {
+        this(fuelShiftService, fuelLoanService, service, truckService, notificationService,
+                destinationService, destinationSettingService, truckMaintenanceStatusService,
+                maintenanceOperationGate, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public CompanySmallTruckController(sv.timdev.service.FuelShiftService fuelShiftService,
+            sv.timdev.service.FuelLoanService fuelLoanService, CompanySmallTruckService service,
+            TruckService truckService, NotificationService notificationService,
+            DestinationService destinationService, DestinationSettingService destinationSettingService,
+            TruckMaintenanceStatusService truckMaintenanceStatusService,
+            sv.timdev.service.TruckMaintenanceOperationGate maintenanceOperationGate,
+            sv.timdev.service.DriverAppBlockingOperationGate driverAppOperationGate) {
+        this.fuelShiftService = fuelShiftService;
+        this.fuelLoanService = fuelLoanService;
+        this.service = service;
+        this.truckService = truckService;
+        this.notificationService = notificationService;
+        this.destinationService = destinationService;
+        this.destinationSettingService = destinationSettingService;
+        this.truckMaintenanceStatusService = truckMaintenanceStatusService;
+        this.maintenanceOperationGate = maintenanceOperationGate;
+        this.driverAppOperationGate = driverAppOperationGate;
+    }
 
     @GetMapping({ "", "/data" })
     public Object index(Model model,
@@ -706,6 +737,10 @@ public class CompanySmallTruckController {
                     redirectAttributes.addFlashAttribute("error", maintenanceOperationGate.blockedMessage());
                     return "redirect:" + backUrl;
                 }
+                if (driverAppOperationGate != null && driverAppOperationGate.blockedForOperation(truck.getTruck().getId())) {
+                    redirectAttributes.addFlashAttribute("error", driverAppOperationGate.blockedMessage());
+                    return "redirect:" + backUrl;
+                }
                 if (truck.getStatus() == Status.DEDUCTED)
                     return "redirect:" + backUrl;
                 var invoice = truck.getSmallTruckInvoice();
@@ -978,8 +1013,10 @@ public class CompanySmallTruckController {
         }
 
         model.addAttribute("trucks", trucks);
-        model.addAttribute("maintenanceGateStatuses",
-                maintenanceOperationGate.statuses(trucks.stream().map(r -> r.getTruck().getId()).distinct().toList()));
+        var truckIds = trucks.stream().map(r -> r.getTruck().getId()).distinct().toList();
+        model.addAttribute("maintenanceGateStatuses", maintenanceOperationGate.statuses(truckIds));
+        model.addAttribute("driverAppGateStatuses",
+                driverAppOperationGate != null ? driverAppOperationGate.statuses(truckIds) : Map.of());
         model.addAttribute("currentPage", page);
         model.addAttribute("totalPages", totalPages);
         model.addAttribute("pageSize", sizeParam);

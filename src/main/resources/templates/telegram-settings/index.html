@@ -155,7 +155,7 @@
                                             Inactive
                                         </span>
 
-                                        <form th:if="${!setting.isActive}" th:action="@{/telegram-settings/activate/{id}(id=${setting.id}, active=true)}" method="post" class="inline">
+                                        <form th:if="${setting.isActive != true}" th:action="@{/telegram-settings/activate/{id}(id=${setting.id}, active=true)}" method="post" class="inline">
                                             <button type="submit" 
                                                 style="padding-top: 1px;"
                                                     class="text-green-600 hover:text-green-900 dark:text-green-400 dark:hover:text-green-300"
@@ -179,7 +179,7 @@
                                     <div class="flex space-x-2">
 
                                         <!-- ✅ NOT VERIFIED → Show Verify button -->
-                                        <form th:if="${!setting.isVerified}"
+                                        <form th:if="${setting.isVerified != true}"
                                             th:action="@{/telegram-settings/verify/{id}(id=${setting.id})}"
                                             method="post"
                                             class="inline">
@@ -194,7 +194,7 @@
                                         </form>
 
                                         <!-- ✅ VERIFIED → Show Verified badge -->
-                                        <span th:if="${setting.isVerified}"
+                                        <span th:if="${setting.isVerified == true}"
                                             class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium
                                                     bg-green-100 text-green-800
                                                     dark:bg-green-900 dark:text-green-200">
@@ -240,7 +240,7 @@
                                         
                                         <!-- Delete -->
                                         <form th:action="@{/telegram-settings/delete/{id}(id=${setting.id})}" method="post" class="inline"
-                                              th:onclick="return confirm('Are you sure you want to delete this bot setting?')">
+                                              onclick="return confirm('Are you sure you want to delete this bot setting?')">
                                             <button type="submit" 
                                                     class="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
                                                     title="Delete">

@@ -105,6 +105,10 @@ public class CompanyTruck {
     public LocalDateTime getGarageArrivedAt(){return garageArrivedAt;}
     public void setGarageArrivedAt(LocalDateTime value){garageArrivedAt=value;}
 
+    private LocalDateTime driverAppNotifiedAt;
+    public LocalDateTime getDriverAppNotifiedAt(){return driverAppNotifiedAt;}
+    public void setDriverAppNotifiedAt(LocalDateTime value){driverAppNotifiedAt=value;}
+
     @Embedded
     private DeliveryOrderDetails deliveryOrder;
 

@@ -54,6 +54,10 @@ public class TelegramSettingService {
     
     @Transactional
     public TelegramSetting saveSetting(TelegramSetting setting) {
+        String botName = normalizeUniqueBotName(setting.getBotName(), null);
+        String chatId = normalizeUniqueChatId(setting.getChatId(), null);
+        setting.setBotName(botName);
+        setting.setChatId(chatId);
         // If this is the first setting or being activated, ensure only one active setting
         if (Boolean.TRUE.equals(setting.getIsActive())) {
             deactivateSettings(setting.getNotificationType());
@@ -65,6 +69,8 @@ public class TelegramSettingService {
     public TelegramSetting updateSetting(Long id, TelegramSetting settingDetails) {
         TelegramSetting setting = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Telegram setting not found with id: " + id));
+        String botName = normalizeUniqueBotName(settingDetails.getBotName(), id);
+        String chatId = normalizeUniqueChatId(settingDetails.getChatId(), id);
         
         // If activating this setting, deactivate all others
         if (Boolean.TRUE.equals(settingDetails.getIsActive()) && 
@@ -73,10 +79,10 @@ public class TelegramSettingService {
         }
         
         setting.setNotificationType(settingDetails.getNotificationType());
-        setting.setBotName(settingDetails.getBotName());
+        setting.setBotName(botName);
         setting.setBotToken(settingDetails.getBotToken());
         setting.setWebhookUrl(settingDetails.getWebhookUrl());
-        setting.setChatId(settingDetails.getChatId());
+        setting.setChatId(chatId);
         setting.setIsActive(settingDetails.getIsActive());
         setting.setDescription(settingDetails.getDescription());
         setting.setUpdatedAt(LocalDateTime.now());
@@ -102,6 +108,34 @@ public class TelegramSettingService {
         setting.setUpdatedAt(LocalDateTime.now());
         
         return repository.save(setting);
+    }
+
+    private String normalizeUniqueBotName(String rawBotName, Long excludeId) {
+        String botName = rawBotName == null ? "" : rawBotName.trim();
+        if (botName.isEmpty()) {
+            throw new IllegalArgumentException("Bot name is required");
+        }
+        boolean exists = excludeId == null
+                ? repository.existsByBotNameIgnoreCase(botName)
+                : repository.existsByBotNameIgnoreCaseAndIdNot(botName, excludeId);
+        if (exists) {
+            throw new IllegalArgumentException("Bot name already exists: " + botName);
+        }
+        return botName;
+    }
+
+    private String normalizeUniqueChatId(String rawChatId, Long excludeId) {
+        String chatId = rawChatId == null ? "" : rawChatId.trim();
+        if (chatId.isEmpty()) {
+            return null;
+        }
+        boolean exists = excludeId == null
+                ? repository.existsByChatId(chatId)
+                : repository.existsByChatIdAndIdNot(chatId, excludeId);
+        if (exists) {
+            throw new IllegalArgumentException("Chat ID already exists: " + chatId);
+        }
+        return chatId;
     }
 
     private void deactivateSettings(sv.timdev.enums.TelegramNotificationType type) {

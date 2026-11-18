@@ -20,6 +20,10 @@ public interface TelegramSettingRepository extends JpaRepository<TelegramSetting
     boolean existsByBotToken(String botToken);
     
     boolean existsByBotName(String botName);
+    boolean existsByBotNameIgnoreCase(String botName);
+    boolean existsByBotNameIgnoreCaseAndIdNot(String botName, Long id);
+    boolean existsByChatId(String chatId);
+    boolean existsByChatIdAndIdNot(String chatId, Long id);
     
     @Query("SELECT t FROM TelegramSetting t WHERE t.isActive = true AND t.chatId IS NOT NULL AND t.chatId != ''")
     List<TelegramSetting> findActiveSettingsWithChatId();

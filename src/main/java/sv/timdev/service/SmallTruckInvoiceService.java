@@ -23,12 +23,21 @@ public class SmallTruckInvoiceService {
     private SmallTruckInvoiceRepository invoiceRepository;
     private SmallTruckInvoicesVerifyRepository verifyRepository;
     private TruckMaintenanceOperationGate maintenanceOperationGate;
+    private DriverAppBlockingOperationGate driverAppOperationGate;
 
     public SmallTruckInvoiceService(SmallTruckInvoiceRepository invoices,
             SmallTruckInvoicesVerifyRepository verifies, TruckMaintenanceOperationGate gate) {
+        this(invoices, verifies, gate, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public SmallTruckInvoiceService(SmallTruckInvoiceRepository invoices,
+            SmallTruckInvoicesVerifyRepository verifies, TruckMaintenanceOperationGate gate,
+            DriverAppBlockingOperationGate driverAppOperationGate) {
         this.invoiceRepository = invoices;
         this.verifyRepository = verifies;
         this.maintenanceOperationGate = gate;
+        this.driverAppOperationGate = driverAppOperationGate;
     }
 
     public SmallTruckInvoice save(SmallTruckInvoice invoice) {
@@ -46,7 +55,10 @@ public class SmallTruckInvoiceService {
 
         SmallTruckInvoice invoice = invoiceRepository.findById(invoiceId)
                 .orElseThrow(() -> new RuntimeException("Invoice not found: " + invoiceId));
-        if(invoice.getCompanySmallTruck()!=null && invoice.getCompanySmallTruck().getTruck()!=null) maintenanceOperationGate.requireAvailable(invoice.getCompanySmallTruck().getTruck().getId());
+        if(invoice.getCompanySmallTruck()!=null && invoice.getCompanySmallTruck().getTruck()!=null) {
+            maintenanceOperationGate.requireAvailable(invoice.getCompanySmallTruck().getTruck().getId());
+            if (driverAppOperationGate != null) driverAppOperationGate.requireAvailable(invoice.getCompanySmallTruck().getTruck().getId());
+        }
 
         SmallTruckInvoicesVerify verify = verifyRepository.findByInvoiceId(invoiceId)
                 .orElse(new SmallTruckInvoicesVerify());
@@ -73,7 +85,10 @@ public class SmallTruckInvoiceService {
 
         SmallTruckInvoice invoice = invoiceRepository.findById(invoiceId)
                 .orElseThrow(() -> new RuntimeException("Invoice not found: " + invoiceId));
-        if(invoice.getCompanySmallTruck()!=null && invoice.getCompanySmallTruck().getTruck()!=null) maintenanceOperationGate.requireAvailable(invoice.getCompanySmallTruck().getTruck().getId());
+        if(invoice.getCompanySmallTruck()!=null && invoice.getCompanySmallTruck().getTruck()!=null) {
+            maintenanceOperationGate.requireAvailable(invoice.getCompanySmallTruck().getTruck().getId());
+            if (driverAppOperationGate != null) driverAppOperationGate.requireAvailable(invoice.getCompanySmallTruck().getTruck().getId());
+        }
 
         SmallTruckInvoicesVerify verify = verifyRepository.findByInvoiceId(invoiceId)
                 .orElse(new SmallTruckInvoicesVerify());

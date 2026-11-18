@@ -83,6 +83,11 @@ public class CompanySmallTruck {
     public LocalDateTime getGarageArrivedAt(){return garageArrivedAt;}
     public void setGarageArrivedAt(LocalDateTime value){garageArrivedAt=value;}
 
+    @Column(name="driver_app_notified_at")
+    private LocalDateTime driverAppNotifiedAt;
+    public LocalDateTime getDriverAppNotifiedAt(){return driverAppNotifiedAt;}
+    public void setDriverAppNotifiedAt(LocalDateTime value){driverAppNotifiedAt=value;}
+
     @Embedded
     private DeliveryOrderDetails deliveryOrder;
 

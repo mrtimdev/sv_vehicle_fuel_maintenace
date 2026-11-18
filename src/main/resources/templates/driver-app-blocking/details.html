@@ -1,0 +1,22 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
+<section th:fragment="details">
+    <h3 th:text="${record.truck.licensePlate}"></h3>
+    <p>Current status: <strong th:text="${record.driverAppStatus}"></strong></p>
+    <form id="driver-status-form" class="entry" method="post" th:action="@{/driver-app-blocking/{id}/status(id=${record.id})}">
+        <input type="hidden" name="version" th:value="${record.version}">
+        <label>New status<select name="status" required><option th:each="s : ${T(sv.timdev.enums.DriverAppStatus).values()}" th:if="${s != record.driverAppStatus}" th:value="${s}" th:text="${s}"></option></select></label>
+        <label>Reason for change<textarea name="reason" rows="3" maxlength="1000" required></textarea></label>
+        <div data-driver-error class="notice bad" role="alert" hidden></div>
+        <div class="actions"><button class="button" type="submit">Change status</button></div>
+    </form>
+    <h3>Status history</h3>
+    <ol class="driver-history"><li th:each="event : ${history}">
+        <strong><span th:text="${event.fromStatus == null ? 'Created' : event.fromStatus}"></span> → <span th:text="${event.toStatus}"></span></strong>
+        <p class="driver-reason" th:text="${event.reason}"></p>
+        <small><span th:text="${event.changedBy}"></span> · <time th:text="${#temporals.format(event.changedAt, 'yyyy-MM-dd HH:mm:ss')}"></time></small>
+    </li></ol>
+    <nav class="actions" aria-label="History pagination">
+        <button th:if="${history.hasPrevious()}" type="button" class="button secondary" data-driver-details th:attr="data-url=@{/driver-app-blocking/{id}/details(id=${record.id},page=${history.number - 1})}">Newer</button>
+        <button th:if="${history.hasNext()}" type="button" class="button secondary" data-driver-details th:attr="data-url=@{/driver-app-blocking/{id}/details(id=${record.id},page=${history.number + 1})}">Older</button>
+    </nav>
+</section></body></html>

@@ -28,19 +28,19 @@ public class TelegramSetting {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
-    @Column(name = "bot_name", nullable = false)
+    @Column(name = "bot_name", nullable = false, unique = true)
     private String botName;
 
     @Column(name = "bot_username", nullable = true)
     private String botUsername;
     
-    @Column(name = "bot_token", nullable = false, unique = true)
+    @Column(name = "bot_token", nullable = false)
     private String botToken;
     
     @Column(name = "webhook_url")
     private String webhookUrl;
     
-    @Column(name = "chat_id")
+    @Column(name = "chat_id", unique = true)
     private String chatId;
     
     @Column(name = "is_active")
@@ -51,7 +51,7 @@ public class TelegramSetting {
         nullable = false,
         columnDefinition = "TINYINT(1) DEFAULT 0"
     )
-    private Boolean isVerified;
+    private Boolean isVerified = false;
 
 
     @Column(name = "verified_at")

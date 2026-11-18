@@ -2,7 +2,7 @@
     <div class="small-truck-cards space-y-4 px-2">
 
         <div th:each="data, iterStat : ${trucks}"
-            th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}, maintenanceGate=${maintenanceGateStatuses != null ? maintenanceGateStatuses[data.truck.id] : null}, maintenanceBlocked=${maintenanceGate != null and maintenanceGate.blocked}, invoiceOk=${data.smallTruckInvoice == null or (data.smallTruckInvoice.verify != null and data.smallTruckInvoice.verify.allActioned)}"
+            th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}, maintenanceGate=${maintenanceGateStatuses != null ? maintenanceGateStatuses[data.truck.id] : null}, driverAppGate=${driverAppGateStatuses != null ? driverAppGateStatuses[data.truck.id] : null}, maintenanceBlocked=${(maintenanceGate != null and maintenanceGate.blocked) or (driverAppGate != null and driverAppGate.blocked)}, invoiceOk=${data.smallTruckInvoice == null or (data.smallTruckInvoice.verify != null and data.smallTruckInvoice.verify.allActioned)}"
             th:classappend="${fuelBalance.depleted ? 'fuel-loan-danger' : ''}"
             class="do-record mobile-view-row small-truck-card bg-white dark:bg-gray-800">
 
@@ -62,6 +62,9 @@
             </div>
             <th:block
                 th:replace="~{partials/truck-maintenance-operation :: panel(${data},${maintenanceGate},'company-small-trucks')}">
+            </th:block>
+            <th:block
+                th:replace="~{partials/driver-app-blocking-operation :: panel(${data},${driverAppGate},'company-small-trucks')}">
             </th:block>
             <div class="invoice-gated" th:classappend="${!invoiceOk} ? 'hidden' : ''"
                 th:attr="inert=${!invoiceOk ? 'inert' : null},aria-hidden=${!invoiceOk}">

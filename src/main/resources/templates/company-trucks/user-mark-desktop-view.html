@@ -70,7 +70,7 @@
 
                 <tbody>
                     <tr th:each="data, iterStat : ${trucks}"
-                        th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}, maintenanceGate=${maintenanceGateStatuses != null ? maintenanceGateStatuses[data.truck.id] : null}, maintenanceBlocked=${maintenanceGate != null and maintenanceGate.blocked}, invoiceOk=${data.destination == null or data.destination.invoice == null or (data.destination.invoice.verify != null and data.destination.invoice.verify.allActioned)}"
+                        th:with="maintenance=${truckStatuses[#strings.trim(data.truck.licensePlate)]}, fuelBalance=${fuelLoanBalances[data.id]}, maintenanceGate=${maintenanceGateStatuses != null ? maintenanceGateStatuses[data.truck.id] : null}, driverAppGate=${driverAppGateStatuses != null ? driverAppGateStatuses[data.truck.id] : null}, maintenanceBlocked=${(maintenanceGate != null and maintenanceGate.blocked) or (driverAppGate != null and driverAppGate.blocked)}, invoiceOk=${data.destination == null or data.destination.invoice == null or (data.destination.invoice.verify != null and data.destination.invoice.verify.allActioned)}"
                         th:classappend="${fuelBalance.depleted ? 'fuel-loan-danger' : ''}"
                         class="do-record border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-300">
                         <td class="text-center p-3 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700"
@@ -257,6 +257,7 @@
 
             <th:block th:replace="~{partials/truck-clear-report :: control(${data}, '/company-trucks')}"></th:block>
                             <th:block th:replace="~{partials/truck-maintenance-operation :: panel(${data},${maintenanceGate},'company-trucks')}"></th:block>
+                            <th:block th:replace="~{partials/driver-app-blocking-operation :: panel(${data},${driverAppGate},'company-trucks')}"></th:block>
                             <div th:if="${!maintenanceBlocked}" class="flex gap-2 items-center justify-center"
                                 th:with="deductionUrl=@{/company-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, backUrl=${requestPathWithParams})}">
                                 <!-- Has invoice: JS-gated button (bulk verify then redirect) -->

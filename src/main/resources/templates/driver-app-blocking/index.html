@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><th:block th:insert="~{layouts/main :: head}"></th:block></head>
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'DriverApp Blocking Status')}">
+<th:block th:fragment="content">
+<link rel="stylesheet" href="/css/truck-maintenance.css">
+<link rel="stylesheet" href="/css/driver-app-blocking.css">
+<main class="maintenance maintenance-list driver-blocking">
+<div th:if="${success}" class="notice good" role="status" th:text="${success}"></div>
+<div th:if="${error}" class="notice bad" role="alert" th:text="${error}"></div>
+<header class="hero maintenance-page-header">
+    <div class="maintenance-page-heading">
+        <span class="maintenance-page-icon" aria-hidden="true"><i class="fas fa-user-lock"></i></span>
+        <div class="maintenance-page-title"><h1>DriverApp blocking status</h1>
+            <div class="hero-record-count"><strong th:text="${records.totalElements}"></strong><span> records</span></div>
+            <p>Manage truck access status and review every status change.</p>
+        </div>
+    </div>
+    <a class="button maintenance-new-record" data-driver-new th:attr="data-url=@{/driver-app-blocking/new-modal}" th:href="@{/driver-app-blocking/new}"><i class="fas fa-plus" aria-hidden="true"></i> New record</a>
+</header>
+<section class="panel tools maintenance-filter-card">
+    <details class="filter-panel" open><summary><span class="maintenance-filter-title"><i class="fas fa-sliders-h" aria-hidden="true"></i><strong>Search &amp; filters</strong></span></summary>
+    <form method="get" th:action="@{/driver-app-blocking}" class="filters">
+        <label>Find a truck<input type="search" name="q" th:value="${q}" placeholder="License plate"></label>
+        <label>Status<select name="status"><option value="">All statuses</option><option th:each="s : ${T(sv.timdev.enums.DriverAppStatus).values()}" th:value="${s}" th:text="${s}" th:selected="${s == status}"></option></select></label>
+        <label>Page size<select name="size"><option th:each="n : ${ {25,50,100,200} }" th:value="${n}" th:text="${n}" th:selected="${n.toString() == size}"></option><option value="all" th:selected="${size == 'all'}">All</option></select></label>
+        <div class="maintenance-filter-actions"><a class="button secondary" th:href="@{/driver-app-blocking}">Clear filters</a><button class="button" type="submit">Apply filters</button></div>
+    </form></details>
+</section>
+<div id="driver-list-error" class="notice bad" role="alert" hidden></div>
+<section class="panel driver-record-panel">
+    <div class="driver-table-scroll"><table><thead><tr><th>Date</th><th>Truck</th><th>Initial reason</th><th>Created</th><th>Updated</th><th class="driver-status-cell">Status</th><th class="driver-actions-cell">Actions</th></tr></thead>
+    <tbody><tr th:each="record : ${records}">
+        <td data-label="Date" th:text="${record.date}"></td><td data-label="Truck"><strong th:text="${record.truck.licensePlate}"></strong></td><td data-label="Initial reason" class="driver-reason" th:text="${record.reason}"></td>
+        <td data-label="Created" th:text="${#temporals.format(record.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></td><td data-label="Updated" th:text="${#temporals.format(record.updatedAt, 'yyyy-MM-dd HH:mm:ss')}"></td>
+        <td data-label="Status" class="driver-status-cell"><span class="driver-status" th:classappend="${record.driverAppStatus.name() == 'BLOCKED' ? 'blocked' : 'opened'}" th:text="${record.driverAppStatus.name() == 'BLOCKED' ? 'Blocked' : 'Opened'}"></span></td>
+        <td class="driver-actions-cell"><div class="driver-row-actions">
+            <button class="button driver-change" type="button" data-driver-details th:attr="data-url=@{/driver-app-blocking/{id}/details(id=${record.id})}"><i class="fas fa-exchange-alt" aria-hidden="true"></i> Change Status</button>
+            <button class="button driver-edit" type="button" data-driver-edit th:attr="data-url=@{/driver-app-blocking/{id}/edit-modal(id=${record.id})}"><i class="fas fa-pen" aria-hidden="true"></i> Edit</button>
+            <form data-driver-delete method="post" th:action="@{/driver-app-blocking/{id}/delete(id=${record.id})}" th:attr="data-truck=${record.truck.licensePlate}">
+                <input type="hidden" name="version" th:value="${record.version}">
+                <button class="button driver-delete" type="submit"><i class="fas fa-trash" aria-hidden="true"></i> Delete</button>
+            </form>
+        </div></td>
+    </tr><tr th:if="${records.empty}"><td colspan="7">No records found.</td></tr></tbody></table></div>
+    <form method="get" th:action="@{/driver-app-blocking}" class="driver-pagination-form">
+        <input type="hidden" name="q" th:value="${q}">
+        <input type="hidden" name="status" th:value="${status}">
+        <input type="hidden" name="size" th:value="${size}">
+        <nav class="pagination numbered-pagination" aria-label="Records pagination">
+            <button type="submit" name="page" th:value="${records.number - 1}" th:disabled="${!records.hasPrevious()}">← Prev</button>
+            <th:block th:each="number : ${pageNumbers}">
+                <span th:if="${number == -1}" class="page-gap">…</span>
+                <button th:unless="${number == -1}" type="submit" name="page" th:value="${number}"
+                        th:attr="aria-current=${number == records.number ? 'page' : null}"
+                        th:classappend="${number == records.number} ? 'current-page'" th:text="${number + 1}"></button>
+            </th:block>
+            <button type="submit" name="page" th:value="${records.number + 1}" th:disabled="${!records.hasNext()}">Next →</button>
+        </nav>
+    </form>
+</section>
+<dialog id="driver-status-dialog" class="status-dialog" aria-labelledby="driver-dialog-title">
+    <header class="driver-dialog-header"><h2 id="driver-dialog-title">Status &amp; history</h2><button class="button secondary" type="button" data-driver-close aria-label="Close dialog">Close</button></header>
+    <div id="driver-dialog-content" aria-live="polite"></div>
+</dialog>
+<script src="/js/truck-maintenance-dates.js" defer></script>
+<script src="/js/driver-app-blocking.js" defer></script>
+</main></th:block></th:block></html>

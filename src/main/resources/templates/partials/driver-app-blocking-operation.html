@@ -1,0 +1,11 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org">
+<th:block th:fragment="panel(data,state,module)">
+<section th:if="${state != null}" class="maintenance-operation-panel" th:classappend="${state.blocked} ? 'is-blocked'" th:attr="data-maintenance-record=${'driverapp:' + module + ':' + data.id}">
+    <div class="maintenance-operation-header"><h4><i class="fas fa-user-lock" aria-hidden="true"></i><span th:text="#{driverapp.gate.title}">DriverApp blocking status</span></h4><span class="maintenance-operation-status" th:classappend="${state.blocked} ? 'is-closed' : 'is-opened'" th:text="${#messages.msg(state.blocked ? 'driverapp.gate.status.blocked' : 'driverapp.gate.status.opened')}"></span></div>
+    <div th:if="${state.blocked}" class="maintenance-operation-types"><span class="maintenance-operation-type"><strong th:text="${state.date}"></strong><span th:if="${state.reason != null and !#strings.isEmpty(state.reason)}" th:text="${' — ' + state.reason}"></span></span></div>
+    <p th:if="${state.blocked}" th:text="#{driverapp.gate.blocked}"></p>
+    <small class="maintenance-operation-arrival" th:hidden="${data.driverAppNotifiedAt == null}" th:text="${data.driverAppNotifiedAt != null ? #messages.msg('driverapp.gate.notified_at',#temporals.format(data.driverAppNotifiedAt,'yyyy-MM-dd hh:mm a',T(java.util.Locale).ENGLISH)) : ''}"></small>
+    <button th:if="${state.blocked}" type="button" class="maintenance-garage-notify" th:classappend="${data.driverAppNotifiedAt != null} ? 'is-notified'" th:disabled="${data.driverAppNotifiedAt != null}" th:attr="data-url=@{/{module}/user-record/{id}/driver-app-notify(module=${module},id=${data.id})},data-sending=#{maintenance.gate.sending},data-failed=#{maintenance.gate.failed},data-notified=#{maintenance.gate.notified}"><i class="fas" th:classappend="${data.driverAppNotifiedAt != null} ? 'fa-check-circle' : 'fa-bell'" aria-hidden="true"></i><span th:text="${data.driverAppNotifiedAt != null} ? #{maintenance.gate.notified} : #{driverapp.gate.notify}"></span></button>
+    <p class="maintenance-operation-result" role="status" hidden></p>
+</section>
+</th:block></html>

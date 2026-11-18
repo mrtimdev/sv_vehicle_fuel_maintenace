@@ -19,13 +19,30 @@ import sv.timdev.entity.User;
 import sv.timdev.repository.DestinationInvoiceRepository;
 import sv.timdev.repository.DestinationInvoiceVerifyRepository;
 
-@AllArgsConstructor
 @Service
 public class DestinationInvoiceService {
 
     private DestinationInvoiceRepository invoiceRepository;
     private DestinationInvoiceVerifyRepository verifyRepository;
     private TruckMaintenanceOperationGate maintenanceOperationGate;
+    private DriverAppBlockingOperationGate driverAppOperationGate;
+
+    public DestinationInvoiceService(DestinationInvoiceRepository invoiceRepository,
+            DestinationInvoiceVerifyRepository verifyRepository,
+            TruckMaintenanceOperationGate maintenanceOperationGate) {
+        this(invoiceRepository, verifyRepository, maintenanceOperationGate, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public DestinationInvoiceService(DestinationInvoiceRepository invoiceRepository,
+            DestinationInvoiceVerifyRepository verifyRepository,
+            TruckMaintenanceOperationGate maintenanceOperationGate,
+            DriverAppBlockingOperationGate driverAppOperationGate) {
+        this.invoiceRepository = invoiceRepository;
+        this.verifyRepository = verifyRepository;
+        this.maintenanceOperationGate = maintenanceOperationGate;
+        this.driverAppOperationGate = driverAppOperationGate;
+    }
 
     public DestinationInvoice save(DestinationInvoice invoice) {
         return invoiceRepository.save(invoice);
@@ -69,7 +86,10 @@ public class DestinationInvoiceService {
 
         DestinationInvoice invoice = invoiceRepository.findById(invoiceId)
                 .orElseThrow(() -> new RuntimeException("Invoice not found: " + invoiceId));
-        if(invoice.getDestination()!=null && invoice.getDestination().getTruck()!=null) maintenanceOperationGate.requireAvailable(invoice.getDestination().getTruck().getId());
+        if(invoice.getDestination()!=null && invoice.getDestination().getTruck()!=null) {
+            maintenanceOperationGate.requireAvailable(invoice.getDestination().getTruck().getId());
+            if (driverAppOperationGate != null) driverAppOperationGate.requireAvailable(invoice.getDestination().getTruck().getId());
+        }
 
         DestinationInvoiceVerify verify = verifyRepository.findByInvoiceId(invoiceId)
                 .orElse(new DestinationInvoiceVerify());
@@ -96,7 +116,10 @@ public class DestinationInvoiceService {
 
         DestinationInvoice invoice = invoiceRepository.findById(invoiceId)
                 .orElseThrow(() -> new RuntimeException("Invoice not found: " + invoiceId));
-        if(invoice.getDestination()!=null && invoice.getDestination().getTruck()!=null) maintenanceOperationGate.requireAvailable(invoice.getDestination().getTruck().getId());
+        if(invoice.getDestination()!=null && invoice.getDestination().getTruck()!=null) {
+            maintenanceOperationGate.requireAvailable(invoice.getDestination().getTruck().getId());
+            if (driverAppOperationGate != null) driverAppOperationGate.requireAvailable(invoice.getDestination().getTruck().getId());
+        }
 
         DestinationInvoiceVerify verify = verifyRepository.findByInvoiceId(invoiceId)
                 .orElse(new DestinationInvoiceVerify());

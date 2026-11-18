@@ -26,6 +26,7 @@ public interface TruckRepository extends JpaRepository<Truck, Long> {
     List<Truck> lockForMaintenance(@Param("ids") List<Long> ids);
 
     Optional<Truck> findByLicensePlate(String licensePlate);
+    Optional<Truck> findByLicensePlateIgnoreCase(String licensePlate);
     boolean existsByLicensePlate(String licensePlate);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

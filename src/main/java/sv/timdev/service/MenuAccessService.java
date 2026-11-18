@@ -34,6 +34,7 @@ public class MenuAccessService {
         item("Transactions","Fuel requests","/fuel-requests","fa-random","FUEL_REQUEST_USER_RECORD","FUEL_REQUEST_CREATE","FUEL_REQUEST_UPDATE","FUEL_REQUEST_DELETE"),
         item("Transactions","Duplicate Data","/duplicate-data","fa-copy","DUPLICATE_DATA_ACCESS"),
         item("Transactions","Truck revisions","/truck-revisions","fa-code-branch","TRUCK_REVISION_ACCESS"),
+        item("Maintenance","DriverApp Blocking Status","/driver-app-blocking","fa-user-lock","DRIVER_APP_BLOCKING_MANAGE"),
         item("Maintenance","Truck Maintenance Status","/truck-maintenance","fa-oil-can","TRUCK_MAINTENANCE_ACCESS","TRUCK_MAINTENANCE_MANAGE"),
         item("Maintenance","Change Maintenance Status","/truck-maintenance/change-status","fa-unlock","TRUCK_MAINTENANCE_CHANGE_STATUS","TRUCK_MAINTENANCE_MANAGE"),
         item("Maintenance","Opened Maintenance Requests","/truck-maintenance/open-requests","fa-history","TRUCK_MAINTENANCE_OPENED_ACCESS","TRUCK_MAINTENANCE_MANAGE"),

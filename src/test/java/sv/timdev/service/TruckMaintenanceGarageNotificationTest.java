@@ -23,9 +23,16 @@ class TruckMaintenanceGarageNotificationTest {
     @Test void sendsBothClosedTypesOnlyToMaintenanceTelegramWithGarageTime(){
         enable();var grease=record(TruckMaintenanceType.GREASING);var oil=record(TruckMaintenanceType.ENGINE_OIL_CHANGE);when(histories.findCurrentClosed(1L)).thenReturn(List.of(grease,oil));
         when(telegram.findByIsActiveTrue()).thenReturn(List.of(target(TelegramNotificationType.GENERAL),target(TelegramNotificationType.TRUCK_MAINTENANCE)));
-        when(rest.postForObject(anyString(),any(),eq(Map.class))).thenReturn(Map.of("ok",true));service.notifyArrival(1L);
+        when(rest.postForObject(anyString(),any(),eq(Map.class))).thenReturn(Map.of("ok",true));
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken("sambath", "pass", List.of()));
+        try {
+            service.notifyArrival(1L);
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
         var body=org.mockito.ArgumentCaptor.forClass(Map.class);verify(rest).postForObject(eq("https://api.telegram.org/bottest-token/sendMessage"),body.capture(),eq(Map.class));
-        String text=(String)body.getValue().get("text");assertTrue(text.startsWith("This Truck is on GREASING / ENGINE OIL CHANGE maintenance, arrived at Garage "));assertTrue(text.matches("(?s).*\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2} (AM|PM).*"));assertTrue(text.contains("GARAGE-1"));verify(histories,never()).save(any());assertTrue(stored.values().stream().allMatch(h->h.getGarageArrivedAt()!=null));
+        String text=(String)body.getValue().get("text");assertTrue(text.startsWith("This Truck is on GREASING / ENGINE OIL CHANGE maintenance, arrived at Garage "));assertTrue(text.matches("(?s).*\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2} (AM|PM).*"));assertTrue(text.contains("GARAGE-1"));assertTrue(text.contains("Notified by: sambath"));verify(histories,never()).save(any());assertTrue(stored.values().stream().allMatch(h->h.getGarageArrivedAt()!=null));
     }
     @Test void disabledSettingAndNoClosedMaintenanceNeverSend(){
         assertThrows(ResponseStatusException.class,()->service.notifyArrival(1L));verifyNoInteractions(histories,telegram,rest);enable();assertThrows(ResponseStatusException.class,()->service.notifyArrival(1L));verifyNoInteractions(telegram,rest);
