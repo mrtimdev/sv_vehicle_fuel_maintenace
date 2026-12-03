@@ -48,6 +48,26 @@ class DriverAppBlockingApiControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"licensePlate\":\"3E-4081\",\"reason\":\"Test\"}"))
                 .andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/v1/all/driver-app-blocking/1").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/v1/all/driver-app-blocking/1/status").header("x-api-key", "WRONG")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void rejectsInvalidStatusAndReportsMissingEditTarget() throws Exception {
+        String base = "/api/v1/all/driver-app-blocking/1";
+        mvc.perform(put(base + "/status").header("x-api-key", "TEST_KEY").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"version\":0,\"status\":1,\"reason\":\"test\"}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+        when(service.edit(1L, 0L, LocalDate.of(2026, 12, 2), "Updated", "API"))
+                .thenThrow(new NoSuchElementException("Record not found."));
+        mvc.perform(put(base).header("x-api-key", "TEST_KEY").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"version\":0,\"date\":\"2026-12-02\",\"reason\":\"Updated\"}"))
+                .andExpect(status().isNotFound());
     }
 
     @Test

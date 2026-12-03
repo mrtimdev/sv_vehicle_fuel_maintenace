@@ -16,7 +16,9 @@ history remain intact. Stale modal submissions are rejected; reload before retry
 
 The configured Hibernate schema update creates the tables on application startup.
 For deployments with schema updates disabled, apply
-`database/migrations/20261118_driver_app_blocking.sql` before deployment instead.
+`database/migrations/20261118_driver_app_blocking.sql` followed by
+`database/migrations/20261202_driver_app_block_source.sql`. For an existing
+blocking table, apply only the outstanding migration.
 This module records the status; no external DriverApp integration or access
 restriction protocol is configured by this change.
 

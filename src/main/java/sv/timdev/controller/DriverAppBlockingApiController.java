@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sv.timdev.dto.TruckMonitoringPageResponse;
 import sv.timdev.entity.DriverAppBlocking;
+import sv.timdev.entity.DriverAppBlocking.BlockSource;
 import sv.timdev.enums.DriverAppStatus;
 import sv.timdev.repository.DriverAppBlockingRepository;
 import sv.timdev.service.DriverAppBlockingService;
@@ -63,6 +64,9 @@ public class DriverAppBlockingApiController {
             String actor
     ) {}
 
+    public record EditRequest(Long version, LocalDate date, String reason, String actor) {}
+    public record StatusRequest(Long version, String status, String reason, String actor) {}
+
     @GetMapping
     public ResponseEntity<?> list(
             @RequestHeader(value = "x-api-key", required = false) String apiKeyHeader,
@@ -90,18 +94,6 @@ public class DriverAppBlockingApiController {
             return error(HttpStatus.BAD_REQUEST, "Start date must not be after end date.");
         }
 
-        DriverAppStatus targetStatus = null;
-        if (status != null && !status.isBlank()) {
-            String normalized = status.trim().toUpperCase(Locale.ROOT);
-            if ("BLOCKED".equals(normalized) || "BLOCK".equals(normalized)) {
-                targetStatus = DriverAppStatus.BLOCKED;
-            } else if ("OPENED".equals(normalized) || "OPEN".equals(normalized)) {
-                targetStatus = DriverAppStatus.OPENED;
-            } else {
-                return error(HttpStatus.BAD_REQUEST, "Invalid status: " + status + ". Allowed values: BLOCKED, OPENED.");
-            }
-        }
-
         Specification<DriverAppBlocking> spec = (root, query, cb) -> cb.conjunction();
         String plateQuery = (licensePlate != null && !licensePlate.isBlank()) ? licensePlate : q;
         if (plateQuery != null && !plateQuery.isBlank()) {
@@ -109,9 +101,9 @@ public class DriverAppBlockingApiController {
                     .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
             spec = spec.and((root, query, cb) -> cb.like(cb.lower(root.get("truck").get("licensePlate")), term, '\\'));
         }
-        if (targetStatus != null) {
-            DriverAppStatus finalStatus = targetStatus;
-            spec = spec.and((root, query, cb) -> cb.equal(root.get("driverAppStatus"), finalStatus));
+        if (status != null && !status.isBlank()) {
+            DriverAppStatus targetStatus = parseStatus(status);
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("driverAppStatus"), targetStatus));
         }
         if (date != null) {
             spec = spec.and((root, query, cb) -> cb.equal(root.get("date"), date));
@@ -146,24 +138,64 @@ public class DriverAppBlockingApiController {
         if (request == null) {
             return error(HttpStatus.BAD_REQUEST, "Request body is required.");
         }
-        try {
-            var result = service.applyBlockByLicensePlate(
-                    request.licensePlate(), request.date(), request.reason(), request.actor());
-            HttpStatus status = result.created() ? HttpStatus.CREATED : HttpStatus.OK;
-            String message = result.created()
-                    ? "DriverApp record created as BLOCKED."
-                    : "DriverApp status updated to BLOCKED.";
-            return ResponseEntity.status(status).body(Map.of(
-                    "success", true,
-                    "message", message,
-                    "data", DriverAppBlockingDTO.from(result.record())));
-        } catch (NoSuchElementException e) {
-            return error(HttpStatus.NOT_FOUND, e.getMessage());
-        } catch (IllegalArgumentException e) {
-            return error(HttpStatus.BAD_REQUEST, e.getMessage());
-        } catch (IllegalStateException e) {
-            return error(HttpStatus.CONFLICT, e.getMessage());
-        }
+        var result = service.applyBlockByLicensePlate(
+                request.licensePlate(), request.date(), request.reason(), request.actor());
+        return result.created()
+                ? saved(HttpStatus.CREATED, "DriverApp record created as BLOCKED.", result.record())
+                : saved(HttpStatus.OK, "DriverApp status updated to BLOCKED.", result.record());
+    }
+
+    @PutMapping("/{id:[0-9]+}")
+    public ResponseEntity<?> edit(@PathVariable Long id,
+            @RequestHeader(value = "x-api-key", required = false) String primary,
+            @RequestHeader(value = "truck-status.api-key", required = false) String fallback,
+            @RequestBody(required = false) EditRequest request) {
+        if (!isAuthorized(primary, fallback)) return unauthorized();
+        if (request == null) return error(HttpStatus.BAD_REQUEST, "Request body is required.");
+        var record = service.edit(id, request.version(), request.date(), request.reason(),
+                DriverAppBlockingService.apiActor(request.actor()));
+        return saved(HttpStatus.OK, "Record updated.", record);
+    }
+
+    @PutMapping("/{id:[0-9]+}/status")
+    public ResponseEntity<?> changeStatus(@PathVariable Long id,
+            @RequestHeader(value = "x-api-key", required = false) String primary,
+            @RequestHeader(value = "truck-status.api-key", required = false) String fallback,
+            @RequestBody(required = false) StatusRequest request) {
+        if (!isAuthorized(primary, fallback)) return unauthorized();
+        if (request == null) return error(HttpStatus.BAD_REQUEST, "Request body is required.");
+        var record = service.changeStatus(id, request.version(), parseStatus(request.status()), request.reason(),
+                DriverAppBlockingService.apiActor(request.actor()), BlockSource.API);
+        return saved(HttpStatus.OK, "Status updated.", record);
+    }
+
+    private ResponseEntity<?> saved(HttpStatus status, String message, DriverAppBlocking record) {
+        return ResponseEntity.status(status).body(Map.of(
+                "success", true, "message", message, "data", DriverAppBlockingDTO.from(record)));
+    }
+
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity<?> notFound(NoSuchElementException ex) {
+        return error(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<?> invalid(IllegalArgumentException ex) {
+        return error(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<?> conflict(IllegalStateException ex) {
+        return error(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    private DriverAppStatus parseStatus(String status) {
+        if (status == null || status.isBlank()) throw new IllegalArgumentException("Status is required.");
+        return switch (status.trim().toUpperCase(Locale.ROOT)) {
+            case "BLOCKED", "BLOCK" -> DriverAppStatus.BLOCKED;
+            case "OPENED", "OPEN" -> DriverAppStatus.OPENED;
+            default -> throw new IllegalArgumentException("Invalid status: " + status + ". Allowed values: BLOCKED, OPENED.");
+        };
     }
 
     private boolean isAuthorized(String primary, String fallback) {

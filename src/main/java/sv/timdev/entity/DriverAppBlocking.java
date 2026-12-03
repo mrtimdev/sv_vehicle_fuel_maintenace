@@ -22,6 +22,10 @@ public class DriverAppBlocking {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private DriverAppStatus driverAppStatus = DriverAppStatus.BLOCKED;
+    public enum BlockSource { API, FUEL_SYSTEM }
+    @Enumerated(EnumType.STRING)
+    @Column(name = "block_source", length = 20)
+    private BlockSource blockSource;
     @Column(nullable = false, updatable = false) private LocalDateTime createdAt;
     @Column(nullable = false) private LocalDateTime updatedAt;
 }

@@ -129,9 +129,9 @@ public class DriverAppBlockingController {
     @PostMapping("/{id}/edit") @ResponseBody
     public org.springframework.http.ResponseEntity<?> edit(@PathVariable Long id, @RequestParam Long version,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-            @RequestParam(defaultValue = "") String reason) {
+            @RequestParam(defaultValue = "") String reason, Authentication auth) {
         try {
-            service.edit(id, version, date, reason);
+            service.edit(id, version, date, reason, auth.getName());
             return org.springframework.http.ResponseEntity.ok(Map.of("message", "Record updated."));
         } catch (IllegalArgumentException | IllegalStateException e) {
             return org.springframework.http.ResponseEntity.status(e instanceof IllegalStateException ? 409 : 400)
@@ -148,6 +148,11 @@ public class DriverAppBlockingController {
             return org.springframework.http.ResponseEntity.status(e instanceof IllegalStateException ? 409 : 400)
                     .body(Map.of("message", e.getMessage()));
         }
+    }
+
+    @ExceptionHandler(NoSuchElementException.class)
+    public org.springframework.http.ResponseEntity<?> missingRecord(NoSuchElementException ex) {
+        return org.springframework.http.ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", ex.getMessage()));
     }
 
     @GetMapping("/{id}/details")

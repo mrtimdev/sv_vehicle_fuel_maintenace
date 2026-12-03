@@ -3,9 +3,12 @@ package sv.timdev.service;
 import java.time.*;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sv.timdev.entity.*;
+import sv.timdev.entity.DriverAppBlocking.BlockSource;
 import sv.timdev.enums.DriverAppStatus;
 import sv.timdev.repository.*;
 
@@ -15,24 +18,24 @@ public class DriverAppBlockingService {
     private final DriverAppStatusHistoryRepository history;
     private final TruckRepository trucks;
     private final UserRecordRealtimeNotifier realtimeNotifier;
+    private final ApplicationEventPublisher events;
 
-    public DriverAppBlockingService(DriverAppBlockingRepository records,
-            DriverAppStatusHistoryRepository history, TruckRepository trucks) {
-        this(records, history, trucks, null);
-    }
-
-    @org.springframework.beans.factory.annotation.Autowired
     public DriverAppBlockingService(DriverAppBlockingRepository records,
             DriverAppStatusHistoryRepository history, TruckRepository trucks,
-            @org.springframework.beans.factory.annotation.Autowired(required = false) UserRecordRealtimeNotifier realtimeNotifier) {
+            @Nullable UserRecordRealtimeNotifier realtimeNotifier, ApplicationEventPublisher events) {
         this.records = records;
         this.history = history;
         this.trucks = trucks;
         this.realtimeNotifier = realtimeNotifier;
+        this.events = events;
     }
 
     @Transactional
     public DriverAppBlocking create(LocalDate date, Long truckId, String reason, String actor) {
+        return create(date, truckId, reason, actor, BlockSource.FUEL_SYSTEM);
+    }
+
+    private DriverAppBlocking create(LocalDate date, Long truckId, String reason, String actor, BlockSource source) {
         reason = validateReason(reason);
         if (date == null) throw new IllegalArgumentException("Date is required.");
         if (truckId == null) throw new IllegalArgumentException("Select a truck.");
@@ -41,13 +44,14 @@ public class DriverAppBlockingService {
             throw new IllegalArgumentException("This truck already has a record. Change its status from the records list.");
         var record = new DriverAppBlocking();
         record.setTruck(truck);
+        record.setBlockSource(source);
         record.setDate(date);
         record.setReason(reason);
         record.setCreatedAt(now());
         record.setUpdatedAt(record.getCreatedAt());
         records.saveAndFlush(record);
         appendHistory(record, null, reason, actor);
-        publishRealtime("CREATED", record);
+        publishChange(Action.CREATED, record, null, reason, actor);
         return record;
     }
 
@@ -58,7 +62,7 @@ public class DriverAppBlockingService {
         }
         String plate = licensePlate.trim();
         reason = validateReason(reason);
-        String resolvedActor = (actor == null || actor.isBlank()) ? "API" : actor.trim();
+        String resolvedActor = apiActor(actor);
         LocalDate effectiveDate = date != null ? date : LocalDate.now(ZoneId.of("Asia/Phnom_Penh"));
 
         var truck = trucks.findByLicensePlateIgnoreCase(plate)
@@ -66,7 +70,7 @@ public class DriverAppBlockingService {
 
         var existingOpt = records.findByTruck_Id(truck.getId());
         if (existingOpt.isEmpty()) {
-            var created = create(effectiveDate, truck.getId(), reason, resolvedActor);
+            var created = create(effectiveDate, truck.getId(), reason, resolvedActor, BlockSource.API);
             return new ApplyBlockResult(created, true);
         }
 
@@ -77,18 +81,37 @@ public class DriverAppBlockingService {
         }
         var previous = existing.getDriverAppStatus();
         existing.setDriverAppStatus(DriverAppStatus.BLOCKED);
+        existing.setBlockSource(BlockSource.API);
         existing.setDate(effectiveDate);
         existing.setReason(reason);
         existing.setUpdatedAt(now());
         appendHistory(existing, previous, reason, resolvedActor);
-        publishRealtime("STATUS_CHANGED", existing);
+        publishChange(Action.STATUS_CHANGED, existing, previous, reason, resolvedActor);
         return new ApplyBlockResult(existing, false);
     }
 
     public record ApplyBlockResult(DriverAppBlocking record, boolean created) {}
 
+    public static String apiActor(String actor) {
+        if (actor == null || actor.isBlank()) return "API";
+        String name = actor.trim();
+        if (name.length() > 255) throw new IllegalArgumentException("Actor must be at most 255 characters.");
+        return name;
+    }
+
+    public enum Action { CREATED, UPDATED, STATUS_CHANGED }
+
+    public record RecordChanged(Action action, String plate, LocalDate date, DriverAppStatus previousStatus,
+                                DriverAppStatus status, String reason, String actor, BlockSource blockSource) {}
+
     @Transactional
-    public void changeStatus(Long id, Long version, DriverAppStatus status, String reason, String actor) {
+    public DriverAppBlocking changeStatus(Long id, Long version, DriverAppStatus status, String reason, String actor) {
+        return changeStatus(id, version, status, reason, actor, BlockSource.FUEL_SYSTEM);
+    }
+
+    @Transactional
+    public DriverAppBlocking changeStatus(Long id, Long version, DriverAppStatus status, String reason, String actor,
+                                         BlockSource source) {
         reason = validateReason(reason);
         if (status == null) throw new IllegalArgumentException("Select a status.");
         var record = editableRecord(id, version);
@@ -96,20 +119,23 @@ public class DriverAppBlockingService {
             throw new IllegalArgumentException("Select a different status.");
         var previous = record.getDriverAppStatus();
         record.setDriverAppStatus(status);
+        if (status == DriverAppStatus.BLOCKED) record.setBlockSource(source);
         record.setUpdatedAt(now());
         appendHistory(record, previous, reason, actor);
-        publishRealtime("STATUS_CHANGED", record);
+        publishChange(Action.STATUS_CHANGED, record, previous, reason, actor);
+        return record;
     }
 
     @Transactional
-    public void edit(Long id, Long version, LocalDate date, String reason) {
+    public DriverAppBlocking edit(Long id, Long version, LocalDate date, String reason, String actor) {
         reason = validateReason(reason);
         if (date == null) throw new IllegalArgumentException("Date is required.");
         var record = editableRecord(id, version);
         record.setDate(date);
         record.setReason(reason);
         record.setUpdatedAt(now());
-        publishRealtime("UPDATED", record);
+        publishChange(Action.UPDATED, record, null, reason, actor);
+        return record;
     }
 
     @Transactional
@@ -124,16 +150,19 @@ public class DriverAppBlockingService {
         }
     }
 
-    private void publishRealtime(String action, DriverAppBlocking record) {
-        if (realtimeNotifier != null && record != null) {
-            realtimeNotifier.publish("DRIVER_APP_BLOCKING", action, record.getTruck(),
-                    record.getDriverAppStatus() != null ? record.getDriverAppStatus().name() : null);
+    private void publishChange(Action action, DriverAppBlocking record, DriverAppStatus previous, String reason, String actor) {
+        var status = record.getDriverAppStatus();
+        events.publishEvent(new RecordChanged(action, record.getTruck().getLicensePlate(), record.getDate(),
+                previous, status, reason, actor, record.getBlockSource()));
+        if (realtimeNotifier != null) {
+            realtimeNotifier.publish("DRIVER_APP_BLOCKING", action.name(), record.getTruck(), status.name());
         }
     }
 
     private DriverAppBlocking editableRecord(Long id, Long version) {
-        var record = records.lockById(id).orElseThrow(() -> new IllegalArgumentException("Record not found."));
-        if (version == null || !Objects.equals(version, record.getVersion()))
+        if (version == null) throw new IllegalArgumentException("Version is required.");
+        var record = records.lockById(id).orElseThrow(() -> new NoSuchElementException("Record not found."));
+        if (!Objects.equals(version, record.getVersion()))
             throw new IllegalStateException("This record has changed. Refresh and try again.");
         return record;
     }

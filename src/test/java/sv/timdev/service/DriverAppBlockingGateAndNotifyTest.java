@@ -75,10 +75,13 @@ class DriverAppBlockingGateAndNotifyTest {
         assertNotNull(record.getDriverAppNotifiedAt());
         verify(rest, never()).postForObject(contains("m-tok"), any(), eq(Map.class));
         verify(rest).postForObject(eq("https://api.telegram.org/botd-tok/sendMessage"), argThat((Map<?, ?> body) ->
-                "222".equals(body.get("chat_id")) && body.get("text").toString().contains("DriverApp Block Alert")
+                "222".equals(body.get("chat_id")) && "MarkdownV2".equals(body.get("parse_mode"))
+                        && body.get("text").toString().contains("🔔 *DriverApp block reminder*")
                         && body.get("text").toString().contains("3E-4081")
                         && body.get("text").toString().contains("DriverApp offline")
-                        && body.get("text").toString().contains("Notified by: sambath")), eq(Map.class));
+                        && !body.get("text").toString().contains("Block source")
+                        && body.get("text").toString().contains("🕒 *Notified at:*")
+                        && body.get("text").toString().contains("👤 *Notified by:* sambath")), eq(Map.class));
         verify(big).saveAndFlush(record);
 
         var smallNotice = service.notifySmallBlocked(20L);

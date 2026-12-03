@@ -8,9 +8,8 @@ jQuery(function ($) {
     function initTruckSelect(root) {
         const $truck = $(root).find('#driver-truck');
         if ($truck.length && $.fn.select2) {
-            const $parent = $truck.closest('dialog');
             $truck.select2({
-                dropdownParent: $parent.length ? $parent : $(document.body),
+                dropdownParent: $truck.closest('dialog, .driver-blocking'),
                 width: '100%',
                 placeholder: 'Search by license plate',
                 allowClear: true,

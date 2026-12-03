@@ -32,7 +32,7 @@ class DriverAppBlockingSecurityTest {
             assertThrows(AccessDeniedException.class, () -> controller.newModal(new ExtendedModelMap()));
             assertThrows(AccessDeniedException.class, () -> controller.createAjax(null,1L,"reason",auth));
             assertThrows(AccessDeniedException.class, () -> controller.editModal(1L,new ExtendedModelMap()));
-            assertThrows(AccessDeniedException.class, () -> controller.edit(1L,0L,null,"reason"));
+            assertThrows(AccessDeniedException.class, () -> controller.edit(1L,0L,null,"reason",auth));
             assertThrows(AccessDeniedException.class, () -> controller.delete(1L,0L));
             assertThrows(AccessDeniedException.class, () -> controller.trucks("",1));
             assertThrows(AccessDeniedException.class, () -> controller.details(1L,0,new ExtendedModelMap()));

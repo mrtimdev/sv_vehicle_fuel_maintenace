@@ -151,3 +151,46 @@ curl -X POST "http://localhost:8084/api/v1/all/driver-app-blocking/block" \
 - `401 Unauthorized`: Missing or invalid API key header.
 - `404 Not Found`: No truck found matching `licensePlate`.
 - `409 Conflict`: Truck is already `BLOCKED` in DriverApp.
+
+## 3. Edit the block date and reason
+
+Send `PUT /api/v1/all/driver-app-blocking/{id}` with the API key header and a JSON body. Use the record ID and version from the list or the latest successful write.
+
+```json
+{
+  "version": 0,
+  "date": "2026-12-02",
+  "reason": "Corrected GPS inspection date",
+  "actor": "dispatch"
+}
+```
+
+The edit requires both the date and a reason of 1–1000 characters. It preserves the truck's current status and status history.
+
+## 4. Change a truck's status
+
+Send `PUT /api/v1/all/driver-app-blocking/{id}/status` with the API key header and a JSON body. Set `status` to `OPENED` or `BLOCKED` and supply the reason for the transition.
+
+```json
+{
+  "version": 1,
+  "status": "OPENED",
+  "reason": "GPS inspection passed",
+  "actor": "dispatch"
+}
+```
+
+The reason for this change is recorded in status history and sent in the alert. The response's `data.reason` is the reason stored on the blocking record.
+
+Both PUT endpoints return `200 OK` with `success`, `message`, and the updated `data`. Use `data.version` for the next write. The optional `actor` accepts up to 255 characters and defaults to `API`.
+
+| HTTP status | Meaning |
+| --- | --- |
+| 400 | Required data is missing or invalid, or the requested status is already set. |
+| 401 | The API key is missing or invalid. |
+| 404 | The blocking record does not exist. |
+| 409 | Another write changed the record. Fetch the latest version before retrying. |
+
+## Telegram notifications
+
+Each committed creation, edit, or status change from the form or API triggers a Markdown alert to the active `DRIVER_APP_BLOCKING` chat. Status alerts include the previous and new status, the change reason, and the actor. Failed or rolled-back writes produce no alert. A successful HTTP response confirms the database write. Telegram delivery failures are logged separately.

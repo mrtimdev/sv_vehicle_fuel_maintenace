@@ -17,7 +17,13 @@
     <div class="form-grid">
         <label>Date<input type="text" class="maintenance-date flatpickr-input" placeholder="YYYY-MM-DD" autocomplete="off" name="date" th:value="${date}" required></label>
         <label th:if="${record != null}">Truck<input th:value="${record.truck.licensePlate}" readonly></label>
-        <label th:unless="${record != null}" for="driver-truck">Truck<select id="driver-truck" name="truckId" required th:attr="data-url=@{/driver-app-blocking/trucks}"><option value="">Search by license plate</option><option th:if="${selectedTruck != null}" th:value="${selectedTruck.id}" th:text="${selectedTruck.licensePlate}" selected></option></select></label>
+        <div th:if="${record == null}" class="driver-truck-field">
+            <label for="driver-truck">Truck</label>
+            <select id="driver-truck" name="truckId" required th:attr="data-url=@{/driver-app-blocking/trucks}">
+                <option value="">Search by license plate</option>
+                <option th:if="${selectedTruck != null}" th:value="${selectedTruck.id}" th:text="${selectedTruck.licensePlate}" selected></option>
+            </select>
+        </div>
         <label>DriverApp status<input th:value="${record != null ? record.driverAppStatus : 'BLOCKED'}" readonly aria-readonly="true"></label>
         <label class="driver-wide">Reason<textarea name="reason" rows="4" maxlength="1000" required th:text="${reason}"></textarea></label>
     </div>

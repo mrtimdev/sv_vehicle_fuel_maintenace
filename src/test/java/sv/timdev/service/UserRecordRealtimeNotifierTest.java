@@ -22,7 +22,8 @@ class UserRecordRealtimeNotifierTest {
         var records = mock(DriverAppBlockingRepository.class);
         var history = mock(DriverAppStatusHistoryRepository.class);
         var trucks = mock(TruckRepository.class);
-        var service = new DriverAppBlockingService(records, history, trucks, notifier);
+        var service = new DriverAppBlockingService(records, history, trucks, notifier,
+                mock(org.springframework.context.ApplicationEventPublisher.class));
 
         var truck = new Truck();
         truck.setId(4L);

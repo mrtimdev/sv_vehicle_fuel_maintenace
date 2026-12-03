@@ -14,7 +14,8 @@ class DriverAppBlockingServiceTest {
     final DriverAppBlockingRepository records = mock(DriverAppBlockingRepository.class);
     final DriverAppStatusHistoryRepository history = mock(DriverAppStatusHistoryRepository.class);
     final TruckRepository trucks = mock(TruckRepository.class);
-    final DriverAppBlockingService service = new DriverAppBlockingService(records, history, trucks);
+    final DriverAppBlockingService service = new DriverAppBlockingService(records, history, trucks, null,
+            mock(org.springframework.context.ApplicationEventPublisher.class));
 
     @Test void creationDefaultsToBlockedAndRecordsActorReasonAndTimestamp() {
         var truck = new Truck(); truck.setId(4L);
@@ -70,14 +71,14 @@ class DriverAppBlockingServiceTest {
         var record = record();
         var truck = new Truck(); record.setTruck(truck);
         record.setDriverAppStatus(DriverAppStatus.OPENED);
-        service.edit(1L, 0L, LocalDate.of(2026, 11, 18), " Corrected reason ");
+        service.edit(1L, 0L, LocalDate.of(2026, 11, 18), " Corrected reason ", "editor");
         assertEquals("Corrected reason", record.getReason());
         assertSame(truck, record.getTruck());
         assertEquals(DriverAppStatus.OPENED, record.getDriverAppStatus());
         assertNotNull(record.getUpdatedAt());
-        assertThrows(IllegalStateException.class, () -> service.edit(1L, 5L, LocalDate.now(), "Other"));
-        assertThrows(IllegalArgumentException.class, () -> service.edit(1L, 0L, null, "Other"));
-        assertThrows(IllegalArgumentException.class, () -> service.edit(1L, 0L, LocalDate.now(), " "));
+        assertThrows(IllegalStateException.class, () -> service.edit(1L, 5L, LocalDate.now(), "Other", "editor"));
+        assertThrows(IllegalArgumentException.class, () -> service.edit(1L, 0L, null, "Other", "editor"));
+        assertThrows(IllegalArgumentException.class, () -> service.edit(1L, 0L, LocalDate.now(), " ", "editor"));
         verifyNoInteractions(history);
     }
 
@@ -94,6 +95,7 @@ class DriverAppBlockingServiceTest {
 
     private DriverAppBlocking record() {
         var record = new DriverAppBlocking(); record.setId(1L); record.setVersion(0L); record.setReason("Original");
+        record.setTruck(new Truck());
         when(records.lockById(1L)).thenReturn(Optional.of(record));
         return record;
     }
