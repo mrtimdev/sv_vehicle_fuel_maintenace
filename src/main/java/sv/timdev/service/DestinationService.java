@@ -294,6 +294,7 @@ public class DestinationService {
                 destination.setCreatedBy(user);
                 // destination.setUpdatedBy(userDetails.getUser());
 
+                destination.markImported();
                 validDestinations.add(destination);
 
             } catch (Exception e) {
@@ -581,6 +582,7 @@ public class DestinationService {
             try {
                 destination.setCreatedBy(userDetails.getUser());
                 uniqueKeys.add(uniqueKey);
+                destination.markImported();
                 validDestinations.add(destination);
 
             } catch (Exception e) {

@@ -28,24 +28,25 @@ class TelegramSettingServiceTest {
         first.setChatId("-1001");
         first.setNotificationType(TelegramNotificationType.GENERAL);
         when(repo.existsByBotNameIgnoreCase("Main Bot")).thenReturn(false);
-        when(repo.existsByChatId("-1001")).thenReturn(false);
+        when(repo.existsByChatIdAndNotificationType("-1001", TelegramNotificationType.GENERAL)).thenReturn(false);
         assertEquals("Main Bot", service.saveSetting(first).getBotName());
 
         var second = new TelegramSetting();
         second.setBotName("DriverApp Bot");
         second.setBotToken("123:ABC");
-        second.setChatId("-1002");
+        second.setChatId("-1001");
         second.setNotificationType(TelegramNotificationType.DRIVER_APP_BLOCKING);
         when(repo.existsByBotNameIgnoreCase("DriverApp Bot")).thenReturn(false);
-        when(repo.existsByChatId("-1002")).thenReturn(false);
+        when(repo.existsByChatIdAndNotificationType("-1001", TelegramNotificationType.DRIVER_APP_BLOCKING)).thenReturn(false);
         assertEquals("123:ABC", service.saveSetting(second).getBotToken());
 
+        verify(repo).existsByChatIdAndNotificationType("-1001", TelegramNotificationType.DRIVER_APP_BLOCKING);
         var dupChat = new TelegramSetting();
         dupChat.setBotName("Another Bot");
         dupChat.setBotToken("555:DEF");
         dupChat.setChatId(" -1001 ");
         when(repo.existsByBotNameIgnoreCase("Another Bot")).thenReturn(false);
-        when(repo.existsByChatId("-1001")).thenReturn(true);
+        when(repo.existsByChatIdAndNotificationType("-1001", TelegramNotificationType.GENERAL)).thenReturn(true);
         assertThrows(IllegalArgumentException.class, () -> service.saveSetting(dupChat));
 
         var blankChat = new TelegramSetting();
@@ -64,7 +65,7 @@ class TelegramSettingServiceTest {
         first.setId(1L);
         when(repo.findById(1L)).thenReturn(Optional.of(first));
         when(repo.existsByBotNameIgnoreCaseAndIdNot("Main Bot", 1L)).thenReturn(false);
-        when(repo.existsByChatIdAndIdNot("-1001", 1L)).thenReturn(false);
+        when(repo.existsByChatIdAndNotificationTypeAndIdNot("-1001", TelegramNotificationType.GENERAL, 1L)).thenReturn(false);
         assertEquals("Main Bot", service.updateSetting(1L, first).getBotName());
 
         var renameToDup = new TelegramSetting();

@@ -59,9 +59,9 @@ class TruckIndexOperationsTest {
         verify(big,never()).deleteById(any());verify(small,never()).deleteById(any());
     }
     @ParameterizedTest @ValueSource(booleans={false,true}) void allExportRangesCarryBothStatusFilters(boolean isSmall) {
-        var filtered = new TruckIndexOperations.Filter(filter.startDate(),filter.endDate(),"KHB","3H",Status.PENDING,ReviseStatus.REVISED,sv.timdev.enums.ClearStatus.CLEARED);
-        when(big.findIndexFiltered(eq(filter.startDate()),eq(filter.endDate()),eq("KHB"),eq("3H"),any(),eq(Status.PENDING),eq(ReviseStatus.REVISED),eq(sv.timdev.enums.ClearStatus.CLEARED))).thenAnswer(i->page(bigRows,i.getArgument(4)));
-        when(small.findIndexFiltered(eq(filter.startDate()),eq(filter.endDate()),eq("KHB"),any(),eq(Status.PENDING),eq(ReviseStatus.REVISED),eq(sv.timdev.enums.ClearStatus.CLEARED))).thenAnswer(i->page(smallRows,i.getArgument(3)));
+        var filtered = new TruckIndexOperations.Filter(filter.startDate(),filter.endDate(),"KHB","3H",Status.PENDING,ReviseStatus.REVISED,sv.timdev.enums.ClearStatus.CLEARED,null);
+        when(big.findIndexFiltered(eq(filter.startDate()),eq(filter.endDate()),eq("KHB"),eq("3H"),any(),eq(Status.PENDING),eq(ReviseStatus.REVISED),eq(sv.timdev.enums.ClearStatus.CLEARED),isNull())).thenAnswer(i->page(bigRows,i.getArgument(4)));
+        when(small.findIndexFiltered(eq(filter.startDate()),eq(filter.endDate()),eq("KHB"),any(),eq(Status.PENDING),eq(ReviseStatus.REVISED),eq(sv.timdev.enums.ClearStatus.CLEARED),isNull())).thenAnswer(i->page(smallRows,i.getArgument(3)));
         for (String scope : List.of("page","first","last")) {
             var rows = isSmall ? operations.smallExport(filtered,scope,1,"2",List.of()) : operations.bigExport(filtered,scope,1,"2",List.of());
             assertEquals(scope.equals("page") ? 2 : scope.equals("first") ? 4 : 8,rows.size());

@@ -22,6 +22,30 @@ public class ApplicationSetting {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean fuelDistanceSync = true;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean fuelTripSync;
+
+    public boolean isFuelTripSync() { return fuelTripSync; }
+    public void setFuelTripSync(boolean enabled) { fuelTripSync = enabled; }
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean arrivalAutoReply;
+
+    @Column(nullable = false, columnDefinition = "integer default 5")
+    private int arrivalReminderMinutes = 5;
+
+    public int getArrivalReminderMinutes() { return arrivalReminderMinutes; }
+    public void setArrivalReminderMinutes(int minutes) { arrivalReminderMinutes = minutes; }
+
+    public boolean isArrivalAutoReply() { return arrivalAutoReply; }
+    public void setArrivalAutoReply(boolean enabled) { arrivalAutoReply = enabled; }
+
+    public boolean isFuelDistanceSync() { return fuelDistanceSync; }
+    public void setFuelDistanceSync(boolean enabled) { fuelDistanceSync = enabled; }
+
     @Column(name="require_fuel_shift", nullable=false)
     private boolean requireFuelShift = false;
 

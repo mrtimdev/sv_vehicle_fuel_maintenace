@@ -242,6 +242,8 @@ public interface CompanyTruckRepository extends JpaRepository<CompanyTruck, Long
         @Query("""
                                 SELECT c
                                 FROM CompanyTruck c
+                                LEFT JOIN FuelDistanceDelivery d ON d.recordKey = CONCAT('BIG-', c.id)
+                                    AND d.lastAttemptAt IS NOT NULL
                                 WHERE (:startDate IS NULL OR DATE(c.deductedAt) >= :startDate)
                                 AND (:endDate IS NULL OR DATE(c.deductedAt) <= :endDate)
                                 AND (
@@ -251,9 +253,15 @@ public interface CompanyTruckRepository extends JpaRepository<CompanyTruck, Long
                                 )
                                 AND (:licensePlate IS NULL OR :licensePlate = '' OR LOWER(c.truck.licensePlate) LIKE LOWER(CONCAT('%', :licensePlate, '%')))
                                 AND (:status IS NULL OR c.status = :status)
-                                AND (:clearStatus IS NOT NULL OR :status <> sv.timdev.dto.Status.PENDING OR c.clearStatus = sv.timdev.enums.ClearStatus.PENDING OR c.clearStatus IS NULL OR :status IS NULL)
+                                AND (:syncStatus = 'NOT_SYNCED' OR :clearStatus IS NOT NULL OR :status <> sv.timdev.dto.Status.PENDING OR c.clearStatus = sv.timdev.enums.ClearStatus.PENDING OR c.clearStatus IS NULL OR :status IS NULL)
                                 AND (:reviseStatus IS NULL OR COALESCE(c.reviseStatus, sv.timdev.enums.ReviseStatus.PENDING) = :reviseStatus)
                                 AND (:clearStatus IS NULL OR COALESCE(c.clearStatus, sv.timdev.enums.ClearStatus.PENDING) = :clearStatus)
+                                AND (:syncStatus IS NULL
+                                    OR (:syncStatus = 'NOT_SYNCED' AND c.status = sv.timdev.dto.Status.PENDING AND d.recordKey IS NULL)
+                                    OR (:syncStatus = 'NONE' AND c.status = sv.timdev.dto.Status.DEDUCTED AND d.recordKey IS NULL)
+                                    OR (:syncStatus = 'SYNCED' AND d.distanceId IS NOT NULL)
+                                    OR (:syncStatus = 'FAILED' AND d.recordKey IS NOT NULL AND d.distanceId IS NULL)
+                                )
                         """)
         Page<CompanyTruck> findIndexFiltered(
                         @Param("startDate") LocalDate startDate,
@@ -263,7 +271,8 @@ public interface CompanyTruckRepository extends JpaRepository<CompanyTruck, Long
                         Pageable pageable,
                         @Param("status") Status status,
                         @Param("reviseStatus") sv.timdev.enums.ReviseStatus reviseStatus,
-                        @Param("clearStatus") sv.timdev.enums.ClearStatus clearStatus);
+                        @Param("clearStatus") sv.timdev.enums.ClearStatus clearStatus,
+                        @Param("syncStatus") String syncStatus);
 
         @Query("""
                                 SELECT c
@@ -299,7 +308,7 @@ public interface CompanyTruckRepository extends JpaRepository<CompanyTruck, Long
                         @Param("query") String query,
                         Sort sort);
 
-        @Query("""
+        String ENTRY_DATE_QUERY = """
                                 SELECT c
                                 FROM CompanyTruck c
                                 WHERE (:startDate IS NULL OR c.date >= :startDate)
@@ -311,7 +320,17 @@ public interface CompanyTruckRepository extends JpaRepository<CompanyTruck, Long
                                 )
                                 AND (:status IS NULL OR c.status = :status)
                                 AND (:status <> sv.timdev.dto.Status.PENDING OR c.clearStatus = sv.timdev.enums.ClearStatus.PENDING OR :status IS NULL)
-                        """)
+                        """;
+
+        @Query(ENTRY_DATE_QUERY)
+        Page<CompanyTruck> findPageByEntryDateAndStatus(
+                        @Param("startDate") LocalDate startDate,
+                        @Param("endDate") LocalDate endDate,
+                        @Param("query") String query,
+                        Pageable pageable,
+                        @Param("status") Status status);
+
+        @Query(ENTRY_DATE_QUERY)
         List<CompanyTruck> findByFilterQueriesListAndSortAndStatus(
                         @Param("startDate") LocalDate startDate,
                         @Param("endDate") LocalDate endDate,

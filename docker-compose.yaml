@@ -1,32 +1,28 @@
 services:
-  mysql:
-    image: mysql:8.0
-    container_name: sv_mysql
-    restart: always
-    environment:
-      MYSQL_ROOT_PASSWORD: password
-      MYSQL_DATABASE: sv_service_checker
-      MYSQL_USER: root
-      MYSQL_PASSWORD: password
-    ports:
-      - "3306:3306"
-    volumes:
-      - mysql_data:/var/lib/mysql
-
   app:
-    build: .
-    container_name: sv_service_checker_app
-    restart: on-failure
+    image: eclipse-temurin:17-jre
+    container_name: fuel-management-system
+    working_dir: /app
+    command: ["java", "-jar", "app.jar"]
     ports:
-      - "8081:8081"
-    depends_on:
-      - mysql
+      - "127.0.0.1:${APP_PORT:-8084}:${APP_PORT:-8084}"
+    networks: [distance-sync]
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/sv_service_checker?zeroDateTimeBehavior=convertToNull&useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: password
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
-    command: ["./mvnw", "spring-boot:run"]
+      FUEL_QUICK_VIEW_KEY: "${FUEL_QUICK_VIEW_KEY:-}"
+      FUEL_PUBLIC_URL: "${FUEL_PUBLIC_URL:-http://localhost:${APP_PORT:-8084}}"
+      DISTANCE_SYNC_ENABLED: "${DISTANCE_SYNC_ENABLED:-false}"
+      DISTANCE_SYNC_KEY: "${DISTANCE_SYNC_KEY:-}"
+      DISTANCE_SYNC_URL: ${DISTANCE_SYNC_URL:-http://engine-oil-greasing-system:8082}
+      DB_HOST: host.docker.internal
+      TRUCK_STATUS_API_BASE_URL: http://host.docker.internal:8081/api/v1/truck-statuses
+      TZ: Asia/Phnom_Penh
+    volumes:
+      - ./target/timdev-0.0.1-SNAPSHOT.jar:/app/app.jar:ro
+      - ./src/main/resources/application.properties:/app/application.properties:ro
+      - ./src/main/resources/templates:/app/src/main/resources/templates:ro
+      - ./uploads:/app/uploads
 
-volumes:
-  mysql_data:
+networks:
+  distance-sync:
+    external: true
+    name: sv-distance-sync

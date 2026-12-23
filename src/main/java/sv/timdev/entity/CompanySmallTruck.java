@@ -40,7 +40,29 @@ import sv.timdev.listener.AuditListener;
 @Table(name = "company_small_trucks")
 @Audited
 @EntityListeners(AuditListener.class)
-public class CompanySmallTruck {
+public class CompanySmallTruck implements DuplicateTrip {
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @org.hibernate.annotations.ColumnDefault("'PENDING'")
+    @jakarta.persistence.Column(name = "check_status", nullable = false)
+    private sv.timdev.enums.CheckStatus checkStatus = sv.timdev.enums.CheckStatus.PENDING;
+    @jakarta.persistence.ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
+    @jakarta.persistence.JoinColumn(name = "checked_by")
+    private User checkedBy;
+    @jakarta.persistence.Column(name = "checked_at")
+    private java.time.LocalDateTime checkedAt;
+    public sv.timdev.enums.CheckStatus getCheckStatus() { return checkStatus; }
+    public void setCheckStatus(sv.timdev.enums.CheckStatus value) { checkStatus = value; }
+    public User getCheckedBy() { return checkedBy; }
+    public void setCheckedBy(User value) { checkedBy = value; }
+    public java.time.LocalDateTime getCheckedAt() { return checkedAt; }
+    public void setCheckedAt(java.time.LocalDateTime value) { checkedAt = value; }
+
+
+    @jakarta.persistence.Transient
+    private boolean imported;
+    public void markImported() { imported = true; }
+    public boolean fromImport() { return imported; }
+
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fuel_shift_id")

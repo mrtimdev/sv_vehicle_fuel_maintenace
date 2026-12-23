@@ -7,3 +7,19 @@
 .dark .settings-page{--settings-bg:#202e3f;--settings-text:#e5edf6;--settings-muted:#acbbcc;--settings-line:#37475b;--settings-soft:#253548}.dark .settings-field:has(input:checked){background:#163c42;border-color:#286870}.dark .settings-scope{background:#3b3050;color:#d7bff7}.dark .settings-links a{color:#82d6da}.dark .settings-links a:hover{background:#163c42}
 @media(max-width:767px){.settings-page{padding:14px 10px 24px}.settings-hero{padding:20px;gap:13px;border-radius:19px;flex-wrap:wrap;margin-bottom:16px}.settings-hero-icon{width:42px;height:42px;font-size:18px}.settings-hero>div:nth-child(2){flex:1;min-width:180px}.settings-hero h1{font-size:22px}.settings-admin{margin-left:55px;padding:5px 9px}.settings-groups{grid-template-columns:1fr;gap:14px}.settings-card{padding:18px;border-radius:16px}.settings-field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.settings-field{padding:11px 10px;font-size:11px;gap:8px}.settings-field i{display:none}.settings-card-heading{flex-wrap:wrap}.settings-scope{margin-left:54px}.settings-savebar{padding:14px;bottom:10px;flex-wrap:wrap;gap:12px}.settings-savebar button{width:100%}.settings-updated{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.settings-switch span,.settings-switch span:after,.settings-field{transition:none}}
+
+.distance-sync .sync-back{display:inline-block;margin-bottom:16px;font-size:14px;color:var(--settings-text)}
+.sync-filter{display:flex;flex-wrap:wrap;align-items:end;gap:16px}
+.sync-filter label{display:grid;gap:7px;flex:1 1 175px;font-size:13px;font-weight:600}
+.sync-filter input,.sync-filter select,.distance-sync button{height:44px;box-sizing:border-box;border-radius:10px;padding:0 14px;font-size:14px}
+.sync-filter input,.sync-filter select{background:var(--settings-soft);color:var(--settings-text);border:1px solid var(--settings-line);width:100%}
+.distance-sync button{background:#087478;color:white;font-weight:650;cursor:pointer}
+.distance-sync button:hover{background:#075c60}
+.sync-results{margin-top:20px}
+.sync-results h2{font-size:18px;font-weight:700;margin-bottom:16px}
+.sync-results p{margin:15px 0;font-size:14px;line-height:1.6}
+.sync-scroll{overflow:auto}
+.sync-scroll table{width:100%;font-size:14px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sync-scroll th,.sync-scroll td{padding:12px;border-bottom:1px solid var(--settings-line)}
+.sync-scroll thead{background:var(--settings-soft)}
+.sync-scroll th:first-child{text-align:left}

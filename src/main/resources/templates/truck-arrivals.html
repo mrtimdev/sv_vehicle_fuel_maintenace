@@ -1,0 +1,51 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org">
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Truck arrival workflow')}">
+<th:block th:fragment="content">
+<section class="arrivals ar-history" id="arrival-workflow">
+    <link rel="stylesheet" href="/css/truck-arrivals.css?v=19">
+    <header class="ar-top"><h1>Truck arrival workflow</h1><span class="ar-badge" id="ar-total"></span></header>
+    <p>Phnom Penh time · Refreshes every 30 seconds · Select a plate for entry activity.</p>
+    <form id="ar-search" class="ar-top">
+        <select id="ar-view" aria-label="View"><option value="history">Arrival workflows</option><option value="activity">All entry activity</option></select>
+        <input type="search" name="plate" placeholder="Search license plate" aria-label="License plate" maxlength="50">
+        <select name="fleet" aria-label="Truck type"><option value="">All trucks</option><option value="BIG">Big trucks</option><option value="SMALL">Small trucks</option></select>
+        <select name="source" aria-label="Record type" hidden disabled><option value="">All records</option><option value="BIG">Big trucks</option><option value="SMALL">Small trucks</option><option value="DESTINATION">Destinations</option></select>
+        <select name="action" aria-label="Action" hidden disabled><option value="">All actions</option><option value="ADD">Add</option><option value="EDIT">Edit</option><option value="DELETE">Delete</option><option value="IMPORT">Import</option></select>
+        <div class="ar-date">
+            <label for="ar-fromDate">From Date</label>
+            <input class="flatpickr-input" type="date" name="fromDate" id="ar-fromDate" placeholder="YYYY-MM-DD" max="9999-12-31">
+            <button type="button" data-clear-date="fromDate" aria-label="Clear From Date" hidden>×</button>
+        </div>
+        <div class="ar-date">
+            <label for="ar-toDate">To Date</label>
+            <input class="flatpickr-input" type="date" name="toDate" id="ar-toDate" placeholder="YYYY-MM-DD" max="9999-12-31">
+            <button type="button" data-clear-date="toDate" aria-label="Clear To Date" hidden>×</button>
+        </div>
+        <button class="ar-action" type="submit"><i class="fas fa-sync-alt" aria-hidden="true"></i> Refresh</button>
+    </form>
+    <div class="ar-presets" role="group" aria-label="Quick date filters">
+        <button type="button" data-range="today" aria-pressed="false">Today</button>
+        <button type="button" data-range="yesterday" aria-pressed="false">Yesterday</button>
+        <button type="button" data-range="week" aria-pressed="false">Last 7 Days</button>
+        <button type="button" data-range="month" aria-pressed="false">This Month</button>
+        <button type="button" id="ar-reset"><i class="fas fa-undo" aria-hidden="true"></i> Clear Filters</button>
+    </div>
+    <p role="status" id="ar-update"></p>
+    <div class="ar-top ar-tools">
+        <strong class="ar-hours" id="ar-hours"></strong>
+        <div class="ar-exports">
+            <button type="button" id="ar-clear" hidden>Clear selection</button>
+            <button type="button" id="ar-export" disabled><i class="fas fa-file-excel" aria-hidden="true"></i> Export Selected <span id="ar-selected">(0)</span></button>
+            <a role="button" id="ar-export-all" download aria-disabled="true" title="Export all filtered records to Excel"><i class="fas fa-file-excel" aria-hidden="true"></i> Export All</a>
+        </div>
+    </div>
+    <div id="ar-list"></div>
+    <div class="ar-top ar-bottom">
+        <label>Rows per page <select id="ar-size"><option>10</option><option>20</option><option>50</option><option>100</option></select></label>
+        <span role="status" id="ar-range"></span>
+        <nav class="ar-pages" aria-label="Results pages" hidden></nav>
+    </div>
+    <script src="/js/truck-arrivals.js?v=19" defer></script>
+</section>
+<th:block th:insert="~{partials/temporary-linked-truck-details :: modal('Fuel record')}"></th:block>
+</th:block></th:block></html>

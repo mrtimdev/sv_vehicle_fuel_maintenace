@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<th:block th:fragment="status(record)">
+    <th:block th:if="${distanceSync != null and (record.status?.name() == 'DEDUCTED' or record.status?.name() == 'PENDING')}"
+              th:with="state=${distanceSync.state(record.id,record.status)},canRetry=${distanceSync.tripsEnabled or (distanceSync.enabled and record.status.name() == 'DEDUCTED')}">
+        <span th:if="${state.name() != 'FAILED' or !canRetry}"
+              class="distance-sync-badge" th:attr="data-state=${state.name()}" th:text="${state.label}"></span>
+        <th:block th:if="${state.name() == 'FAILED' and canRetry}">
+            <button sec:authorize="hasRole('ADMIN') or hasAuthority('COMPANY_TRUCK_UPDATE')"
+                    type="button" class="distance-sync-retry" th:attr="data-record-id=${record.id}"
+                    title="Distance sync failed. Retry sending to Engine Oil &amp; Greasing.">
+                <i class="fas fa-sync-alt" aria-hidden="true"></i>
+                <span>Retry</span>
+            </button>
+            <span sec:authorize="!hasRole('ADMIN') and !hasAuthority('COMPANY_TRUCK_UPDATE')"
+                  class="distance-sync-badge" data-state="FAILED">Failed</span>
+        </th:block>
+    </th:block>
+    <span th:unless="${record.status?.name() == 'DEDUCTED' or record.status?.name() == 'PENDING'}" aria-label="Not applicable">—</span>
+</th:block>
+</body>
+</html>

@@ -19,10 +19,10 @@ import sv.timdev.service.CompanySmallTruckService;
 import sv.timdev.service.FuelLoanService;
 
 class CompanySmallTruckDeductionFuelTest {
-    @Test void directDeductionRequestWithZeroFuelDoesNotChangeStatusOrSave() {
+    @Test void directDeductionStillAllowsPreviouslyFilledTruckWithZeroBalance() {
         var service = mock(CompanySmallTruckService.class);
         var loans = mock(FuelLoanService.class);
-        var controller = new CompanySmallTruckController(mock(sv.timdev.service.FuelShiftService.class), loans, service, null, null, null, null, null,org.mockito.Mockito.mock(sv.timdev.service.TruckMaintenanceOperationGate.class));
+        var controller = new CompanySmallTruckController(mock(sv.timdev.service.FuelShiftService.class), loans, service, null, mock(sv.timdev.service.NotificationService.class), null, null, null,org.mockito.Mockito.mock(sv.timdev.service.TruckMaintenanceOperationGate.class));
         var record = new CompanySmallTruck();var truck=new sv.timdev.entity.Truck();truck.setId(1L);record.setTruck(truck);
         record.setId(1L); record.setDate(LocalDate.of(2026, 10, 5));
         when(service.findById(1L)).thenReturn(Optional.of(record));
@@ -33,9 +33,8 @@ class CompanySmallTruckDeductionFuelTest {
         var redirect = new RedirectAttributesModelMap();
         assertEquals("redirect:/company-small-trucks/user-record", controller.changeOilStatus(1L,
                 "DEDUCTED", "/company-small-trucks/user-record", null, null, null, null, redirect, principal));
-        assertEquals(Status.PENDING, record.getStatus());
-        assertTrue(redirect.getFlashAttributes().get("error").toString().contains("Total Fuel is 0 L"));
-        verify(service, never()).saveTruck(any());
+        assertEquals(Status.DEDUCTED, record.getStatus());
+        verify(service).saveDeduction(record, BigDecimal.ZERO);
     }
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(strings = {"pending", "partial", "missing-reason", "complete"})
@@ -43,7 +42,7 @@ class CompanySmallTruckDeductionFuelTest {
         var service = mock(CompanySmallTruckService.class);
         var loans = mock(FuelLoanService.class);
         var shifts = mock(sv.timdev.service.FuelShiftService.class);
-        var controller = new CompanySmallTruckController(shifts, loans, service, null, null, null, null, null,
+        var controller = new CompanySmallTruckController(shifts, loans, service, null, mock(sv.timdev.service.NotificationService.class), null, null, null,
                 mock(sv.timdev.service.TruckMaintenanceOperationGate.class));
         var record = new CompanySmallTruck(); var truck = new sv.timdev.entity.Truck(); truck.setId(1L); record.setTruck(truck);
         record.setId(1L); record.setDate(LocalDate.of(2026, 10, 14));
@@ -61,10 +60,15 @@ class CompanySmallTruckDeductionFuelTest {
         var redirect = new RedirectAttributesModelMap();
         assertEquals("redirect:/company-small-trucks/user-record", controller.changeOilStatus(1L, "DEDUCTED",
                 "/company-small-trucks/user-record", null, null, null, null, redirect, principal));
-        assertEquals(Status.PENDING, record.getStatus());
-        assertTrue(redirect.getFlashAttributes().get("error").toString().contains(state.equals("complete") ? "Total Fuel is 0 L" : "Complete invoice verification"));
-        verify(service, never()).saveTruck(any());
-        if (!state.equals("complete")) { verifyNoInteractions(shifts); verifyNoInteractions(loans); }
+        if (state.equals("complete")) {
+            assertEquals(Status.DEDUCTED, record.getStatus());
+            verify(service).saveDeduction(record, BigDecimal.ZERO);
+        } else {
+            assertEquals(Status.PENDING, record.getStatus());
+            assertTrue(redirect.getFlashAttributes().get("error").toString().contains("Complete invoice verification"));
+            verify(service, never()).saveDeduction(any(), any());
+            verifyNoInteractions(shifts, loans);
+        }
     }
     @Test void completedVerificationWithMissingReasonAllowsDeductionWhenFuelRemains() {
         var service = mock(CompanySmallTruckService.class);
@@ -87,6 +91,6 @@ class CompanySmallTruckDeductionFuelTest {
                 "/company-small-trucks/user-record", null, null, null, null, redirect, principal));
         assertEquals(Status.DEDUCTED, record.getStatus()); assertSame(user, record.getDeductedBy());
         assertSame(shift, record.getFuelShift()); assertNotNull(record.getDeductedAt());
-        verify(service).saveTruck(record);
+        verify(service).saveDeduction(record, new BigDecimal("50.00"));
     }
 }

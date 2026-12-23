@@ -1,0 +1,72 @@
+/* Loaded only on the two mobile fuel deduction pages. */
+#content-body:has(#user-record-results) {
+    padding: 74px 12px calc(10px + env(safe-area-inset-bottom)) !important;
+    min-height: auto;
+}
+.record-shift { margin: 0 0 8px; padding: 4px 8px; gap: 5px; }
+.record-shift a, #toggleFilter, #filterContent form > div :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 6px 12px;
+}
+.record-title, .record-title > div, .record-toolbar { margin-bottom: 6px; }
+.record-title h1 { font-size: 20px; line-height: 1.4; }
+#filterContent fieldset { min-width: 0; padding: 4px 10px 8px; }
+#filterContent legend, #filterContent label { margin-bottom: 2px; }
+#filterContent fieldset > .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 9px;
+}
+#filterContent .grid > div { min-width: 0; margin: 0; }
+#filterContent .grid > div:nth-child(3) { grid-column: 1 / -1; }
+#filterContent .grid + div { margin-top: 7px; }
+#filterContent input[type=text] {
+    min-width: 0;
+    min-height: 40px;
+    padding: 6px 8px;
+    font-size: 16px;
+}
+#filterContent input::placeholder { font-size: 13px; }
+#filterContent .arrival-filter { margin: 8px 0 0; gap: 8px; }
+.arrival-filter input { flex: 0 0 20px; height: 20px; }
+.arrival-filter small { font-size: 13px; line-height: 1.55; }
+#filterContent form > div { margin: 8px 0; }
+#filterContent form > div > div { width: 100%; }
+#filterContent form > div button { flex: 2; }
+#filterContent form > div a { flex: 1; }
+.record-toolbar #size {
+    width: 80px;
+    margin-inline-start: 6px;
+    padding: 6px 30px 6px 10px;
+    background-position: right 9px center;
+    min-height: 40px;
+    font-size: 16px;
+}
+#user-record-results .arrivals { margin: 0; max-width: none; }
+.ar-cards { margin-top: 5px; gap: 8px; }
+.ar-cards .ar-panel { max-width: none; padding: 8px 10px; }
+.ar-cards details { margin: 3px 0; }
+.ar-cards summary { padding: 7px 0; min-height: 36px; font-size: 14px; }
+.ar-cards summary small, .ar-cards dl { font-size: 13px; }
+.ar-cards .ar-heading { margin: 3px 0; }
+.ar-cards .ar-action { margin-top: 4px; min-height: 44px; }
+.ar-cards [data-reminders] ol { font-size: 14px; line-height: 1.65; }
+
+/* Keep the last action reachable, including with expanded details. */
+.truck-record-pagination {
+    position: static;
+    margin: 10px 0 0;
+    padding: 7px 0;
+    background: transparent;
+    box-shadow: none;
+}
+.truck-record-pagination-inner { gap: 8px; }
+.truck-record-page-links { flex: 1; gap: 6px; }
+.truck-record-pagination :is(a, button) { min-width: 44px; min-height: 44px; }
+@media (max-width: 359px) {
+    #filterContent fieldset { padding-inline: 7px; }
+    #filterContent .grid input { padding-inline: 5px; }
+    .record-shift a { padding-inline: 6px; }
+}

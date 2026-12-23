@@ -50,6 +50,8 @@ mysqldump -u root -p sv_vehicle_maintenace > ~/backup/sv_vehicle_maintenace_back
 
 scp -P 2236 deverloper@154.26.134.117:~/backup/sv_vehicle_maintenace_backup_feb04.sql sv_vehicle_maintenace_backup_feb04.sql
 
+
+scp -P 2236 ./timdev-0.0.1-SNAPSHOT.jar deverloper@154.26.134.117:~/sv_vehicle_maintenace/
 sudo journalctl -u sv_vehicle_maintenace.service -f
 
 [Unit]

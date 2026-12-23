@@ -38,7 +38,7 @@ final class DuplicateDataExcelWriter implements AutoCloseable {
         var title = sheet.createRow(0); title.setHeightInPoints(34);
         var titleStyle = style(IndexedColors.DARK_BLUE.getIndex(), IndexedColors.WHITE.getIndex(), true);
         Font titleFont = book.createFont(); titleFont.setFontName("Battambang"); titleFont.setFontHeightInPoints((short) 18); titleFont.setBold(true); titleFont.setColor(IndexedColors.WHITE.getIndex()); titleStyle.setFont(titleFont);
-        banner(0, "Company Big Trucks — Duplicate Data", titleStyle);
+        banner(0, "Company " + (filter.fleet() == DuplicateDataRepository.Fleet.SMALL ? "Small" : "Big") + " Trucks — Duplicate Data", titleStyle);
         String rule = switch (filter.mode()) { case 1 -> "Same date / truck / full route"; case 2 -> "Same date / truck / first 3 route segments"; case 4 -> "Same date / same license plate (any route)"; default -> "Any date / same truck / first 3 route segments"; };
         banner(1, rule + " | " + (scope.equals("all") ? "All filtered groups" : "Page " + (page + 1) + " / " + size + " groups per page"), styles[0][0]);
         banner(2, "Dates: " + text(filter.start()) + " to " + text(filter.end()) + " | Query: " + text(filter.query()) + " | Plate: " + text(filter.licensePlate())

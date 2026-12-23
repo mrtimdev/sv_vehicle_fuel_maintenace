@@ -11,6 +11,7 @@ import sv.timdev.dto.CustomUserDetails;
 import sv.timdev.dto.DuplicateDataPage;
 import sv.timdev.enums.RoleType;
 import sv.timdev.repository.DuplicateDataRepository;
+import sv.timdev.repository.DuplicateDataRepository.Fleet;
 import sv.timdev.service.DuplicateDataService;
 
 @Controller
@@ -26,15 +27,17 @@ public class DuplicateDataController {
     }
     @GetMapping("/data") @ResponseBody
     public DuplicateDataPage data(@RequestParam(defaultValue = "1") int mode,
+            @RequestParam(defaultValue = "BIG") Fleet fleet,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
             @RequestParam(defaultValue = "") String query, @RequestParam(defaultValue = "") String licensePlate, @RequestParam(defaultValue = "PENDING") String status,
             @RequestParam(defaultValue = "ALL") String checkStatus, @RequestParam(defaultValue = "PENDING") String clearStatus) {
-        return service.list(new DuplicateDataRepository.Filter(mode, startDate, endDate, query, status, checkStatus, clearStatus, licensePlate), page, size);
+        return service.list(new DuplicateDataRepository.Filter(mode, startDate, endDate, query, status, checkStatus, clearStatus, licensePlate, fleet), page, size);
     }
     @GetMapping("/export")
     public void export(@RequestParam(defaultValue = "1") int mode,
+            @RequestParam(defaultValue = "BIG") Fleet fleet,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
@@ -45,10 +48,16 @@ public class DuplicateDataController {
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.setHeader("Content-Disposition", "attachment; filename=duplicate-data-" + LocalDate.now() + ".xlsx");
         response.setHeader("Cache-Control", "no-store");
-        service.exportExcel(new DuplicateDataRepository.Filter(mode, startDate, endDate, query, status, checkStatus, clearStatus, licensePlate),
+        service.exportExcel(new DuplicateDataRepository.Filter(mode, startDate, endDate, query, status, checkStatus, clearStatus, licensePlate, fleet),
                 page, size, scope, response.getOutputStream());
     }
 
+    @PostMapping("/small/{id}/check") @ResponseBody @PreAuthorize("hasAuthority('DUPLICATE_DATA_REVIEW')")
+    public DuplicateDataPage.Row checkSmall(@PathVariable Long id, @RequestParam int mode,
+            @AuthenticationPrincipal CustomUserDetails user) { return service.review(id, mode, false, user.getUser(), Fleet.SMALL); }
+    @PostMapping("/small/{id}/clear") @ResponseBody @PreAuthorize("hasAuthority('DUPLICATE_DATA_REVIEW')")
+    public DuplicateDataPage.Row clearSmall(@PathVariable Long id, @RequestParam int mode,
+            @AuthenticationPrincipal CustomUserDetails user) { return service.review(id, mode, true, user.getUser(), Fleet.SMALL); }
     @PostMapping("/{id}/check") @ResponseBody @PreAuthorize("hasAuthority('DUPLICATE_DATA_REVIEW')")
     public DuplicateDataPage.Row check(@PathVariable Long id, @RequestParam(defaultValue = "1") int mode,
             @AuthenticationPrincipal CustomUserDetails user) { return service.review(id, mode, false, user.getUser()); }

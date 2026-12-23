@@ -28,8 +28,18 @@ import sv.timdev.enums.MenuPermission;
 import sv.timdev.enums.RoleType;
 
 class TruckMaintenanceViewTest {
+    @org.junit.jupiter.api.Test void arrivalWorkflowIncludesSharedRemoteDialog() {
+        String html = render("truck-arrivals","content",new HashMap<>());
+        assertTrue(html.contains("id=\"truck-record-details-dialog\""));
+        assertTrue(html.contains("id=\"truck-details-body\""));
+        assertTrue(html.contains("/js/truck-record-details.js"));
+        assertTrue(html.contains("/js/truck-arrivals.js"));
+        assertEquals(2,html.split("flatpickr-input",-1).length-1);
+        for (String label : List.of("Today","Yesterday","Last 7 Days","This Month","Clear Filters"))
+            assertTrue(html.contains(label));
+    }
  @org.junit.jupiter.api.Test void settingsUsesOneSubmitForAllToggles(){
-  for(var locale:List.of(Locale.ENGLISH,Locale.forLanguageTag("km"))){var model=new HashMap<String,Object>();model.put("applicationSetting",new sv.timdev.entity.ApplicationSetting());model.put("duplicateFieldOptions",sv.timdev.enums.TruckMaintenanceDuplicateField.values());model.put("testLocale",locale);String html=render("settings/index","content",model);assertEquals(9,html.split("name=\"duplicateFields\"",-1).length-1);assertEquals(1,html.split("<form ",-1).length-1);assertEquals(1,html.split("type=\"submit\"",-1).length-1);assertTrue(html.contains("action=\"/settings\""));for(String field:List.of("showFatsAndOilMaintenance","allowTruckMaintenanceStatus","requireFuelCabinetSetup","requireFuelShift"))assertTrue(html.contains("name=\""+field+"\""));}
+  for(var locale:List.of(Locale.ENGLISH,Locale.forLanguageTag("km"))){var model=new HashMap<String,Object>();model.put("applicationSetting",new sv.timdev.entity.ApplicationSetting());model.put("duplicateFieldOptions",sv.timdev.enums.TruckMaintenanceDuplicateField.values());model.put("testLocale",locale);String html=render("settings/index","content",model);assertEquals(9,html.split("name=\"duplicateFields\"",-1).length-1);assertEquals(1,html.split("<form ",-1).length-1);assertEquals(1,html.split("type=\"submit\"",-1).length-1);assertTrue(html.contains("action=\"/settings\""));for(String field:List.of("fuelDistanceSync","fuelTripSync","arrivalAutoReply","showFatsAndOilMaintenance","allowTruckMaintenanceStatus","requireFuelCabinetSetup","requireFuelShift"))assertTrue(html.contains("name=\""+field+"\""));}
  }
  @org.junit.jupiter.api.Test void desktopTableAndMobileCardsRenderForUserAndAdmin() throws Exception {
   var r=new sv.timdev.entity.TruckMaintenance();r.setId(1L);var truck=new sv.timdev.entity.Truck();truck.setId(10L);truck.setLicensePlate("3F-1488");r.setTruck(truck);r.setRequestDate(java.time.LocalDate.of(2026,8,28));r.setIntervalKm(new java.math.BigDecimal("4000"));r.setCurrentKm(new java.math.BigDecimal("44695"));r.setLastChangeKm(new java.math.BigDecimal("31652"));r.setNextRange(new java.math.BigDecimal("35652"));r.setDepartment("រថយន្តផ្នែកការរ៉ាស់ព្រៃស");
@@ -108,6 +118,112 @@ class TruckMaintenanceViewTest {
   String details=render("truck-maintenance/opening-details","details",model);assertTrue(details.contains("Inspection needed"));assertTrue(details.contains("2026-10-08 12:30"));assertFalse(details.contains("<form"));
   model.put("admin",true);r.setStatus(sv.timdev.enums.TruckMaintenanceStatus.OPENED);html=render("truck-maintenance/status-modal","form",model);assertTrue(html.contains("value=\"CLOSED\" selected=\"selected\""));assertTrue(html.contains("Inspection needed"));assertTrue(html.contains("maintenance-full-details"));assertTrue(html.contains("Last change KM"));
  }
+    @org.junit.jupiter.api.Test
+    void distancePreviewOnlyOffersEligibleTripsWhenActive() {
+        var model = new HashMap<String,Object>();
+        model.put("from", java.time.LocalDate.of(2026,1,1));
+        model.put("to", java.time.LocalDate.of(2026,1,9));
+        model.put("fleet", "BOTH");
+        model.put("active", true);
+        model.put("rows", List.of(new sv.timdev.service.FuelDistanceBackfill.Summary(
+                "Small trucks", 2, 1, 0, 1, new java.math.BigDecimal("53.33"))));
+        model.put("eligible", 1);
+        String html = render("settings/distance-sync","content",model);
+        assertTrue(html.contains("Sync 1 trip"));
+        assertTrue(html.contains("53.33"));
+        assertTrue(html.contains("value=\"2026-01-09\""));
+        model.put("active", false);
+        assertFalse(render("settings/distance-sync","content",model).contains("method=\"post\""));
+        model.put("active", true);
+        model.put("eligible", 0);
+        assertTrue(render("settings/distance-sync","content",model).contains("No new trips"));
+    }
+
+    @org.junit.jupiter.api.Test
+    void distanceStatusOffersRetryOnlyForFailedSyncs() {
+        var record = new sv.timdev.entity.CompanyTruck();
+        record.setId(17L);
+        record.setStatus(sv.timdev.dto.Status.DEDUCTED);
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                "admin", null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+        var model = new HashMap<String,Object>();
+        model.put("record",record);
+        for (var state : sv.timdev.service.FuelDistanceSync.State.values()) {
+            model.put("distanceSync",new sv.timdev.service.FuelDistanceSync.PageStatus(Map.of(17L,state), true,false));
+            String html = render("partials/truck-distance-sync","status",model);
+            boolean retry = state == sv.timdev.service.FuelDistanceSync.State.FAILED;
+            assertEquals(!retry, html.contains("distance-sync-badge"));
+            assertEquals(retry, html.contains(">Retry<"));
+            if (!retry) assertTrue(html.contains(state.label));
+        }
+        model.put("distanceSync",new sv.timdev.service.FuelDistanceSync.PageStatus(
+                Map.of(17L,sv.timdev.service.FuelDistanceSync.State.FAILED),false,false));
+        assertTrue(render("partials/truck-distance-sync","status",model).contains(">Failed<"));
+        model.put("distanceSync",new sv.timdev.service.FuelDistanceSync.PageStatus(
+                Map.of(17L,sv.timdev.service.FuelDistanceSync.State.FAILED),true,false));
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                "viewer", null, List.of(new SimpleGrantedAuthority("COMPANY_TRUCK_VIEW"))));
+        assertFalse(render("partials/truck-distance-sync","status",model).contains(">Retry<"));
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                "editor", null, List.of(new SimpleGrantedAuthority("COMPANY_TRUCK_UPDATE"))));
+        assertTrue(render("partials/truck-distance-sync","status",model).contains(">Retry<"));
+        record.setStatus(sv.timdev.dto.Status.PENDING);
+        model.put("distanceSync",new sv.timdev.service.FuelDistanceSync.PageStatus(
+                Map.of(17L,sv.timdev.service.FuelDistanceSync.State.FAILED),false,true));
+        assertTrue(render("partials/truck-distance-sync","status",model).contains(">Retry<"));
+        model.put("distanceSync",new sv.timdev.service.FuelDistanceSync.PageStatus(
+                Map.of(17L,sv.timdev.service.FuelDistanceSync.State.SYNCED),false,true));
+        assertTrue(render("partials/truck-distance-sync","status",model).contains(">Synced<"));
+        model.put("distanceSync",new sv.timdev.service.FuelDistanceSync.PageStatus(Map.of(),true,false));
+        String pending = render("partials/truck-distance-sync","status",model);
+        assertTrue(pending.contains(">Not synced<"));
+        assertFalse(pending.contains(">Retry<"));
+        assertFalse(pending.contains(">None<"));
+    }
+
+    @org.junit.jupiter.api.Test
+    void distanceTelegramFormsAndLog() {
+        var previous = SecurityContextHolder.getContext();
+        SecurityContextHolder.setContext(SecurityContextHolder.createEmptyContext());
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                "tester", null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+        try {
+            checkDistanceTelegramFormsAndLog();
+        } finally {
+            SecurityContextHolder.setContext(previous);
+        }
+    }
+
+    private void checkDistanceTelegramFormsAndLog() {
+        var setting = new sv.timdev.entity.TelegramSetting();
+        setting.setId(99L);
+        setting.setNotificationType(sv.timdev.enums.TelegramNotificationType.TRUCK_DISTANCE_SYNC);
+        setting.setMessageLanguage(sv.timdev.entity.TelegramSetting.Language.EN);
+        setting.setMessageTemplateEn("Hello {plate}");
+        for (var name : List.of("create", "edit")) {
+            var html = render("telegram-settings/" + name, "content",
+                    Map.of("setting",setting,"replySteps",sv.timdev.service.TruckReplyMessage.Step.values()));
+            for (String step : List.of("destination","fuel","deduction"))
+                for (String lang : List.of("En","Km"))
+                    assertTrue(html.contains("name=\""+step+"Template"+lang+"\""));
+            assertTrue(html.contains("TRUCK_DISTANCE_SYNC"));
+            assertTrue(html.contains("Hello {plate}"));
+            assertTrue(html.contains("messageTemplateKm"));
+            assertTrue(html.contains("telegram-distance.js"));
+            assertTrue(html.contains("name=\"distanceReminderEnabled\""));
+            assertTrue(html.contains("name=\"distanceReminderKm\""));
+            assertTrue(html.contains("name=\"distanceReminderEn\""));
+            assertTrue(html.contains("maintenance-reply-preview"));
+        }
+        var issues = new org.springframework.data.domain.PageImpl<>(List.of(
+                new sv.timdev.entity.DistanceSyncLog("SMALL-24","ABC","Truck not found"),
+                new sv.timdev.entity.DistanceSyncLog("BIG-55","ABC","Telegram error")));
+        var log = render("telegram-settings/distance-log", "content", Map.of("issues", issues));
+        assertTrue(log.contains("/company-small-trucks/24/details"));
+        assertTrue(log.contains("/company-trucks/55/details"));
+        assertTrue(log.contains("Truck not found"));
+    }
+
     private String render(String template, String fragment, Map<String, Object> model) {
         if(template.equals("truck-maintenance/index")) {
             if(!model.containsKey("filters")) {var filters=new sv.timdev.dto.TruckMaintenanceFilter();filters.setQ((String)model.getOrDefault("q",""));filters.setStatus((sv.timdev.enums.TruckMaintenanceStatus)model.get("status"));model.put("filters",filters);}

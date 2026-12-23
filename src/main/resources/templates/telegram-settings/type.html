@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="fields">
+    <div><label for="notificationType">Notification type</label><select id="notificationType" th:field="*{notificationType}" class="w-full px-3 py-2 border rounded-md dark:bg-gray-700 dark:text-white"><option value="GENERAL">General notifications</option><option value="TRUCK_MAINTENANCE">Truck Maintenance · Garage reminders and opened replies</option><option value="DRIVER_APP_BLOCKING">DriverApp Block Status — notify when truck is blocked in DriverApp</option><option value="TRUCK_DISTANCE_SYNC">Truck Distance Sync</option><option value="TRUCK_NO_PENDING">Truck arrival · No pending fuel record</option></select><p class="text-sm text-gray-500">One bot may be active per type.</p></div>
+    <section id="distance-config" hidden
+             th:attr="data-garage-km=${garageKm},data-sender=${#authentication.name},data-km=${arrivalKm},data-en=${arrivalEn},data-trip-km=${tripKm},data-trip-en=${tripEn}" class="rounded-lg border p-4 space-y-3 dark:text-gray-200">
+        <div data-garage-only hidden class="space-y-2">
+            <strong>Garage arrival reminder · ខ្មែរ</strong>
+            <p class="text-sm">Use {plate} for a copyable truck number. Add {maintenanceType}, {arrivalTime}, {sentAt}, {sender} or {reminderNumber} where you want them. The line containing {sentAt} appears in italics. Leave the template blank to restore the default.</p>
+            <p class="text-sm">The number counts confirmed reminders for this truck’s maintenance visit. The preview uses a sample plate and your username. The actual sender is the operator who clicks Notify garage arrival.</p>
+        </div>
+        <div data-language-picker>
+        <div class="flex justify-between items-center">
+            <label for="messageLanguage" class="font-semibold">Message language</label>
+            <a data-trip-only class="text-blue-500 underline" th:href="@{/telegram-settings/distance-log}">Distance sync log</a>
+        </div>
+        <select th:field="*{messageLanguage}" class="w-full px-3 py-2 border rounded-md dark:bg-gray-700 dark:text-white">
+            <option value="KM">KM · ខ្មែរ</option>
+            <option value="EN">EN · English</option>
+        </select>
+        <p class="text-sm">Choose the language to send. Both languages are saved. Leave a template blank to use its default.</p>
+        </div>
+        <div data-arrival-only hidden>
+            <label for="workflow-step" class="font-semibold">Workflow step</label>
+            <select id="workflow-step" class="w-full px-3 py-2 border rounded-md dark:bg-gray-700 dark:text-white">
+                <option value="arrival">🚚 Truck arrival</option>
+                <option th:each="step : ${replySteps}" th:value="${step.key}" th:text="${step.icon + ' ' + step.label}"></option>
+            </select>
+            <p class="text-sm">The step icon and sent time are automatic. Enable Telegram auto-replies in Application settings to send follow-ups.</p>
+        </div>
+        <div data-language="KM">
+            <label for="messageTemplateKm" class="font-semibold">Message template · KM</label>
+            <textarea th:field="*{messageTemplateKm}" maxlength="2500" rows="7"
+                      class="w-full p-3 border rounded-md dark:bg-gray-700 dark:text-white"></textarea>
+        </div>
+        <div data-language="EN">
+            <label for="messageTemplateEn" class="font-semibold">Message template · EN</label>
+            <textarea th:field="*{messageTemplateEn}" maxlength="2500" rows="7"
+                      class="w-full p-3 border rounded-md dark:bg-gray-700 dark:text-white"></textarea>
+        </div>
+        <section th:each="step : ${replySteps}" hidden th:attr="data-reply=${step.key},data-icon=${step.icon}">
+            <div th:each="lang : ${ {'Km','En'} }" th:with="field=${step.key + 'Template' + lang}"
+                 th:attr="data-language=${#strings.toUpperCase(lang)}">
+                <label class="font-semibold" th:for="${field}" th:text="${step.label + ' · ' + #strings.toUpperCase(lang)}"></label>
+                <textarea th:field="*{__${field}__}" maxlength="2500" rows="6"
+                          th:placeholder="${lang == 'Km' ? step.km : step.en}"
+                          class="w-full p-3 border rounded-md dark:bg-gray-700 dark:text-white"></textarea>
+            </div>
+            <p class="text-sm">Available fields · {plate} {fleet} {arrivalTime} <span th:text="${step.fields}"></span></p>
+            <p th:if="${step.key != 'destination'}" class="text-sm">Place {url} where the encrypted Fuel link should appear. Leave it out to add the link at the end.</p>
+        </section>
+        <div data-arrival-help hidden class="text-sm space-y-2">
+            <p>Use {arrivalTime} with {heading} or {plate}. The plate is copyable. Fuel adds the Phnom Penh send time in italics.</p>
+            <p>Place <code>{reminderNumber}</code> and <code>{sender}</code> anywhere in the template.
+                Fuel adds a default line for each omitted field.</p>
+        </div>
+        <div data-reminder-tools hidden>
+            <div class="flex flex-wrap items-center gap-3">
+                <button type="button" id="insert-reminder-fields" class="border rounded-md px-3 py-1 font-semibold">Add reminder fields</button>
+                <label for="preview-reminder">Preview reminder #</label>
+                <input id="preview-reminder" type="text" inputmode="numeric" maxlength="9" value="1" class="w-20 px-2 py-1 border rounded-md dark:bg-gray-700">
+            </div>
+        </div>
+        <p data-trip-only class="text-sm">Available fields · {plate} · {previousKm} · {distanceKm} · {currentKm} · {oilKm} · {greaseKm} · {url}</p>
+        <p data-trip-only class="text-sm">The URL opens the quick view in Telegram. Oil and greasing balances come from Engine Oil &amp; Greasing. A negative balance is overdue.</p>
+        <div class="bg-gray-100 dark:bg-gray-700 rounded-lg p-4">
+            <strong>Message preview</strong>
+            <div id="distance-preview" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85" aria-live="polite"></div>
+        </div>
+        <section data-trip-only hidden class="border-t pt-4 space-y-3">
+            <label class="flex items-center gap-2 font-semibold" for="distanceReminderEnabled">
+                <input type="checkbox" th:field="*{distanceReminderEnabled}">
+                Auto-reply with maintenance reminders
+            </label>
+            <p class="text-sm">Reply to each new Fuel Trips sync with one message covering greasing and engine oil.
+                🟡 Warning means 0–500 KM remaining. 🔴 Danger means overdue. Normal services are omitted.</p>
+            <div th:each="lang : ${ {'Km','En'} }" th:with="field=${'distanceReminder' + lang}"
+                 th:attr="data-reminder-language=${#strings.toUpperCase(lang)}">
+                <label th:for="${field}" class="font-semibold" th:text="${'Reminder template · ' + #strings.toUpperCase(lang)}"></label>
+                <textarea th:field="*{__${field}__}" maxlength="2500" rows="6"
+                          th:placeholder="${lang == 'Km' ? reminderKm : reminderEn}"
+                          class="w-full p-3 border rounded-md dark:bg-gray-700 dark:text-white"></textarea>
+            </div>
+            <p class="text-sm">{alerts} lists the services due soon or overdue. It is added automatically if omitted.
+                Each service name links to its maintenance page filtered by plate. Use {plate}, {currentKm}, {distanceKm}, {previousKm}, {oilKm} or {greaseKm}. Leave blank for the default.</p>
+            <div class="bg-gray-100 dark:bg-gray-700 rounded-lg p-4">
+                <strong>Reply preview · sample balances</strong>
+                <div id="maintenance-reply-preview" th:attr="data-grease=${greasePreviewUrl},data-oil=${oilPreviewUrl}" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85" aria-live="polite"></div>
+            </div>
+        </section>
+        <p id="arrival-save-result" role="status"></p>
+    </section>
+    <script defer th:src="@{/js/telegram-distance.js(v=8)}"></script>
+</th:block>
+</body>
+</html>

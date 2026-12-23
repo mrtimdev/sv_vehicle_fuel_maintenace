@@ -6,6 +6,8 @@ import java.time.LocalDate;
 import java.util.*;
 import org.springframework.stereotype.Repository;
 import sv.timdev.entity.CompanyTruck;
+import sv.timdev.entity.CompanySmallTruck;
+import sv.timdev.entity.DuplicateTrip;
 
 /** Database-side grouping; paginate whole groups, never split their member rows.
  *  Modes: 1 same date + full route, 2 same date + first 3 segments, 3 any date + first 3 segments, 4 same date (any route). */
@@ -14,7 +16,24 @@ public class DuplicateDataRepository {
     private final EntityManager em;
     public DuplicateDataRepository(EntityManager em) { this.em = em; }
 
-    public record Filter(int mode, LocalDate start, LocalDate end, String query, String status, String checkStatus, String clearStatus, String licensePlate) {}
+    public enum Fleet {
+        BIG("company_trucks", CompanyTruck.class),
+        SMALL("company_small_trucks", CompanySmallTruck.class);
+
+        final String table;
+        final Class<? extends DuplicateTrip> entity;
+        Fleet(String table, Class<? extends DuplicateTrip> entity) {
+            this.table = table;
+            this.entity = entity;
+        }
+    }
+
+    public record Filter(int mode, LocalDate start, LocalDate end, String query, String status, String checkStatus, String clearStatus, String licensePlate, Fleet fleet) {
+        public Filter(int mode, LocalDate start, LocalDate end, String query, String status,
+                      String checkStatus, String clearStatus, String licensePlate) {
+            this(mode, start, end, query, status, checkStatus, clearStatus, licensePlate, Fleet.BIG);
+        }
+    }
     public record Key(Long truckId, LocalDate date, String route) {}
     public record Result(List<Key> keys, long totalGroups, long totalRecords) {}
     private record Scope(String sql, Map<String, Object> parameters) {}
@@ -48,7 +67,7 @@ public class DuplicateDataRepository {
 
     public Result groups(Filter f, int page, int size) {
         Scope s = scope(f);
-        String grouped = " FROM company_trucks c WHERE " + s.sql() + " GROUP BY " + columns(f.mode()) + " HAVING COUNT(*) > 1";
+        String grouped = " FROM " + f.fleet().table + " c WHERE " + s.sql() + " GROUP BY " + columns(f.mode()) + " HAVING COUNT(*) > 1";
         Object[] totals = (Object[]) bind(em.createNativeQuery("SELECT COUNT(*), COALESCE(SUM(member_count),0) FROM (SELECT COUNT(*) AS member_count" + grouped + ") duplicate_groups"), s.parameters()).getSingleResult();
         long total = ((Number) totals[0]).longValue();
         @SuppressWarnings("unchecked") List<Object[]> rows = bind(em.createNativeQuery("SELECT c.truck_id, " + (f.mode() == 4 ? "CAST(NULL AS CHAR)" : route(f.mode())) + ", " + (f.mode() == 3 ? "CAST(NULL AS DATE)" : "c.date") + grouped + " ORDER BY MAX(c.id) DESC"), s.parameters())
@@ -58,19 +77,19 @@ public class DuplicateDataRepository {
     }
 
     @SuppressWarnings("unchecked")
-    public List<CompanyTruck> members(Filter f, Key key) {
+    public List<DuplicateTrip> members(Filter f, Key key) {
         Scope s = scope(f); Map<String, Object> params = new LinkedHashMap<>(s.parameters());
         String where = " AND c.truck_id = :truck";
         params.put("truck", key.truckId());
         if (f.mode() != 4) { where += " AND " + route(f.mode()) + " = :route"; params.put("route", key.route()); }
         if (f.mode() != 3) { where += " AND c.date = :groupDate"; params.put("groupDate", key.date()); }
-        return bind(em.createNativeQuery("SELECT c.* FROM company_trucks c WHERE " + s.sql() + where + " ORDER BY c.date DESC, c.id DESC", CompanyTruck.class), params).getResultList();
+        return bind(em.createNativeQuery("SELECT c.* FROM " + f.fleet().table + " c WHERE " + s.sql() + where + " ORDER BY c.date DESC, c.id DESC", f.fleet().entity), params).getResultList();
     }
 
     /** Recheck under the truck lock; never allow clearing the last remaining member. */
-    public boolean hasPeer(CompanyTruck record, int mode) {
+    public boolean hasPeer(DuplicateTrip record, int mode, Fleet fleet) {
         if (record.getTruck() == null || record.getDate() == null) return false;
-        String sql = "SELECT COUNT(*) FROM company_trucks c WHERE c.id <> :id AND c.truck_id = :truck AND COALESCE(c.clear_status,'PENDING') = 'PENDING'";
+        String sql = "SELECT COUNT(*) FROM " + fleet.table + " c WHERE c.id <> :id AND c.truck_id = :truck AND COALESCE(c.clear_status,'PENDING') = 'PENDING'";
         if (mode != 4) {
             if (record.getTotalDestination() == null || record.getTotalDestination().isBlank()) return false;
             sql += " AND " + route(mode) + " = " + route(mode).replace("c.total_destination", ":destination");

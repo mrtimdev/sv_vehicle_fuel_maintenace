@@ -13,7 +13,8 @@ import jakarta.persistence.Table;
 
 
 @Entity
-@Table(name = "telegram_settings")
+@Table(name = "telegram_settings", uniqueConstraints = @jakarta.persistence.UniqueConstraint(
+        name = "uq_telegram_type_chat", columnNames = {"notification_type", "chat_id"}))
 public class TelegramSetting {
     
 
@@ -23,6 +24,47 @@ public class TelegramSetting {
 
     public sv.timdev.enums.TelegramNotificationType getNotificationType() { return notificationType; }
     public void setNotificationType(sv.timdev.enums.TelegramNotificationType type) { notificationType = type == null ? sv.timdev.enums.TelegramNotificationType.GENERAL : type; }
+
+    @lombok.Getter @lombok.Setter
+    @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("false")
+    private boolean distanceReminderEnabled;
+
+    @lombok.Getter @lombok.Setter
+    @Column(length = 2500)
+    private String distanceReminderKm;
+
+    @lombok.Getter @lombok.Setter
+    @Column(length = 2500)
+    private String distanceReminderEn;
+
+    public enum Language { KM, EN }
+
+    @lombok.Getter @lombok.Setter
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    private Language messageLanguage = Language.KM;
+
+    @lombok.Getter @lombok.Setter
+    @Column(length = 2500)
+    private String messageTemplateKm;
+
+    @lombok.Getter @lombok.Setter
+    @Column(length = 2500)
+    private String messageTemplateEn;
+
+    @lombok.Getter @lombok.Setter @Column(columnDefinition = "TEXT")
+    private String destinationTemplateKm;
+    @lombok.Getter @lombok.Setter @Column(columnDefinition = "TEXT")
+    private String destinationTemplateEn;
+    @lombok.Getter @lombok.Setter @Column(columnDefinition = "TEXT")
+    private String fuelTemplateKm;
+    @lombok.Getter @lombok.Setter @Column(columnDefinition = "TEXT")
+    private String fuelTemplateEn;
+    @lombok.Getter @lombok.Setter @Column(columnDefinition = "TEXT")
+    private String deductionTemplateKm;
+    @lombok.Getter @lombok.Setter @Column(columnDefinition = "TEXT")
+    private String deductionTemplateEn;
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -40,7 +82,7 @@ public class TelegramSetting {
     @Column(name = "webhook_url")
     private String webhookUrl;
     
-    @Column(name = "chat_id", unique = true)
+    @Column(name = "chat_id")
     private String chatId;
     
     @Column(name = "is_active")

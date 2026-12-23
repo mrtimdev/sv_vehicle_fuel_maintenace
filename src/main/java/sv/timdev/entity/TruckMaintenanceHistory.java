@@ -30,6 +30,26 @@ public class TruckMaintenanceHistory {
     private boolean active = true;
     @Column(name="garage_arrived_at")
     private java.time.LocalDateTime garageArrivedAt;
+    // Null identifies the original chain on records created before cycle tracking.
+    @Column(name="garage_reminder_cycle", length=36)
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String garageReminderCycle;
+
+    @Embeddable
+    public record GarageDelivery(
+            @Column(name="sent_at", nullable=false) java.time.LocalDateTime sentAt,
+            @Column(name="sender_username") String sender,
+            @Column(name="chat_id", nullable=false) String chatId,
+            @Column(name="message_id", nullable=false) Long messageId,
+            @Column(name="reminder_cycle", length=36) String cycle) {}
+
+    @ElementCollection
+    @CollectionTable(name="garage_reminder_deliveries", joinColumns=@JoinColumn(name="history_id"),
+            uniqueConstraints=@UniqueConstraint(columnNames={"history_id","chat_id","message_id"}))
+    @org.hibernate.annotations.BatchSize(size=50)
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private java.util.Set<GarageDelivery> garageDeliveries = new java.util.HashSet<>();
+
     @org.hibernate.annotations.GeneratedColumn("case when active then truck_id else null end")
     @Column(name = "active_truck_id", insertable = false, updatable = false)
     private Long activeTruckId;

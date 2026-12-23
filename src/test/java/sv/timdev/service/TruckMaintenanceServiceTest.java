@@ -23,7 +23,9 @@ class TruckMaintenanceServiceTest {
  @BeforeEach void setup(){record=new TruckMaintenance();record.setId(1L);var actor=new sv.timdev.entity.User();actor.setId(2L);actor.setUsername("operator");when(users.findByUsername(anyString())).thenReturn(Optional.of(actor));record.setTruck(truck("3F-1488"));var history=new sv.timdev.entity.TruckMaintenanceHistory();history.setTruckMaintenance(record);history.setTruck(record.getTruck());history.setMaintenanceType(record.getMaintenanceType());when(histories.findByTruckMaintenanceId(1L)).thenReturn(Optional.of(history));when(trucks.findByLicensePlate("3F-2029")).thenReturn(Optional.of(truck("3F-2029")));when(repository.lockById(1L)).thenReturn(Optional.of(record));}
  @Test void opensWithReasonAndDateAndRejectsRollbackAndRepeat(){
   service.changeStatus(1L,TruckMaintenanceStatus.OPENED,"Service overdue",LocalDate.of(2026,10,7),"operator",false);
-  assertEquals(TruckMaintenanceStatus.OPENED,record.getStatus());assertEquals(2L,record.getOpenedBy().getId());assertNotNull(record.getChangedAt());assertEquals(LocalDate.of(2026,10,7),record.getOpenedDate());verify(events).publishEvent(any(TruckMaintenanceService.Opened.class));
+  assertEquals(TruckMaintenanceStatus.OPENED,record.getStatus());assertEquals(2L,record.getOpenedBy().getId());assertNotNull(record.getChangedAt());assertEquals(LocalDate.of(2026,10,7),record.getOpenedDate());verify(events).publishEvent(new TruckMaintenanceService.StatusChanged(1L,"3F-1488",record.getMaintenanceType(),
+          TruckMaintenanceStatus.CLOSED,TruckMaintenanceStatus.OPENED,"operator",record.getChangedAt(),
+          record.getOpenedDate(),"Service overdue"));
   assertThrows(IllegalStateException.class,()->service.changeStatus(1L,TruckMaintenanceStatus.CLOSED,"",null,"operator",false));
   assertThrows(IllegalStateException.class,()->service.changeStatus(1L,TruckMaintenanceStatus.OPENED,"reason",LocalDate.now(),"operator",false));
  }
@@ -35,7 +37,15 @@ class TruckMaintenanceServiceTest {
   assertThrows(IllegalArgumentException.class,()->service.changeStatus(1L,TruckMaintenanceStatus.OPENED,"reason",null,"u",false));
   assertEquals(TruckMaintenanceStatus.CLOSED,record.getStatus());verifyNoInteractions(events);
  }
- @Test void adminCanClose(){record.setStatus(TruckMaintenanceStatus.OPENED);service.changeStatus(1L,TruckMaintenanceStatus.CLOSED,"",null,"admin",true);assertEquals(TruckMaintenanceStatus.CLOSED,record.getStatus());}
+ @Test void adminCanClose(){
+  record.setStatus(TruckMaintenanceStatus.OPENED);
+  record.setOpeningReason("Previous opening");
+  record.setOpenedDate(LocalDate.now());
+  service.changeStatus(1L,TruckMaintenanceStatus.CLOSED,"",null,"admin",true);
+  assertEquals(TruckMaintenanceStatus.CLOSED,record.getStatus());
+  verify(events).publishEvent(new TruckMaintenanceService.StatusChanged(1L,"3F-1488",record.getMaintenanceType(),
+          TruckMaintenanceStatus.OPENED,TruckMaintenanceStatus.CLOSED,"admin",record.getChangedAt(),null,null));
+ }
  @Test void importsDecimalKmAndMixedDatesWithoutOverwritingRange() throws Exception {
   var bytes=workbook(false);assertEquals(1,service.importWorkbook(new ByteArrayInputStream(bytes)));
   var captor=org.mockito.ArgumentCaptor.forClass(Iterable.class);verify(repository).saveAll(captor.capture());

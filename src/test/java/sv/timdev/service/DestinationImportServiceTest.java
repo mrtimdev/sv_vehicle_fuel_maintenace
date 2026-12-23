@@ -213,6 +213,7 @@ class DestinationImportServiceTest {
 
         assertTrue(errors.isEmpty(), "Errors: " + errors);
         verify(destinationRepository).saveAll(List.of(destination));
+        org.junit.jupiter.api.Assertions.assertTrue(destination.fromImport());
     }
 
     private byte[] createExcel(String[] headers, Object[] rowValues) throws IOException {

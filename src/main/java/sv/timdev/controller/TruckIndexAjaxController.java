@@ -37,8 +37,11 @@ public class TruckIndexAjaxController {
             @RequestParam(required=false) @DateTimeFormat(pattern="MMM dd, yyyy") LocalDate endDate,@RequestParam(required=false) Status status,
             @RequestParam(required=false) sv.timdev.enums.ReviseStatus reviseStatus,
             @RequestParam(required=false) sv.timdev.enums.ClearStatus clearStatus,
+            @RequestParam(required=false) sv.timdev.service.FuelDistanceSync.State syncStatus,
             @RequestBody(required=false) Selection selection,jakarta.servlet.http.HttpServletRequest request,HttpServletResponse response) throws IOException {
-        var filter=new TruckIndexOperations.Filter(startDate,endDate,query,licensePlate,status,reviseStatus,clearStatus);
+        if (syncStatus != null && !request.isUserInRole("ADMIN"))
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN);
+        var filter=new TruckIndexOperations.Filter(startDate,endDate,query,licensePlate,status,reviseStatus,clearStatus,syncStatus);
         var ids=selection==null ? List.<Long>of() : selection.ids();
         if(request.getServletPath().startsWith("/company-small-trucks/")) small.exportCompanySmallTrucksReportToExcel(operations.smallExport(filter,scope,page,size,ids),response);
         else big.exportCompanyTrucksReportToExcel(operations.bigExport(filter,scope,page,size,ids),response);

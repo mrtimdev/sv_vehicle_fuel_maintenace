@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const tag = (text, kind) => element('span', 'dup-tag' + (kind ? ' ' + kind : ''), text);
     const source = value => value === 'DUPLICATE_CHECKED' ? 'Duplicate checked' : value === 'FUEL_DEDUCTION' ? 'Fuel deduction' : '—';
-    const fields = new Set(['licensePlate', 'query', 'startDate', 'endDate', 'status', 'checkStatus', 'clearStatus', 'size']);
+    const fields = new Set(['fleet', 'licensePlate', 'query', 'startDate', 'endDate', 'status', 'checkStatus', 'clearStatus', 'size']);
     const initial = new URLSearchParams(location.search);
     for (const [key, value] of initial) if (fields.has(key) && form.elements.namedItem(key)) form.elements.namedItem(key).value = value;
     const calendars = typeof window.flatpickr === 'function'
@@ -72,10 +72,14 @@ document.addEventListener('DOMContentLoaded', () => {
         return new Intl.DateTimeFormat('en-US', {year: 'numeric', month: 'short', day: '2-digit', timeZone: 'UTC'}).format(new Date(Date.UTC(year, month - 1, day)));
     }
     function audit(cell, who, when) { if (who || when) cell.append(element('small', 'dup-meta', [who, formatAuditTime(when)].filter(Boolean).join(' · '))); }
-    function render(data) {
+    function render(data, small) {
+        const reportPath = small ? '/company-small-trucks' : '/company-trucks';
+        const fleetLabel = small ? 'Small Truck' : 'Big Truck';
+        document.querySelector('#truck-record-details-dialog .truck-details-eyebrow').textContent = 'Company ' + fleetLabel + 's';
         body.replaceChildren();
         data.groups.forEach((group, index) => {
             group.records.forEach((record, position) => {
+                const action = {id: record.id, small, mode};
                 const tr = element('tr', position === 0 ? 'dup-group-start' : '');
                 if (position === 0) shared(tr, `${page * data.size + index + 1} · ${group.records.length} records`, group.records.length);
                 if (mode !== 3) { if (position === 0) shared(tr, group.date, group.records.length, 'dup-sticky-date'); }
@@ -87,9 +91,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const destination = element('td', 'dup-full-route');
                 destination.append(element('span', 'dup-record-id', `#${record.id} · ${record.status || '—'} · Deduction: ${record.deductionDate || '—'}`));
                 const report = element('a', 'dup-report-link');
-                report.href = '/company-trucks?' + new URLSearchParams({startDate: mode === 4 ? reportDate(group.date) : '', endDate: mode === 4 ? reportDate(group.date) : '', query: mode === 4 ? '' : group.route, licensePlate: group.licensePlate || '', status: ''});
+                report.href = reportPath + '?' + new URLSearchParams({startDate: mode === 4 ? reportDate(group.date) : '', endDate: mode === 4 ? reportDate(group.date) : '', query: mode === 4 ? '' : group.route, licensePlate: group.licensePlate || '', status: ''});
                 report.target = '_blank'; report.rel = 'noopener noreferrer';
-                report.setAttribute('aria-label', 'Open big truck report for ' + (mode === 4 ? group.licensePlate + ' on ' + group.date : group.route) + ' in a new tab');
+                report.setAttribute('aria-label', 'Open ' + fleetLabel + ' report for ' + (mode === 4 ? group.licensePlate + ' on ' + group.date : group.route) + ' in a new tab');
                 const route = record.destination || '';
                 if ((mode === 2 || mode === 3) && route.trim().startsWith(group.route)) {
                     const trimmed = route.trim(); report.append(element('mark', '', group.route), document.createTextNode(trimmed.slice(group.route.length)));
@@ -102,13 +106,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (record.clearSource) cleared.append(element('small', 'dup-meta', source(record.clearSource)));
                 audit(cleared, record.clearedBy, record.clearedAt); tr.append(cleared);
                 const actions = element('td', 'dup-sticky-actions'); const stack = element('div', 'dup-actions');
-                const details = button('View details', () => {}, 'dup-action-view', 'fa-eye'); details.classList.add('truck-details-open'); details.dataset.detailsUrl = `/company-trucks/${record.id}/details`;
+                const details = button('View details', () => {}, 'dup-action-view', 'fa-eye'); details.classList.add('truck-details-open'); details.dataset.detailsUrl = `${reportPath}/${record.id}/details`;
                 details.setAttribute('aria-haspopup', 'dialog'); details.setAttribute('aria-controls', 'truck-record-details-dialog'); stack.append(details);
-                if (admin && record.checkStatus !== 'CHECKED') stack.append(button('Mark checked', () => mutate(record, false), 'dup-action-admin dup-action-check', 'fa-check-circle'));
+                if (admin && record.checkStatus !== 'CHECKED') stack.append(button('Mark checked', () => mutate(action, false), 'dup-action-admin dup-action-check', 'fa-check-circle'));
                 if (admin && record.clearStatus !== 'CLEARED') {
                     const clearButton = button('Clear', () => {
-                    selected = record;
-                    document.getElementById('dup-clear-text').textContent = `Record #${record.id} · ${group.licensePlate} · ${record.date} · ${record.destination}`;
+                    selected = action;
+                    document.getElementById('dup-clear-text').textContent = `${fleetLabel} #${record.id} · ${group.licensePlate} · ${record.date} · ${record.destination}`;
                     document.getElementById('dup-clear-error').textContent = '';
                     dialog.showModal();
                 }, 'dup-danger dup-action-admin', 'fa-eraser');
@@ -141,7 +145,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await readJson(await fetch('/duplicate-data/data?' + p, {signal: current.signal, headers: {'X-Requested-With': 'XMLHttpRequest'}}));
             if (version !== generation) return;
             if (page > 0 && page >= data.totalPages) { page = Math.max(0, data.totalPages - 1); return load(); }
-            render(data);
+            render(data, p.get('fleet') === 'SMALL');
         } catch (error) {
             if (error.name === 'AbortError' || version !== generation) return;
             state.replaceChildren(element('p', '', error.message), button('Try again', () => load()));
@@ -157,7 +161,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const headers = {'Content-Type': 'application/x-www-form-urlencoded'};
             const token = document.querySelector('meta[name="_csrf"]')?.content; const header = document.querySelector('meta[name="_csrf_header"]')?.content;
             if (token && header) headers[header] = token;
-            await readJson(await fetch(`/duplicate-data/${record.id}/${clear ? 'clear' : 'check'}`, {method: 'POST', headers, body: new URLSearchParams({mode})}));
+            await readJson(await fetch(`/duplicate-data/${record.small ? 'small/' : ''}${record.id}/${clear ? 'clear' : 'check'}`, {method: 'POST', headers, body: new URLSearchParams({mode: record.mode})}));
             if (clear) dialog.close();
             showNotice(`Record #${record.id} ${clear ? 'cleared from Duplicate checked' : 'marked checked'}.`);
             await load();
@@ -190,6 +194,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (error) { showNotice(error.message, true); }
         finally { trigger.disabled = scope.disabled = false; trigger.removeAttribute('aria-busy'); }
     });
+    form.elements.namedItem('fleet').addEventListener('change', () => { page = 0; load(); });
     form.addEventListener('submit', event => { event.preventDefault(); clearTimeout(debounce); page = 0; load(); });
     form.querySelector('[name="query"]').addEventListener('input', () => { clearTimeout(debounce); debounce = setTimeout(() => { page = 0; load(); }, 350); });
     document.getElementById('dup-refresh').addEventListener('click', () => load());

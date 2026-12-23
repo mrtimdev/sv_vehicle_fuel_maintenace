@@ -51,7 +51,7 @@ class CompanyTruckUserRecordLoanTest {
         List<CompanyTruck> displayed = showAll ? all : page;
         when(service.findByFilterQueriesListAndSortAndStatus(any(), any(), any(), any(), eq(Status.PENDING)))
                 .thenReturn(all);
-        when(service.findByFilterQueriesPageAndStatus(any(), any(), any(), any(), eq(Status.PENDING)))
+        when(service.findPendingUserRecords(any(), any(), any(), any()))
                 .thenReturn(new PageImpl<>(page));
         Map<Long, CompanyTruckFuelBalance> balances = new java.util.HashMap<>();
         displayed.forEach(record -> balances.put(record.getId(),
@@ -59,7 +59,7 @@ class CompanyTruckUserRecordLoanTest {
         when(loans.companyTruckBalances(displayed)).thenReturn(balances);
         var model = new ExtendedModelMap();
 
-        Object view = controller.companyTrucksForUser(model, 0, "20", showAll, null, null, null, null, null,
+        Object view = controller.companyTrucksForUser(model, 0, "20", showAll, null, null, null, null, null, false,
                 new MockHttpServletResponse(), new RedirectAttributesModelMap());
 
         assertEquals("company-trucks/trucks_for_users_mark", view);

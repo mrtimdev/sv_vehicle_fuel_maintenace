@@ -45,10 +45,15 @@ class CompanyTruckImportPersistenceTest {
     @Configuration @Profile("company-import-validation-test")
     @EntityScan(basePackageClasses = CompanyTruck.class)
     @EnableJpaRepositories(basePackageClasses = CompanyTruckRepository.class)
-    @Import(CompanyTruckService.class)
+    @Import({CompanyTruckService.class,sv.timdev.listener.TruckActivityListener.class})
     static class Config { }
 
     @Autowired CompanyTruckService service;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate sql;
+    private int imports() {
+        return sql.queryForObject("select count(*) from truck_activity where source_type='BIG' and event_action='IMPORT' and truck_id=?",
+                Integer.class,truck.getId());
+    }
     @Autowired CompanyTruckRepository reports;
     @Autowired TruckRepository trucks;
     @Autowired UserRepository users;
@@ -56,6 +61,7 @@ class CompanyTruckImportPersistenceTest {
     @Autowired DestinationRepository destinations;
     @MockBean AuditLogService audit;
     @MockBean FuelLoanService loans;
+    @MockBean FuelDistanceSync distanceSync;
     @MockBean TemporaryCompanyTruckMatchingService temporaryMatching;
     @MockBean DeliveryOrderAttachmentStorage storage;
     private User user;
@@ -79,6 +85,7 @@ class CompanyTruckImportPersistenceTest {
         var file = upload(11, "Depot to Port");
         assertEquals(2, service.importExcel(file, user));
         assertEquals(2, reports.count());
+        assertEquals(2, imports());
         assertTrue(destinations.findAll().stream().allMatch(d -> d.getStatus() == Status.COMPLETED));
         var ids = reports.findAll().stream().map(CompanyTruck::getId).toList();
         assertThrows(IllegalArgumentException.class, () -> service.importExcel(file, user));
@@ -100,6 +107,7 @@ class CompanyTruckImportPersistenceTest {
                 .when(loans).calculateForTruck(anyLong(), anyString());
         assertThrows(IllegalStateException.class, () -> service.importExcel(upload(11, "Depot to Port"), user));
         verify(temporaryMatching, times(2)).synchronize(any());
+        assertEquals(0, imports());
         assertUnchanged();
     }
 

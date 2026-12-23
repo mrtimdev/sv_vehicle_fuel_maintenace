@@ -18,6 +18,8 @@ import sv.timdev.service.*;
 class TruckIndexAjaxControllerTest {
     @Configuration @EnableMethodSecurity(proxyTargetClass = true) static class Config {
         @Bean TruckIndexOperations operations(){return mock(TruckIndexOperations.class);}
+        @Bean TruckArrivals arrivals(){return mock(TruckArrivals.class);}
+        @Bean TruckQuickLinks links(){return new TruckQuickLinks("");}
         @Bean CompanyTruckController big(){return mock(CompanyTruckController.class);}
         @Bean CompanySmallTruckController small(){return mock(CompanySmallTruckController.class);}
         @Bean TruckReportClearService clearService(){return mock(TruckReportClearService.class);}

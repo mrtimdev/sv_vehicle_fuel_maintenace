@@ -73,6 +73,20 @@ public class CompanySmallTruckService {
         return repository.findById(id).orElse(null);
     }
 
+    @Autowired
+    private FuelDistanceSync distanceSync;
+
+    public FuelDistanceSync.PageStatus distanceStatus(List<CompanySmallTruck> records) {
+        return distanceSync.pageStatus("SMALL-", records.stream()
+                .map(CompanySmallTruck::getId).toList());
+    }
+
+    // Repository.save commits the deduction before the outbound HTTP request.
+    public FuelDistanceSync.Result saveDeduction(CompanySmallTruck truck, java.math.BigDecimal totalFuel) {
+        saveTruck(truck);
+        return distanceSync.syncDeduction(truck, totalFuel);
+    }
+
     public CompanySmallTruck saveTruck(CompanySmallTruck truck) {
         return repository.save(truck);
     }
@@ -212,6 +226,11 @@ public class CompanySmallTruckService {
         return repository.findByFilterQueriesPage(startDate, endDate, query, pageable);
     }
 
+    public Page<CompanySmallTruck> findPendingUserRecords(LocalDate startDate, LocalDate endDate, String query,
+            Pageable pageable) {
+        return repository.findPageByEntryDateAndStatus(startDate, endDate, query, pageable, Status.PENDING);
+    }
+
     public Page<CompanySmallTruck> findByFilterQueriesPageAndStatus(LocalDate startDate, LocalDate endDate,
             String query, Pageable pageable, Status status) {
 
@@ -220,10 +239,11 @@ public class CompanySmallTruckService {
 
     public Page<CompanySmallTruck> findIndexFiltered(LocalDate startDate, LocalDate endDate, String query,
             Pageable pageable, Status status, sv.timdev.enums.ReviseStatus reviseStatus,
-            sv.timdev.enums.ClearStatus clearStatus) {
-        if (reviseStatus == null && clearStatus == null)
+            sv.timdev.enums.ClearStatus clearStatus, FuelDistanceSync.State syncStatus) {
+        if (reviseStatus == null && clearStatus == null && syncStatus == null)
             return findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable, status);
-        return repository.findIndexFiltered(startDate, endDate, query, pageable, status, reviseStatus, clearStatus);
+        return repository.findIndexFiltered(startDate, endDate, query, pageable, status, reviseStatus, clearStatus,
+                syncStatus == null ? null : syncStatus.name());
     }
 
     public List<CompanySmallTruck> findByFilterQueriesList(LocalDate startDate, LocalDate endDate, String query,
@@ -392,6 +412,7 @@ public class CompanySmallTruckService {
             companySmallTruck.setDuplicateStatus(DuplicateStatus.DUPLICATED);
         }
         truckRepository.lockForFuelLoanCalculation(List.of(dto.getTruckId()));
+        companySmallTruck.markImported();
         repository.save(companySmallTruck);
         temporaryMatchingService.synchronize(companySmallTruck);
         fuelLoanService.calculateForTruck(dto.getTruckId(), loanUsername(user));

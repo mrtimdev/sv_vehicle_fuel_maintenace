@@ -52,6 +52,7 @@ class FuelLoanUsagePersistenceTest {
         ObjectMapper objectMapper() { return new ObjectMapper(); }
     }
 
+    @MockBean FuelDistanceSync distanceSync;
     @Autowired CompanySmallTruckRepository smallTrucks;
     @Autowired SmallTruckFuelLoanUsageRepository smallUsages;
     @Autowired FuelLoanRepository loans;
@@ -141,6 +142,41 @@ class FuelLoanUsagePersistenceTest {
 
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(booleans={false,true})
+    void syncStatusFiltersDeductionsBeforePagination(boolean small) {
+        var truck = truck("SYNC-TEST");
+        var ids = new java.util.ArrayList<Long>();
+        for (var status : List.of(Status.DEDUCTED, Status.DEDUCTED, Status.DEDUCTED, Status.PENDING)) {
+            if (small) {
+                var row = smallRecord(truck, 20);
+                row.setStatus(status);
+                ids.add(row.getId());
+            } else {
+                ids.add(record(truck, 20, status).getId());
+            }
+        }
+        String prefix = small ? "SMALL-" : "BIG-";
+        entityManager.persist(new sv.timdev.entity.FuelDistanceDelivery(prefix + ids.get(0), "SYNC-TEST", LocalDate.now(), 10, 123L));
+        entityManager.persist(new sv.timdev.entity.FuelDistanceDelivery(prefix + ids.get(1), "SYNC-TEST", LocalDate.now(), 10, null));
+        entityManager.persist(new sv.timdev.entity.FuelDistanceDelivery((small ? "BIG-" : "SMALL-") + ids.get(2), "SYNC-TEST", LocalDate.now(), 10, 456L));
+        entityManager.flush();
+        var page = org.springframework.data.domain.PageRequest.of(0, 1);
+        var states = List.of("SYNCED", "FAILED", "NONE", "NOT_SYNCED");
+        for (int i = 0; i < states.size(); i++) {
+            var matches = small
+                    ? smallTrucks.findIndexFiltered(null, null, "SYNC-TEST", page, null, null, null, states.get(i)).map(CompanySmallTruck::getId)
+                    : companyTrucks.findIndexFiltered(null, null, null, "SYNC-TEST", page, null, null, null, states.get(i)).map(CompanyTruck::getId);
+            assertEquals(1, matches.getTotalElements());
+            assertEquals(List.of(ids.get(i)), matches.getContent());
+        }
+        entityManager.createQuery("update FuelDistanceDelivery d set d.lastAttemptAt = null").executeUpdate();
+        var legacy = small
+                ? smallTrucks.findIndexFiltered(null, null, "SYNC-TEST", page, Status.DEDUCTED, null, null, "NONE")
+                : companyTrucks.findIndexFiltered(null, null, null, "SYNC-TEST", page, Status.DEDUCTED, null, null, "NONE");
+        assertEquals(3, legacy.getTotalElements());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans={false,true})
     void indexFiltersCombineStatusesAndPaginatePendingRecords(boolean small) {
         var truck = truck(small ? "SM-FILTER" : "BIG-FILTER");
         Long clearedId;
@@ -155,13 +191,13 @@ class FuelLoanUsagePersistenceTest {
         }
         var pageable=org.springframework.data.domain.PageRequest.of(0,1);
         var cleared = small
-                ? smallTrucks.findIndexFiltered(null,null,truck.getLicensePlate(),pageable,Status.PENDING,sv.timdev.enums.ReviseStatus.REVISED,sv.timdev.enums.ClearStatus.CLEARED)
-                : companyTrucks.findIndexFiltered(null,null,null,truck.getLicensePlate(),pageable,Status.PENDING,sv.timdev.enums.ReviseStatus.REVISED,sv.timdev.enums.ClearStatus.CLEARED);
+                ? smallTrucks.findIndexFiltered(null,null,truck.getLicensePlate(),pageable,Status.PENDING,sv.timdev.enums.ReviseStatus.REVISED,sv.timdev.enums.ClearStatus.CLEARED,null)
+                : companyTrucks.findIndexFiltered(null,null,null,truck.getLicensePlate(),pageable,Status.PENDING,sv.timdev.enums.ReviseStatus.REVISED,sv.timdev.enums.ClearStatus.CLEARED,null);
         assertEquals(1,cleared.getTotalElements());
         assertEquals(clearedId,small ? ((sv.timdev.entity.CompanySmallTruck)cleared.getContent().get(0)).getId() : ((CompanyTruck)cleared.getContent().get(0)).getId());
         var pending = small
-                ? smallTrucks.findIndexFiltered(null,null,truck.getLicensePlate(),pageable,null,sv.timdev.enums.ReviseStatus.PENDING,sv.timdev.enums.ClearStatus.PENDING)
-                : companyTrucks.findIndexFiltered(null,null,null,truck.getLicensePlate(),pageable,null,sv.timdev.enums.ReviseStatus.PENDING,sv.timdev.enums.ClearStatus.PENDING);
+                ? smallTrucks.findIndexFiltered(null,null,truck.getLicensePlate(),pageable,null,sv.timdev.enums.ReviseStatus.PENDING,sv.timdev.enums.ClearStatus.PENDING,null)
+                : companyTrucks.findIndexFiltered(null,null,null,truck.getLicensePlate(),pageable,null,sv.timdev.enums.ReviseStatus.PENDING,sv.timdev.enums.ClearStatus.PENDING,null);
         assertEquals(2,pending.getTotalElements());
         assertEquals(1,pending.getNumberOfElements());
     }

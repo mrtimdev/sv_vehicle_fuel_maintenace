@@ -66,6 +66,32 @@ public class DuplicateDataPersistenceTest {
         value.setMeasurement(sv.timdev.dto.Measurement.MILD); value.setTotalOilsChange(100D); return records.saveAndFlush(value);
     }
     private DuplicateDataRepository.Filter filter(int mode) { return new DuplicateDataRepository.Filter(mode, null, null, "", "PENDING", "ALL", "PENDING", ""); }
+    @Test void smallReviewKeepsBigRowsSeparateAndProtectsLastSmallTrip() {
+        var fleet = DuplicateDataRepository.Fleet.SMALL;
+        var filter = new DuplicateDataRepository.Filter(4, day, day, "", "PENDING", "ALL", "PENDING", "3H-0146", fleet);
+        assertEquals(0, service.list(filter, 0, 10).totalRecords());
+        var first = new CompanySmallTruck();
+        var second = new CompanySmallTruck();
+        for (var trip : List.of(first, second)) {
+            trip.setTruck(truck);
+            trip.setDate(day);
+            trip.setTotalDestination(trip == first ? "A" : "B");
+            trip.setTotalKm(2D);
+            em.persist(trip);
+        }
+        em.flush();
+        assertEquals(2, service.list(filter, 0, 10).totalRecords());
+        assertEquals("CHECKED", service.review(first.getId(), 4, false, user, fleet).checkStatus());
+        assertEquals("CLEARED", service.review(first.getId(), 4, true, user, fleet).clearStatus());
+        em.flush();
+        assertEquals(ClearSource.DUPLICATE_CHECKED, first.getClearSource());
+        assertEquals(user, first.getClearedBy());
+        assertEquals(ClearStatus.PENDING, a.getClearStatus());
+        assertEquals(0, service.list(filter, 0, 10).totalRecords());
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> service.review(second.getId(), 4, true, user, fleet));
+    }
+
     @Test void reportLicensePlateFilterCombinesWithRouteAndStatus() {
         var pageable = org.springframework.data.domain.PageRequest.of(0, 20);
         assertEquals(5, records.findReportWithLicensePlate(null, null, prefix, null, pageable, null).getTotalElements());

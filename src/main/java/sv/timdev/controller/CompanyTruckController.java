@@ -48,6 +48,8 @@ import sv.timdev.dto.CustomUserDetails;
 import sv.timdev.dto.Measurement;
 import sv.timdev.dto.RequestStatus;
 import sv.timdev.dto.Status;
+import sv.timdev.service.TruckIndexOperations;
+import sv.timdev.service.FuelDistanceSync;
 import sv.timdev.entity.CompanySmallTruck;
 import sv.timdev.dto.CompanyTruckFuelBalance;
 import sv.timdev.entity.CompanyTruck;
@@ -124,6 +126,7 @@ public class CompanyTruckController {
             @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
             @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
             @RequestParam(value = "status", required = false) Status status,
+            @RequestParam(value = "syncStatus", required = false) FuelDistanceSync.State syncStatus,
             @RequestParam(value = "reviseStatus", required = false) sv.timdev.enums.ReviseStatus reviseStatus,
             @RequestParam(value = "clearStatus", required = false) sv.timdev.enums.ClearStatus clearStatus,
             @RequestParam(value = "export", required = false) String export,
@@ -131,6 +134,10 @@ public class CompanyTruckController {
             HttpServletResponse response,
             RedirectAttributes redirectAttributes) throws IOException {
 
+        if (syncStatus != null && !request.isUserInRole("ADMIN"))
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
+        model.addAttribute("syncStatus", syncStatus);
+        if (syncStatus != null) status = syncStatus.fuelStatus();
         model.addAttribute("reviseStatus", reviseStatus);
         model.addAttribute("clearStatus", clearStatus);
         boolean dataRequest = request.getServletPath().endsWith("/data");
@@ -149,9 +156,8 @@ public class CompanyTruckController {
         }
         model.addAttribute("ajaxShell", false);
         model.addAttribute("requestPathWithParams", "/company-trucks" + (request.getQueryString() == null ? "" : "?" + request.getQueryString()));
-        if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Start date cannot be after end date.");
-        }
+        var filter = new TruckIndexOperations.Filter(startDate, endDate, query, licensePlate, status,
+                reviseStatus, clearStatus, syncStatus);
 
         // ===== SIZE / ALL =====
         boolean fetchAll = "all".equalsIgnoreCase(sizeParam);
@@ -165,18 +171,10 @@ public class CompanyTruckController {
                 ? Pageable.unpaged(sort)
                 : PageRequest.of(page, size, sort);
 
-        // ===== QUERY =====
-        Page<CompanyTruck> resultPage = (reviseStatus == null && clearStatus == null
-                ? service.findReportWithLicensePlate(startDate, endDate, query, licensePlate, pageable,
-                status)
-                : service.findIndexFiltered(startDate, endDate, query, licensePlate, pageable,
-                status, reviseStatus, clearStatus));
-
+        Page<CompanyTruck> resultPage = filter.bigPage(service, pageable);
         if (!fetchAll && page > 0 && page >= resultPage.getTotalPages()) {
             page = Math.max(0, resultPage.getTotalPages() - 1);
-            resultPage = (reviseStatus == null && clearStatus == null
-                ? service.findReportWithLicensePlate(startDate, endDate, query, licensePlate, PageRequest.of(page, size, sort), status)
-                : service.findIndexFiltered(startDate, endDate, query, licensePlate, PageRequest.of(page, size, sort), status, reviseStatus, clearStatus));
+            resultPage = filter.bigPage(service, PageRequest.of(page, size, sort));
         }
         List<CompanyTruck> trucks = resultPage.getContent();
 
@@ -201,6 +199,7 @@ public class CompanyTruckController {
 
         // ===== MODEL =====
         model.addAttribute("trucks", trucks);
+        model.addAttribute("distanceSync", service.distanceStatus(trucks));
         model.addAttribute("currentPage", page);
         model.addAttribute("totalPages", totalPages);
         model.addAttribute("pageSize", sizeParam);
@@ -229,8 +228,23 @@ public class CompanyTruckController {
         return Math.min(endIndex, totalElements);
     }
 
-    // --- Create Form ---
-    @GetMapping("/{id}/details")
+    @org.springframework.beans.factory.annotation.Autowired
+    private sv.timdev.service.TruckQuickLinks quickLinks;
+
+    @GetMapping(value = "/{token}/details", params = "quickView=true")
+    public String quickView(@PathVariable String token, Model model) {
+        details(quickLinks.decode(false, token), model);
+        model.addAttribute("smallTruck", false);
+        return "partials/truck-quick-view";
+    }
+
+    @GetMapping(value = "/{id}/details", params = "!quickView")
+    public String modalDetails(@PathVariable Long id, Model model) {
+        String fragment = details(id, model);
+        if (quickLinks.configured()) model.addAttribute("quickUrl", quickLinks.path(false, id));
+        return fragment;
+    }
+
     public String details(@PathVariable Long id, Model model) {
         CompanyTruck record = service.findById(id).orElseThrow(() ->
                 new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Record not found"));
@@ -896,7 +910,15 @@ public class CompanyTruckController {
             }
         }
 
-        service.saveTruck(truck);
+        if ("DEDUCTED".equalsIgnoreCase(action)) {
+            var result = service.saveDeduction(truck);
+            if (result != null && !result.message.isBlank()) {
+                redirectAttributes.addFlashAttribute("success",
+                        redirectAttributes.getFlashAttributes().get("success") + ". " + result.message);
+            }
+        } else {
+            service.saveTruck(truck);
+        }
         if ("DEDUCTED".equalsIgnoreCase(action) && requestId != null) {
             truckMaintenanceStatusService.markApprovedRequestDeducted(requestId, id);
         }
@@ -1005,6 +1027,9 @@ public class CompanyTruckController {
     }
 
     // for user's records
+    @org.springframework.beans.factory.annotation.Autowired
+    private sv.timdev.service.TruckArrivals truckArrivals;
+
     @GetMapping("/user-record")
     public Object companyTrucksForUser(Model model,
             @RequestParam(value = "page", defaultValue = "0") int page,
@@ -1015,6 +1040,7 @@ public class CompanyTruckController {
             @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
             @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
             @RequestParam(value = "export", required = false) String export,
+            @RequestParam(defaultValue = "false") boolean noPending,
             HttpServletResponse response,
             RedirectAttributes redirectAttributes) throws IOException {
 
@@ -1033,19 +1059,16 @@ public class CompanyTruckController {
             size = Integer.parseInt(sizeParam);
         }
 
-        List<CompanyTruck> allTrucks;
+        if (query == null || query.isBlank()) query = licensePlate;
+        if (query != null) query = query.strip();
         Sort sortByIdDesc = Sort.by(Sort.Direction.DESC, "id");
-
-        allTrucks = service.findByFilterQueriesListAndSortAndStatus(startDate, endDate, query, sortByIdDesc,
-                Status.PENDING);
-
-        if (showAll) {
-            trucks = allTrucks;
+        if (noPending) {
+            trucks = List.of();
+        } else if (showAll) {
+            trucks = service.findByFilterQueriesListAndSortAndStatus(startDate, endDate, query, sortByIdDesc, Status.PENDING);
         } else {
             Pageable pageable = PageRequest.of(page, size, sortByIdDesc);
-            Page<CompanyTruck> truckPage = service.findByFilterQueriesPageAndStatus(startDate, endDate, query, pageable,
-                    Status.PENDING);
-
+            var truckPage = service.findPendingUserRecords(startDate, endDate, query, pageable);
             trucks = truckPage.getContent();
             totalPages = truckPage.getTotalPages();
         }
@@ -1066,6 +1089,9 @@ public class CompanyTruckController {
         model.addAttribute("fuelLoanBalances", fuelLoanService.companyTruckBalances(trucks));
         model.addAttribute("truckStatuses", truckMaintenanceStatusService.getStatuses(
                 trucks.stream().map(data -> data.getTruck().getLicensePlate()).toList()));
+        model.addAttribute("noPending", noPending);
+        if (noPending || (trucks.isEmpty() && page == 0 && query != null && !query.isBlank()))
+            truckArrivals.candidates(model, sv.timdev.enums.TruckSize.BIG, query, page, size, showAll);
         return "company-trucks/trucks_for_users_mark";
     }
 

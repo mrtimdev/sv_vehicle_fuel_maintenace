@@ -315,7 +315,7 @@
                         <div th:if="${ajaxShell}" class="sticky-table-wrap" aria-busy="true">
                             <table class="w-full sticky-table">
                                 <thead th:replace="~{company-small-trucks/index :: tableHeader}"></thead>
-                                <tbody th:replace="~{partials/truck-index-controls :: loadingRows(${setting != null and setting.showFatsAndOilMaintenance ? 29 : 26})}"></tbody>
+                                <tbody th:replace="~{partials/truck-index-controls :: loadingRows(${setting != null and setting.showFatsAndOilMaintenance ? 30 : 27})}"></tbody>
                             </table>
                         </div>
                         <th:block th:unless="${ajaxShell}">
@@ -330,6 +330,7 @@
                                             th:value="${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}" />
                                         <input type="hidden" name="status" th:value="${status}" />
                                         <input type="hidden" name="reviseStatus" th:value="${reviseStatus}" />
+                                        <input type="hidden" name="syncStatus" th:value="${syncStatus}" />
                                         <input type="hidden" name="clearStatus" th:value="${clearStatus}" />
 
                                         <!-- reset page -->
@@ -374,6 +375,7 @@
                                                 <th rowspan="2" style="width: 80px;"
                                                     class="p-3 text-center text-gray-700 dark:text-gray-300 scl scl-1 license-plate"
                                                     th:text="#{license_plate}">លេខឡាន</th>
+                                                <th rowspan="2" class="p-3 text-center text-gray-700 dark:text-gray-300 scl sync-column">Sync Status</th>
                                                 <th rowspan="2" th:if="${setting != null and setting.showFatsAndOilMaintenance}"
                                                     class="p-3 text-center border">
                                                     ស្ថានភាពបាញ់ខ្លាញ់</th>
@@ -449,7 +451,7 @@
 
                                         <tbody>
                                             <th:block th:if="${totalElements == 0}">
-                                                <tr th:replace="~{partials/truck-index-controls :: emptyRow(${setting.showFatsAndOilMaintenance ? 29 : 26}, '/company-small-trucks')}"></tr>
+                                                <tr th:replace="~{partials/truck-index-controls :: emptyRow(${setting.showFatsAndOilMaintenance ? 30 : 27}, '/company-small-trucks')}"></tr>
                                             </th:block>
                                             <tr th:each="data, iterStat : ${trucks}"
                                                 th:classappend="${fuelLoanBalances[data.id].depleted ? 'fuel-loan-danger' : ''}"
@@ -466,6 +468,9 @@
                                                     th:text="${#temporals.format(data.date, 'MMM dd, yyyy')}"></td>
                                                 <td class="text-center p-3 text-gray-600 dark:text-gray-400 scl scl-1 license-plate"
                                                     th:text="${data.truck.licensePlate}"></td>
+                                                <td class="p-3 text-center text-gray-600 dark:text-gray-400 scl sync-column">
+                                                    <th:block th:replace="~{partials/truck-distance-sync :: status(${data})}"></th:block>
+                                                </td>
                                                 <td th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}"
                                                     class="p-3 text-center border"
                                                     th:classappend="${maintenance?.fats?.statusColor == 'red' ? ' bg-red-600 text-white' : (maintenance?.fats?.statusColor == 'yellow' ? ' bg-yellow-400 text-gray-900' : ' bg-white dark:bg-gray-800')}"
@@ -711,6 +716,10 @@
                                                 class="rounded-full px-2 py-1 text-xs"
                                                 th:classappend="${data.status.name == 'PENDING' ? ' bg-yellow-100 text-yellow-800' : ' bg-green-100 text-green-800'}"
                                                 th:text="${data.status}"></span>
+                                        </div>
+                                        <div th:if="${data.status?.name() == 'DEDUCTED' or data.status?.name() == 'PENDING'}" class="mb-3 flex items-center justify-between text-sm">
+                                            <span>Sync Status</span>
+                                            <th:block th:replace="~{partials/truck-distance-sync :: status(${data})}"></th:block>
                                         </div>
                                         <div class="mb-3 grid grid-cols-2 gap-2 text-sm"
                                             th:if="${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest()}">
@@ -959,7 +968,7 @@
                                     <!-- First Page -->
                                     <a th:href="@{/company-small-trucks(page=0, size=${pageSize}, query=${query != null ? query : ''},
                             startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
-                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, reviseStatus=${reviseStatus},clearStatus=${clearStatus},status=${status != null ? status.name() : ''})}"
+                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, reviseStatus=${reviseStatus},clearStatus=${clearStatus},syncStatus=${syncStatus},status=${status != null ? status.name() : ''})}"
                                         th:if="${currentPage > 0}"
                                         class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
                                         title="First Page">
@@ -969,7 +978,7 @@
                                     <!-- Previous Page -->
                                     <a th:href="@{/company-small-trucks(page=${currentPage - 1}, size=${pageSize}, query=${query != null ? query : ''},
                             startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
-                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, reviseStatus=${reviseStatus},clearStatus=${clearStatus},status=${status != null ? status.name() : ''})}"
+                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, reviseStatus=${reviseStatus},clearStatus=${clearStatus},syncStatus=${syncStatus},status=${status != null ? status.name() : ''})}"
                                         th:if="${currentPage > 0}"
                                         class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
                                         title="Previous Page">
@@ -982,7 +991,7 @@
                                         <span th:each="i : ${#numbers.sequence(paginationStart, paginationEnd)}">
                                             <a th:href="@{/company-small-trucks(page=${i}, size=${pageSize}, query=${query != null ? query : ''},
                                     startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
-                                    endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, reviseStatus=${reviseStatus},clearStatus=${clearStatus},status=${status != null ? status.name() : ''})}"
+                                    endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, reviseStatus=${reviseStatus},clearStatus=${clearStatus},syncStatus=${syncStatus},status=${status != null ? status.name() : ''})}"
                                                 th:text="${i + 1}"
                                                 th:classappend="${i == currentPage} ? 
                                     'bg-blue-500 text-white border-blue-500' : 
@@ -997,7 +1006,7 @@
                                     <!-- Next Page -->
                                     <a th:href="@{/company-small-trucks(page=${currentPage + 1}, size=${pageSize}, query=${query != null ? query : ''},
                             startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
-                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, reviseStatus=${reviseStatus},clearStatus=${clearStatus},status=${status != null ? status.name() : ''})}"
+                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, reviseStatus=${reviseStatus},clearStatus=${clearStatus},syncStatus=${syncStatus},status=${status != null ? status.name() : ''})}"
                                         th:if="${currentPage < totalPages - 1}"
                                         class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
                                         title="Next Page">
@@ -1007,7 +1016,7 @@
                                     <!-- Last Page -->
                                     <a th:href="@{/company-small-trucks(page=${totalPages - 1}, size=${pageSize}, query=${query != null ? query : ''},
                             startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},
-                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, reviseStatus=${reviseStatus},clearStatus=${clearStatus},status=${status != null ? status.name() : ''})}"
+                            endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''}, reviseStatus=${reviseStatus},clearStatus=${clearStatus},syncStatus=${syncStatus},status=${status != null ? status.name() : ''})}"
                                         th:if="${currentPage < totalPages - 1}"
                                         class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
                                         title="Last Page">
@@ -1016,11 +1025,11 @@
                                 </div>
                                 <div class="flex items-center gap-3" th:if="${!isDesktop and totalPages > 1}">
                                     <a th:if="${currentPage > 0}"
-                                        th:href="@{/company-small-trucks(page=${currentPage - 1},size=${pageSize},query=${query},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},reviseStatus=${reviseStatus},clearStatus=${clearStatus},status=${status})}"
+                                        th:href="@{/company-small-trucks(page=${currentPage - 1},size=${pageSize},query=${query},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},reviseStatus=${reviseStatus},clearStatus=${clearStatus},syncStatus=${syncStatus},status=${status})}"
                                         class="rounded-lg border px-3 py-2"><i class="fa fa-angle-left"></i></a>
                                     <span class="text-sm" th:text="${(currentPage + 1) + ' / ' + totalPages}"></span>
                                     <a th:if="${currentPage < totalPages - 1}"
-                                        th:href="@{/company-small-trucks(page=${currentPage + 1},size=${pageSize},query=${query},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},reviseStatus=${reviseStatus},clearStatus=${clearStatus},status=${status})}"
+                                        th:href="@{/company-small-trucks(page=${currentPage + 1},size=${pageSize},query=${query},startDate=${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''},endDate=${endDate != null ? #temporals.format(endDate, 'MMM dd, yyyy') : ''},reviseStatus=${reviseStatus},clearStatus=${clearStatus},syncStatus=${syncStatus},status=${status})}"
                                         class="rounded-lg border px-3 py-2"><i class="fa fa-angle-right"></i></a>
                                 </div>
                             </div>

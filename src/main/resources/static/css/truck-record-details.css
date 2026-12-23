@@ -44,3 +44,10 @@
 .truck-details-linked-button:focus-visible { outline: 3px solid #818cf8; outline-offset: 2px; }
 .dark .truck-details-linked-button { background: #312e81; color: #c7d2fe; border-color: #4f46e5; }
 .dark .truck-details-linked-button:hover { background: #3730a3; }
+
+.truck-quick-page { background: #f1f5f9; }
+.truck-quick-page main { margin: 20px auto; max-height: none; overflow: clip; }
+.truck-quick-page h1 { font-size: 18px; font-weight: 700; }
+.truck-quick-link { display: inline-block; padding: 10px 0; font-size: 14px; font-weight: 600; color: #4f46e5; }
+.dark .truck-quick-link { color: #a5b4fc; }
+.truck-quick-link:hover { text-decoration: underline; }

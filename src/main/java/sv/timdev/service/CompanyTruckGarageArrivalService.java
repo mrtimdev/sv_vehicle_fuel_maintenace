@@ -18,28 +18,32 @@ public class CompanyTruckGarageArrivalService {
     private final TruckMaintenanceRepository maintenance;
     private final TruckMaintenanceGarageNotificationService notifications;
 
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public Notice notifyBigArrival(Long id){
         var truckId=big.findGarageArrivalTruckId(id).orElseThrow(this::missing);
         lockMaintenance(truckId);
         var record=big.lockForGarageArrival(id).orElseThrow(this::missing);
         validateTruck(truckId,record.getTruck().getId());
-        if(record.getGarageArrivedAt()!=null) return new Notice(record.getGarageArrivedAt(),false);
         requirePending(record.getStatus());
         var notice=notifications.notifyArrival(truckId);
-        record.setGarageArrivedAt(notice.arrivedAt());big.saveAndFlush(record);
+        if (record.getGarageArrivedAt() == null && !notice.coolingDown()) {
+            record.setGarageArrivedAt(notice.arrivedAt());
+            big.saveAndFlush(record);
+        }
         return notice;
     }
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public Notice notifySmallArrival(Long id){
         var truckId=small.findGarageArrivalTruckId(id).orElseThrow(this::missing);
         lockMaintenance(truckId);
         var record=small.lockForGarageArrival(id).orElseThrow(this::missing);
         validateTruck(truckId,record.getTruck().getId());
-        if(record.getGarageArrivedAt()!=null) return new Notice(record.getGarageArrivedAt(),false);
         requirePending(record.getStatus());
         var notice=notifications.notifyArrival(truckId);
-        record.setGarageArrivedAt(notice.arrivedAt());small.saveAndFlush(record);
+        if (record.getGarageArrivedAt() == null && !notice.coolingDown()) {
+            record.setGarageArrivedAt(notice.arrivedAt());
+            small.saveAndFlush(record);
+        }
         return notice;
     }
     private void lockMaintenance(Long truckId){

@@ -37,11 +37,14 @@ public class DriverAppBlockingService {
 
     private DriverAppBlocking create(LocalDate date, Long truckId, String reason, String actor, BlockSource source) {
         reason = validateReason(reason);
-        if (date == null) throw new IllegalArgumentException("Date is required.");
-        if (truckId == null) throw new IllegalArgumentException("Select a truck.");
+        if (date == null)
+            throw new IllegalArgumentException("Date is required.");
+        if (truckId == null)
+            throw new IllegalArgumentException("Select a truck.");
         var truck = trucks.findById(truckId).orElseThrow(() -> new IllegalArgumentException("Truck not found."));
         if (records.existsByTruckId(truckId))
-            throw new IllegalArgumentException("This truck already has a record. Change its status from the records list.");
+            throw new IllegalArgumentException(
+                    "This truck already has a record. Change its status from the records list.");
         var record = new DriverAppBlocking();
         record.setTruck(truck);
         record.setBlockSource(source);
@@ -90,19 +93,25 @@ public class DriverAppBlockingService {
         return new ApplyBlockResult(existing, false);
     }
 
-    public record ApplyBlockResult(DriverAppBlocking record, boolean created) {}
+    public record ApplyBlockResult(DriverAppBlocking record, boolean created) {
+    }
 
     public static String apiActor(String actor) {
-        if (actor == null || actor.isBlank()) return "API";
+        if (actor == null || actor.isBlank())
+            return "API";
         String name = actor.trim();
-        if (name.length() > 255) throw new IllegalArgumentException("Actor must be at most 255 characters.");
+        if (name.length() > 255)
+            throw new IllegalArgumentException("Actor must be at most 255 characters.");
         return name;
     }
 
-    public enum Action { CREATED, UPDATED, STATUS_CHANGED }
+    public enum Action {
+        CREATED, UPDATED, STATUS_CHANGED
+    }
 
     public record RecordChanged(Action action, String plate, LocalDate date, DriverAppStatus previousStatus,
-                                DriverAppStatus status, String reason, String actor, BlockSource blockSource) {}
+            DriverAppStatus status, String reason, String actor, BlockSource blockSource) {
+    }
 
     @Transactional
     public DriverAppBlocking changeStatus(Long id, Long version, DriverAppStatus status, String reason, String actor) {
@@ -111,15 +120,17 @@ public class DriverAppBlockingService {
 
     @Transactional
     public DriverAppBlocking changeStatus(Long id, Long version, DriverAppStatus status, String reason, String actor,
-                                         BlockSource source) {
+            BlockSource source) {
         reason = validateReason(reason);
-        if (status == null) throw new IllegalArgumentException("Select a status.");
+        if (status == null)
+            throw new IllegalArgumentException("Select a status.");
         var record = editableRecord(id, version);
         if (status == record.getDriverAppStatus())
             throw new IllegalArgumentException("Select a different status.");
         var previous = record.getDriverAppStatus();
         record.setDriverAppStatus(status);
-        if (status == DriverAppStatus.BLOCKED) record.setBlockSource(source);
+        if (status == DriverAppStatus.BLOCKED)
+            record.setBlockSource(source);
         record.setUpdatedAt(now());
         appendHistory(record, previous, reason, actor);
         publishChange(Action.STATUS_CHANGED, record, previous, reason, actor);
@@ -129,7 +140,8 @@ public class DriverAppBlockingService {
     @Transactional
     public DriverAppBlocking edit(Long id, Long version, LocalDate date, String reason, String actor) {
         reason = validateReason(reason);
-        if (date == null) throw new IllegalArgumentException("Date is required.");
+        if (date == null)
+            throw new IllegalArgumentException("Date is required.");
         var record = editableRecord(id, version);
         record.setDate(date);
         record.setReason(reason);
@@ -150,7 +162,8 @@ public class DriverAppBlockingService {
         }
     }
 
-    private void publishChange(Action action, DriverAppBlocking record, DriverAppStatus previous, String reason, String actor) {
+    private void publishChange(Action action, DriverAppBlocking record, DriverAppStatus previous, String reason,
+            String actor) {
         var status = record.getDriverAppStatus();
         events.publishEvent(new RecordChanged(action, record.getTruck().getLicensePlate(), record.getDate(),
                 previous, status, reason, actor, record.getBlockSource()));
@@ -160,7 +173,8 @@ public class DriverAppBlockingService {
     }
 
     private DriverAppBlocking editableRecord(Long id, Long version) {
-        if (version == null) throw new IllegalArgumentException("Version is required.");
+        if (version == null)
+            throw new IllegalArgumentException("Version is required.");
         var record = records.lockById(id).orElseThrow(() -> new NoSuchElementException("Record not found."));
         if (!Objects.equals(version, record.getVersion()))
             throw new IllegalStateException("This record has changed. Refresh and try again.");
@@ -168,7 +182,8 @@ public class DriverAppBlockingService {
     }
 
     private void appendHistory(DriverAppBlocking record, DriverAppStatus previous, String reason, String actor) {
-        if (actor == null || actor.isBlank()) throw new IllegalArgumentException("An authenticated user is required.");
+        if (actor == null || actor.isBlank())
+            throw new IllegalArgumentException("An authenticated user is required.");
         var event = new DriverAppStatusHistory();
         event.setBlocking(record);
         event.setFromStatus(previous);
@@ -184,5 +199,8 @@ public class DriverAppBlockingService {
             throw new IllegalArgumentException("Enter a reason between 1 and 1000 characters.");
         return reason.trim();
     }
-    private LocalDateTime now() { return LocalDateTime.now(ZoneId.of("Asia/Phnom_Penh")); }
+
+    private LocalDateTime now() {
+        return LocalDateTime.now(ZoneId.of("Asia/Phnom_Penh"));
+    }
 }

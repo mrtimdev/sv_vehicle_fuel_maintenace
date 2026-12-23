@@ -1,0 +1,49 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
+<section th:fragment="cards" class="arrivals" aria-label="ឡានគ្មានប្រេងត្រូវកាត់">
+    <div class="ar-top">
+        <strong th:text="${'ឡានគ្មានប្រេងត្រូវកាត់ · ' + arrivalCount}"></strong>
+        <a href="/truck-arrivals">ប្រវត្តិឡានមកដល់ →</a>
+    </div>
+    <p class="ar-panel" th:if="${arrivalCards.empty}">រកមិនឃើញឡាន។ សូមពិនិត្យលេខឡាន ប្រភេទ ឬជើងមិនទាន់កាត់ប្រេង។</p>
+    <div class="ar-cards">
+        <article class="ar-panel" th:each="card : ${arrivalCards}">
+            <header class="ar-top">
+                <h3><i class="fas fa-truck" aria-hidden="true"></i> <span th:text="${card.plate}"></span></h3>
+                <span class="ar-badge" th:text="${card.last == null ? 'គ្មានប្រវត្តិប្រេង' : 'គ្មានជើងរង់ចាំ'}"></span>
+            </header>
+            <div class="ar-maintenance">
+                <span>ថែទាំ</span>
+                <span th:if="${card.maintenance == null}" class="ar-badge">គ្មានស្ថានភាព</span>
+                <th:block th:if="${card.maintenance != null}">
+                    <span th:each="item : ${card.maintenance.types}" class="ar-badge"
+                          th:classappend="${item.status.name() == 'CLOSED' ? 'ar-warn' : 'ar-good'}"
+                          th:text="${(item.type.name() == 'GREASING' ? 'បាញ់ខ្លាញ់' : 'ប្ដូរប្រេងម៉ាស៊ីន') + ' · ' + (item.status.name() == 'CLOSED' ? 'បិទ' : 'បើក')}"></span>
+                </th:block>
+            </div>
+            <details th:if="${card.last != null}" th:with="last=${card.last}">
+                <summary>កាត់ប្រេងចុងក្រោយ <span th:text="${'#' + last.id}"></span></summary>
+                <dl>
+                    <dt>កាត់ប្រេង</dt><dd th:text="${last.deductedAt != null ? #temporals.format(last.deductedAt,'dd MMM yyyy HH:mm') : '—'}"></dd>
+                    <dt>ថ្ងៃដឹក</dt><dd th:text="${last.date ?: '—'}"></dd>
+                    <dt>ផ្លូវ</dt><dd th:text="${last.destination ?: '—'}"></dd>
+                    <dt>ចម្ងាយ</dt><dd th:text="${last.km != null ? last.km + ' គម' : '—'}"></dd>
+                    <dt>ប្រេង</dt><dd th:text="${last.litres != null ? last.litres + ' លីត្រ' : '—'}"></dd>
+                </dl>
+            </details>
+            <form data-arrival-form th:attr="data-id=${card.id},data-fleet=${arrivalFleet},data-report=${card.arrivalId},data-arrived=${card.arrivedAt},data-wait=${card.waitSeconds},data-count=${card.notifications.size()}">
+                <label class="ar-heading">ចំណងជើង
+                    <input name="heading" required maxlength="240" th:value="${card.heading}" th:readonly="${card.arrivalId != null}">
+                </label>
+                <details data-reminders th:hidden="${card.notifications.empty}">
+                    <summary>បានជូនដំណឹង <span data-count-label th:text="${card.notifications.size()}"></span> លើក <small data-elapsed></small></summary>
+                    <ol><li th:each="line : ${card.reminderHistory}" th:text="${line}"></li></ol>
+                </details>
+                <button type="submit" class="ar-action" th:disabled="${card.waitSeconds > 0}">
+                    <i class="fab fa-telegram-plane" aria-hidden="true"></i>
+                    <span th:text="${card.sent ? 'ជូនដំណឹងម្ដងទៀត' : (card.arrivalId != null ? 'ផ្ញើម្ដងទៀត' : 'ជូនដំណឹង')}"></span>
+                </button>
+                <div role="status" class="ar-feedback"></div>
+            </form>
+        </article>
+    </div>
+</section></body></html>

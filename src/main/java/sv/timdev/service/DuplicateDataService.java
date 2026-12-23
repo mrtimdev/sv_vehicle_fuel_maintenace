@@ -7,7 +7,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import sv.timdev.dto.DuplicateDataPage;
-import sv.timdev.entity.CompanyTruck;
+import sv.timdev.entity.DuplicateTrip;
+import sv.timdev.repository.DuplicateDataRepository.Fleet;
 import sv.timdev.entity.User;
 import sv.timdev.enums.*;
 import sv.timdev.repository.*;
@@ -17,9 +18,12 @@ import sv.timdev.repository.*;
 public class DuplicateDataService {
     private final DuplicateDataRepository duplicates;
     private final CompanyTruckRepository records;
+    private final CompanySmallTruckRepository smallRecords;
     private final TruckRepository trucks;
     private final FuelLoanService loans;
-    public DuplicateDataService(DuplicateDataRepository duplicates, CompanyTruckRepository records, TruckRepository trucks, FuelLoanService loans) {
+    public DuplicateDataService(DuplicateDataRepository duplicates, CompanyTruckRepository records, TruckRepository trucks,
+                                FuelLoanService loans, CompanySmallTruckRepository smallRecords) {
+        this.smallRecords = smallRecords;
         this.duplicates = duplicates; this.records = records; this.trucks = trucks; this.loans = loans;
     }
     public DuplicateDataPage list(DuplicateDataRepository.Filter filter, int page, int size) {
@@ -62,13 +66,21 @@ public class DuplicateDataService {
     }
     @Transactional
     public DuplicateDataPage.Row review(Long id, int mode, boolean clear, User user) {
+        return review(id, mode, clear, user, Fleet.BIG);
+    }
+
+    @Transactional
+    public DuplicateDataPage.Row review(Long id, int mode, boolean clear, User user, Fleet fleet) {
         requireMode(mode);
-        Long truckId = records.findGarageArrivalTruckId(id).orElseThrow(() -> missing());
+        boolean small = fleet == Fleet.SMALL;
+        Long truckId = (small ? smallRecords.findGarageArrivalTruckId(id) : records.findGarageArrivalTruckId(id))
+                .orElseThrow(this::missing);
         trucks.lockForFuelLoanCalculation(List.of(truckId));
-        var record = records.findForDeliveryOrderUpdate(id).orElseThrow(() -> missing());
+        DuplicateTrip record = small ? smallRecords.lockForGarageArrival(id).orElseThrow(this::missing)
+                : records.findForDeliveryOrderUpdate(id).orElseThrow(this::missing);
         if (!truckId.equals(record.getTruck().getId())) conflict("This record changed. Reload the list.");
         if (clear && record.getClearStatus() == ClearStatus.CLEARED) return row(record);
-        if (clear && !duplicates.hasPeer(record, mode)) conflict("No uncleared duplicate remains. Keep this record or refresh the list.");
+        if (clear && !duplicates.hasPeer(record, mode, fleet)) conflict("No uncleared duplicate remains. Keep this record or refresh the list.");
         LocalDateTime now = LocalDateTime.now();
         if (record.getCheckStatus() != CheckStatus.CHECKED) {
             record.setCheckStatus(CheckStatus.CHECKED); record.setCheckedBy(user); record.setCheckedAt(now);
@@ -77,11 +89,11 @@ public class DuplicateDataService {
             record.setClearStatus(ClearStatus.CLEARED); record.setClearSource(ClearSource.DUPLICATE_CHECKED);
             record.setClearedBy(user); record.setClearedAt(now);
         }
-        records.save(record);
+        // Both locked entities are managed until this transaction commits.
         if (clear) loans.calculateForTruck(truckId, user.getUsername());
         return row(record);
     }
-    public DuplicateDataPage.Row row(CompanyTruck c) {
+    public DuplicateDataPage.Row row(DuplicateTrip c) {
         return new DuplicateDataPage.Row(c.getId(), c.getDate(), c.getDeductionDate(), c.getTotalDestination(),
                 c.getTotalKm(), c.getTotalOilsChange(), c.getStatus() == null ? null : c.getStatus().name(),
                 c.getCheckStatus() == null ? "PENDING" : c.getCheckStatus().name(),

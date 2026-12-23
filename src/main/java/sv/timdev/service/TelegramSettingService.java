@@ -54,8 +54,11 @@ public class TelegramSettingService {
     
     @Transactional
     public TelegramSetting saveSetting(TelegramSetting setting) {
+        TruckArrivalMessage.validate(setting);
+        DistanceMessage.validate(setting);
+        GarageMessage.validate(setting);
         String botName = normalizeUniqueBotName(setting.getBotName(), null);
-        String chatId = normalizeUniqueChatId(setting.getChatId(), null);
+        String chatId = normalizeUniqueChatId(setting.getChatId(), setting.getNotificationType(), null);
         setting.setBotName(botName);
         setting.setChatId(chatId);
         // If this is the first setting or being activated, ensure only one active setting
@@ -69,8 +72,11 @@ public class TelegramSettingService {
     public TelegramSetting updateSetting(Long id, TelegramSetting settingDetails) {
         TelegramSetting setting = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Telegram setting not found with id: " + id));
+        TruckArrivalMessage.validate(settingDetails);
+        DistanceMessage.validate(settingDetails);
+        GarageMessage.validate(settingDetails);
         String botName = normalizeUniqueBotName(settingDetails.getBotName(), id);
-        String chatId = normalizeUniqueChatId(settingDetails.getChatId(), id);
+        String chatId = normalizeUniqueChatId(settingDetails.getChatId(), settingDetails.getNotificationType(), id);
         
         // If activating this setting, deactivate all others
         if (Boolean.TRUE.equals(settingDetails.getIsActive()) && 
@@ -79,6 +85,22 @@ public class TelegramSettingService {
         }
         
         setting.setNotificationType(settingDetails.getNotificationType());
+        setting.setMessageLanguage(settingDetails.getMessageLanguage());
+        setting.setMessageTemplateKm(settingDetails.getMessageTemplateKm());
+        setting.setMessageTemplateEn(settingDetails.getMessageTemplateEn());
+        if (settingDetails.getNotificationType() == sv.timdev.enums.TelegramNotificationType.TRUCK_DISTANCE_SYNC) {
+            setting.setDistanceReminderEnabled(settingDetails.isDistanceReminderEnabled());
+            setting.setDistanceReminderKm(settingDetails.getDistanceReminderKm());
+            setting.setDistanceReminderEn(settingDetails.getDistanceReminderEn());
+        }
+        if (settingDetails.getNotificationType() == sv.timdev.enums.TelegramNotificationType.TRUCK_NO_PENDING) {
+            setting.setDestinationTemplateKm(settingDetails.getDestinationTemplateKm());
+            setting.setDestinationTemplateEn(settingDetails.getDestinationTemplateEn());
+            setting.setFuelTemplateKm(settingDetails.getFuelTemplateKm());
+            setting.setFuelTemplateEn(settingDetails.getFuelTemplateEn());
+            setting.setDeductionTemplateKm(settingDetails.getDeductionTemplateKm());
+            setting.setDeductionTemplateEn(settingDetails.getDeductionTemplateEn());
+        }
         setting.setBotName(botName);
         setting.setBotToken(settingDetails.getBotToken());
         setting.setWebhookUrl(settingDetails.getWebhookUrl());
@@ -124,16 +146,16 @@ public class TelegramSettingService {
         return botName;
     }
 
-    private String normalizeUniqueChatId(String rawChatId, Long excludeId) {
+    private String normalizeUniqueChatId(String rawChatId, sv.timdev.enums.TelegramNotificationType type, Long excludeId) {
         String chatId = rawChatId == null ? "" : rawChatId.trim();
         if (chatId.isEmpty()) {
             return null;
         }
         boolean exists = excludeId == null
-                ? repository.existsByChatId(chatId)
-                : repository.existsByChatIdAndIdNot(chatId, excludeId);
+                ? repository.existsByChatIdAndNotificationType(chatId, type)
+                : repository.existsByChatIdAndNotificationTypeAndIdNot(chatId, type, excludeId);
         if (exists) {
-            throw new IllegalArgumentException("Chat ID already exists: " + chatId);
+            throw new IllegalArgumentException("Chat ID already exists for this notification type: " + chatId);
         }
         return chatId;
     }

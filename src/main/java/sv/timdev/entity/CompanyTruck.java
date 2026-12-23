@@ -42,7 +42,12 @@ import sv.timdev.listener.AuditListener;
 @Table(name = "company_trucks")
 @Audited
 @EntityListeners(AuditListener.class)
-public class CompanyTruck {
+public class CompanyTruck implements DuplicateTrip {
+    @jakarta.persistence.Transient
+    private boolean imported;
+    public void markImported() { imported = true; }
+    public boolean fromImport() { return imported; }
+
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fuel_shift_id")

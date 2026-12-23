@@ -20,6 +20,11 @@ import java.time.LocalDate;
 @Table(name = "destinations")
 @JsonIgnoreProperties({ "hibernateLazyInitializer", "handler" })
 public class Destination extends AuditableUser {
+    @jakarta.persistence.Transient
+    private boolean imported;
+    public void markImported() { imported = true; }
+    public boolean fromImport() { return imported; }
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

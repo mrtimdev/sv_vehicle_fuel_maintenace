@@ -21,9 +21,26 @@ public class TruckIndexOperations {
     private final CompanySmallTruckService small;
     private final CompanyTruckRepository bigRepository;
     private final CompanySmallTruckRepository smallRepository;
-    public record Filter(LocalDate startDate, LocalDate endDate, String query, String licensePlate, Status status, ReviseStatus reviseStatus, sv.timdev.enums.ClearStatus clearStatus) {
-        public Filter(LocalDate startDate, LocalDate endDate, String query, String licensePlate, Status status) { this(startDate,endDate,query,licensePlate,status,null,null); }
-        public Filter { if (startDate != null && endDate != null && startDate.isAfter(endDate)) throw bad("Start date cannot be after end date."); }
+    public record Filter(LocalDate startDate, LocalDate endDate, String query, String licensePlate, Status status, ReviseStatus reviseStatus, sv.timdev.enums.ClearStatus clearStatus, FuelDistanceSync.State syncStatus) {
+        public Filter(LocalDate startDate, LocalDate endDate, String query, String licensePlate, Status status) { this(startDate,endDate,query,licensePlate,status,null,null,null); }
+        public Filter {
+            if (syncStatus != null) status = syncStatus.fuelStatus();
+            if (startDate != null && endDate != null && startDate.isAfter(endDate)) throw bad("Start date cannot be after end date.");
+        }
+
+        private boolean basic() {
+            return reviseStatus == null && clearStatus == null && syncStatus == null;
+        }
+
+        public Page<CompanyTruck> bigPage(CompanyTruckService service, Pageable page) {
+            return basic() ? service.findReportWithLicensePlate(startDate, endDate, query, licensePlate, page, status)
+                    : service.findIndexFiltered(startDate, endDate, query, licensePlate, page, status, reviseStatus, clearStatus, syncStatus);
+        }
+
+        public Page<CompanySmallTruck> smallPage(CompanySmallTruckService service, Pageable page) {
+            return basic() ? service.findByFilterQueriesPageAndStatus(startDate, endDate, query, page, status)
+                    : service.findIndexFiltered(startDate, endDate, query, page, status, reviseStatus, clearStatus, syncStatus);
+        }
     }
     public static int pageSize(String value) {
         if (value == null || value.isBlank() || "all".equalsIgnoreCase(value.trim())) return Integer.MAX_VALUE;
@@ -41,7 +58,7 @@ public class TruckIndexOperations {
             if (rows.size() != selected.size()) throw bad("Some selected records no longer exist. Refresh the list.");
             return rows.stream().sorted(Comparator.comparing(CompanyTruck::getId).reversed()).toList();
         }
-        return range(scope,page,size, p -> filter.reviseStatus()==null && filter.clearStatus()==null ? big.findReportWithLicensePlate(filter.startDate(),filter.endDate(),filter.query(),filter.licensePlate(),p,filter.status()) : big.findIndexFiltered(filter.startDate(),filter.endDate(),filter.query(),filter.licensePlate(),p,filter.status(),filter.reviseStatus(),filter.clearStatus()));
+        return range(scope, page, size, p -> filter.bigPage(big, p));
     }
     @Transactional(readOnly = true)
     public List<CompanySmallTruck> smallExport(Filter filter, String scope, int page, String size, List<Long> ids) {
@@ -50,7 +67,7 @@ public class TruckIndexOperations {
             if (rows.size() != selected.size()) throw bad("Some selected records no longer exist. Refresh the list.");
             return rows.stream().sorted(Comparator.comparing(CompanySmallTruck::getId).reversed()).toList();
         }
-        return range(scope,page,size,p -> filter.reviseStatus()==null && filter.clearStatus()==null ? small.findByFilterQueriesPageAndStatus(filter.startDate(),filter.endDate(),filter.query(),p,filter.status()) : small.findIndexFiltered(filter.startDate(),filter.endDate(),filter.query(),p,filter.status(),filter.reviseStatus(),filter.clearStatus()));
+        return range(scope, page, size, p -> filter.smallPage(small, p));
     }
     private <T> List<T> range(String scope, int page, String sizeValue, Function<Pageable,Page<T>> query) {
         String normalizedScope = scope == null ? "page" : scope.trim().toLowerCase();

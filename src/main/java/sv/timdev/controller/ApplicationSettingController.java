@@ -39,10 +39,18 @@ public class ApplicationSettingController {
             @RequestParam(defaultValue="false") boolean allowTruckMaintenanceStatus,
             @RequestParam(defaultValue="false") boolean requireFuelCabinetSetup,
             @RequestParam(defaultValue="false") boolean requireFuelShift,
+            @RequestParam(defaultValue="false") boolean fuelDistanceSync,
+            @RequestParam(defaultValue="false") boolean fuelTripSync,
+            @RequestParam(defaultValue="false") boolean arrivalAutoReply,
+            @RequestParam(required=false) Integer arrivalReminderMinutes,
             @RequestParam(name="duplicateFields",required=false) java.util.Set<sv.timdev.enums.TruckMaintenanceDuplicateField> duplicateFields,
             @AuthenticationPrincipal CustomUserDetails user,RedirectAttributes redirect){
+        if (arrivalReminderMinutes != null && arrivalReminderMinutes < 1) {
+            redirect.addFlashAttribute("error","សូមកំណត់ចន្លោះពេលយ៉ាងតិច ១ នាទី");
+            return "redirect:/settings";
+        }
         try {
-            settingService.updateSettings(showFatsAndOilMaintenance,allowTruckMaintenanceStatus,requireFuelCabinetSetup,requireFuelShift,duplicateFields==null ? java.util.Set.of() : duplicateFields,user.getUser());
+            settingService.updateSettings(showFatsAndOilMaintenance,allowTruckMaintenanceStatus,requireFuelCabinetSetup,requireFuelShift,duplicateFields==null ? java.util.Set.of() : duplicateFields,fuelDistanceSync,fuelTripSync,arrivalAutoReply,arrivalReminderMinutes,user.getUser());
             redirect.addFlashAttribute("success",messages.getMessage("application_settings.saved",null,org.springframework.context.i18n.LocaleContextHolder.getLocale()));
         }catch(IllegalStateException failure){redirect.addFlashAttribute("error",messages.getMessage("application_settings.failed",null,org.springframework.context.i18n.LocaleContextHolder.getLocale()));}
         return "redirect:/settings";

@@ -41,6 +41,7 @@ public class MenuAccessService {
         item("Data entry","Destinations","/destinations/u","fa-map-marker-alt","DESTINATION_VIEW"),
         item("Data entry","Big truck fuel deduction","/company-trucks/user-record","fa-gas-pump","COMPANY_TRUCK_VIEW"),
         item("Data entry","Small truck fuel deduction","/company-small-trucks/user-record","fa-gas-pump","COMPANY_TRUCK_VIEW"),
+        item("Data entry","Truck arrival workflow","/truck-arrivals","fa-route","COMPANY_TRUCK_VIEW"),
         item("Data entry","Sub truck fuel entry","/sub-trucks/user-record","fa-fill-drip","SUB_TRUCK_Fill"),
         item("Data entry","Fuel request entry","/fuel-requests/user-record","fa-gas-pump","FUEL_REQUEST_VIEW"),
         item("Temporary","Company Big Trucks","/temporary/company-trucks","fa-truck","TEMPORARY_COMPANY_TRUCK_ACCESS"),

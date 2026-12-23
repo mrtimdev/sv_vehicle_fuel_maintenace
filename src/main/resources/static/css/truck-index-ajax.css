@@ -350,3 +350,41 @@
     .truck-empty-reset { transition: none; }
     .truck-empty-reset:hover { transform: none; }
 }
+
+.distance-sync-badge,.distance-sync-retry{font-size:12px;white-space:nowrap}
+.distance-sync-badge{padding:4px 9px;border-radius:6px;font-weight:600;color:#475569;background:#e2e8f0}
+.distance-sync-badge[data-state="SYNCED"]{color:#066044;background:#d1fae5}
+.distance-sync-badge[data-state="FAILED"]{color:#991b1b;background:#fee2e2}
+.distance-sync-retry{display:inline-flex;align-items:center;gap:5px;color:#036a72;background:#fff;border:1px solid #77babe;border-radius:6px;padding:5px 9px;font-weight:600}
+.distance-sync-retry:hover:not(:disabled){background:#e6faf9}
+.distance-sync-retry:disabled{opacity:.65;cursor:default}
+
+/* Keep sync controls beside the plate, outside the scrolling trip details. */
+:is(.truck-big-index, .truck-small-index) .sticky-table-wrap {
+    container: truck-list / inline-size;
+    --plate-width: 116px;
+}
+.truck-index-ajax .sticky-table .license-plate {
+    min-width: var(--plate-width);
+    box-shadow: none;
+}
+.truck-index-ajax .sticky-table .sync-column {
+    left: calc(154px + var(--plate-width));
+    min-width: 124px;
+    box-shadow: 4px 0 6px -2px rgb(0 0 0 / 8%);
+}
+
+/* Leave room between the pinned groups when the sidebar or viewport narrows the table. */
+@container truck-list (max-width: 1024px) {
+    .sticky-table .scr-2 { right: auto; box-shadow: none; }
+    .sticky-table tbody .scr-2 { z-index: auto; }
+    .sticky-table thead .scr-2 { z-index: 10; }
+}
+@container truck-list (max-width: 768px) {
+    .sticky-table .scr { right: auto; }
+    .sticky-table tbody .scr { z-index: auto; }
+    .sticky-table thead .scr { z-index: 10; }
+}
+@container truck-list (max-width: 540px) {
+    .truck-index-ajax .sticky-table .scl { left: auto !important; box-shadow: none; }
+}

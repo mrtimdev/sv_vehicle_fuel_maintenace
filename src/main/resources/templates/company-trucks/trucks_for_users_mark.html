@@ -222,10 +222,10 @@
             }
         }
     </style>
-<link rel="stylesheet" href="/css/truck-maintenance-operation.css"><script src="/js/truck-maintenance-operation.js" defer></script><link rel="stylesheet" href="/css/truck-record-pagination.css"><link rel="stylesheet" href="/css/user-record-ajax.css"></head>
+<link rel="stylesheet" href="/css/truck-maintenance-operation.css?v=reminders1"><script src="/js/truck-maintenance-operation.js?v=reminders2" defer></script><link rel="stylesheet" href="/css/truck-record-pagination.css"><link rel="stylesheet" href="/css/user-record-ajax.css"></head>
 <th:block th:insert="~{layouts/main :: layout(~{::content}, 'Company Big Trucks')}">
     <th:block th:fragment="content">
-        <div class="mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-800 dark:bg-gray-800">
+        <div th:if="${setting.requireFuelShift}" class="record-shift mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-800 dark:bg-gray-800">
             <span class="font-semibold text-gray-800 dark:text-gray-100" th:text="#{fuel_shift.title}">Fuel Shift Control</span>
             <a th:href="@{/fuel-shifts(returnTo='/company-trucks/user-record')}" class="rounded-lg bg-blue-600 px-4 py-2 text-white" th:text="#{fuel_shift.open_close}">Open / Close shift</a>
         </div>
@@ -254,7 +254,7 @@
                 </div>
 
 
-                <div class="flex justify-between items-center mb-6">
+                <div class="record-title flex justify-between items-center mb-6">
                     <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200">Company Big Trucks</h1>
 
                     <div class="flex gap-2 items-center mb-6">
@@ -310,6 +310,12 @@
                                     placeholder="Search by truck or destination"
                                     class="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm">
                             </div>
+                            <label class="arrival-filter">
+                                <input type="checkbox" name="noPending" value="true" th:checked="${noPending}">
+                                <span>ឡានគ្មានប្រេងត្រូវកាត់
+                                    <small>ស្វែងរកតាមលេខឡាន រួមទាំងឡានគ្មានប្រវត្តិ។ កាលបរិច្ឆេទសម្រាប់តែជើងមិនទាន់កាត់ប្រេង។</small>
+                                </span>
+                            </label>
                         </fieldset>
 
                         <div class="mt-4 mb-4 flex justify-end">
@@ -328,7 +334,7 @@
                 </div>
 
                 <div class="">
-                    <div class="flex justify-between items-center mb-4 ">
+                    <div class="record-toolbar flex justify-between items-center mb-4 ">
                         <form method="get" class="flex items-center gap-4 text-gray-800 dark:text-gray-200">
                             <!-- Page size selector -->
                             <div class="flex items-center">
@@ -355,6 +361,10 @@
 
                     <!-- Main Content Container -->
                     <div id="user-record-results" th:attr="data-base-path=@{/company-trucks/user-record},data-desktop=${isDesktop}">
+                        <th:block th:if="${arrivalCards != null}">
+                            <div th:replace="~{partials/truck-arrival :: cards}"></div>
+                        </th:block>
+                        <th:block th:unless="${arrivalCards != null}">
                         <!-- Mobile View -->
                         <div th:if="${!isDesktop}">
                             <div th:replace="~{company-trucks/user-mark-mobile-component :: mobile-view}">
@@ -368,6 +378,7 @@
                             <div th:replace="~{company-trucks/user-mark-desktop-view :: desktop-view}">
                             </div>
                         </div>
+                        </th:block>
                     </div>
 
 
@@ -388,6 +399,9 @@
 <th:block th:fragment="~{layouts/main :: body-scripts}">
     <script src="/js/truck-record-pagination.js" defer></script>
     <script src="/js/truck-clear-report.js" defer></script>
+    <link rel="stylesheet" href="/css/truck-arrivals.css?v=16">
+    <link rel="stylesheet" href="/css/truck-user-mobile.css?v=1" media="(max-width: 767px)">
+    <script defer src="/js/truck-arrivals.js?v=20"></script>
     <script src="/js/user-record-ajax.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
 

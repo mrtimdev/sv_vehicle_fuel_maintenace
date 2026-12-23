@@ -113,8 +113,8 @@ class CompanyTruckValidationControllerTest {
         assertEquals("redirect:/company-trucks/user-record", view);
         assertEquals(complete ? Status.DEDUCTED : Status.PENDING, record.getStatus());
         assertEquals(!complete, redirect.getFlashAttributes().containsKey("error"));
-        if (complete) verify(service).saveTruck(record);
-        else verify(service, never()).saveTruck(any());
+        if (complete) verify(service).saveDeduction(record);
+        else verify(service, never()).saveDeduction(any());
     }
 
     private CompanyTruckRequestDTO request() {

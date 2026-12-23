@@ -1,6 +1,6 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org">
+<!DOCTYPE html><html xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org">
 <form th:fragment="filters(base, hasLicense)" id="filterContent" method="get" th:action="@{${base}}"
-      class="truck-filter-panel" th:classappend="${startDate == null and endDate == null and #strings.isEmpty(query) and #strings.isEmpty(licensePlate) and status == null and reviseStatus == null and clearStatus == null} ? ' hidden' : ''">
+      class="truck-filter-panel" th:classappend="${startDate == null and endDate == null and #strings.isEmpty(query) and #strings.isEmpty(licensePlate) and status == null and reviseStatus == null and clearStatus == null and syncStatus == null} ? ' hidden' : ''">
     <div class="truck-filter-heading"><strong>Filter records</strong><span>Choose dates, search details, or narrow by status.</span></div>
     <div class="truck-filter-grid">
         <div><label for="truck-filter-start">Start date</label><input id="truck-filter-start" class="datepicker" name="startDate" placeholder="Select start date" th:value="${startDate != null ? #temporals.format(startDate, 'MMM dd, yyyy') : ''}"></div>
@@ -8,6 +8,16 @@
         <div class="truck-filter-search"><label for="searchInput">Search</label><input id="searchInput" name="query" placeholder="Truck number or destination" th:value="${query}"></div>
         <div th:if="${hasLicense}"><label for="licensePlate">License plate</label><input id="licensePlate" name="licensePlate" placeholder="e.g. 3A-1167" th:value="${licensePlate}"></div>
         <div><label for="status">Fuel status</label><select id="status" name="status"><option value="">All fuel statuses</option><option th:each="value : ${statuses}" th:value="${value}" th:text="${#strings.capitalize(#strings.toLowerCase(value))}" th:selected="${status == value}"></option></select></div>
+        <div sec:authorize="hasRole('ADMIN')">
+            <label for="syncStatus">Sync Status</label>
+            <select id="syncStatus" name="syncStatus">
+                <option value="">All sync statuses</option>
+                <option value="NONE" th:selected="${syncStatus?.name() == 'NONE'}">None</option>
+                <option value="SYNCED" th:selected="${syncStatus?.name() == 'SYNCED'}">Synced</option>
+                <option value="NOT_SYNCED" th:selected="${syncStatus?.name() == 'NOT_SYNCED'}">Not synced</option>
+                <option value="FAILED" th:selected="${syncStatus?.name() == 'FAILED'}">Failed</option>
+            </select>
+        </div>
         <div><label for="reviseStatus">Revise Status</label><select id="reviseStatus" name="reviseStatus"><option value="">All revise statuses</option><option value="NONE" th:selected="${reviseStatus?.name() == 'NONE'}">None</option><option value="PENDING" th:selected="${reviseStatus?.name() == 'PENDING'}">Pending</option><option value="REVISED" th:selected="${reviseStatus?.name() == 'REVISED'}">Revised</option></select></div>
         <div><label for="clearStatus">Cleared Status</label><select id="clearStatus" name="clearStatus"><option value="">All cleared statuses</option><option value="PENDING" th:selected="${clearStatus?.name() == 'PENDING'}">Pending</option><option value="CLEARED" th:selected="${clearStatus?.name() == 'CLEARED'}">Cleared</option></select></div>
     </div>

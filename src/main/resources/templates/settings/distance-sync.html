@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<th:block th:insert="~{layouts/main :: layout(~{::content}, 'Fuel distance sync')}">
+<th:block th:fragment="content">
+<link rel="stylesheet" href="/css/application-settings.css">
+<main class="settings-page distance-sync">
+    <a th:href="@{/settings}" class="sync-back">← Application settings</a>
+    <header class="settings-hero">
+        <div class="settings-hero-icon"><i class="fas fa-route" aria-hidden="true"></i></div>
+        <div><p class="settings-eyebrow">ENGINE OIL &amp; GREASING</p>
+            <h1>Sync past deductions</h1>
+            <p>Choose fuel record dates, including the first and last day. Only DEDUCTED trips qualify.</p>
+        </div>
+    </header>
+    <div th:if="${success}" class="settings-notice good" role="status" th:text="${success}"></div>
+    <div th:if="${error}" class="settings-notice bad" role="alert" th:text="${error}"></div>
+    <section class="settings-card" th:if="${failedDeletions != null and !failedDeletions.empty}">
+        <h2>Failed distance removals</h2>
+        <form th:each="entry : ${failedDeletions}" method="post"
+              th:action="@{/settings/distance-sync/remove/{key}(key=${entry.recordKey})}">
+            <span th:text="|${entry.recordKey} · ${entry.plate} · ${entry.km} KM|"></span>
+            <button type="submit">Retry removal</button>
+        </form>
+    </section>
+    <div th:unless="${active}" class="settings-notice bad">Deduction sync is off. You can preview trips, but sending requires fuel distance sync to be enabled and configured.</div>
+    <form class="settings-card sync-filter" method="get" th:action="@{/settings/distance-sync}">
+        <label>From<input type="date" name="from" th:value="${from}" required></label>
+        <label>Through<input type="date" name="to" th:value="${to}" required></label>
+        <label>Truck type<select name="fleet">
+            <option value="BOTH" th:selected="${fleet == 'BOTH'}">Big and small trucks</option>
+            <option value="BIG" th:selected="${fleet == 'BIG'}">Big trucks</option>
+            <option value="SMALL" th:selected="${fleet == 'SMALL'}">Small trucks</option>
+        </select></label>
+        <button type="submit">Preview trips</button>
+    </form>
+    <section class="settings-card sync-results" th:if="${rows != null}">
+        <h2 th:text="|${from} to ${to}|"></h2>
+        <div class="sync-scroll">
+            <table>
+                <thead><tr><th>Truck type</th><th>Deducted</th><th>Synced</th>
+                    <th>Invalid</th><th>Ready</th><th>Ready KM</th></tr></thead>
+                <tbody><tr th:each="row : ${rows}">
+                    <th scope="row" th:text="${row.fleet}"></th>
+                    <td th:text="${row.deducted}"></td><td th:text="${row.synced}"></td>
+                    <td th:text="${row.invalid}"></td>
+                    <td><strong th:text="${row.eligible}"></strong></td>
+                    <td th:text="${#numbers.formatDecimal(row.km,1,'COMMA',2,'POINT')}"></td>
+                </tr></tbody>
+            </table>
+        </div>
+        <p>Synced trips are skipped. Invalid trips lack a plate or positive distance.
+            Small trucks with zero or blank KM use total fuel after loans divided by 0.3.</p>
+        <p th:if="${eligible == 0}" role="status">No new trips to sync for this range.</p>
+        <form th:if="${active and eligible > 0}" method="post" th:action="@{/settings/distance-sync}">
+            <input type="hidden" name="from" th:value="${from}">
+            <input type="hidden" name="to" th:value="${to}">
+            <input type="hidden" name="fleet" th:value="${fleet}">
+            <p><strong>Check manual imports first.</strong> Distances entered separately in Engine Oil have no fuel record ID and cannot be detected here.</p>
+            <button type="submit" th:text="${'Sync ' + eligible + (eligible == 1 ? ' trip' : ' trips')}"></button>
+        </form>
+    </section>
+</main>
+</th:block>
+</th:block>
+</html>

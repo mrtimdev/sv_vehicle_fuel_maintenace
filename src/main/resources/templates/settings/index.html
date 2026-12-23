@@ -12,6 +12,32 @@
             <section class="settings-card" aria-labelledby="settings-maintenance-heading">
                 <header class="settings-card-heading"><span class="settings-group-icon teal"><i class="fas fa-tools" aria-hidden="true"></i></span><div><h2 id="settings-maintenance-heading" th:text="#{settings.ui.maintenance}">Truck maintenance</h2><p th:text="#{settings.ui.maintenance_help}">Visibility and maintenance restrictions</p></div></header>
 <div class="settings-option"><div><label for="allowTruckMaintenanceStatus" th:text="#{maintenance.gate.setting}"></label><p th:text="#{maintenance.gate.setting_description}"></p></div><label class="settings-switch"><input id="allowTruckMaintenanceStatus" name="allowTruckMaintenanceStatus" type="checkbox" value="true" th:checked="${applicationSetting.allowTruckMaintenanceStatus}" th:attr="aria-label=#{maintenance.gate.setting}"><span aria-hidden="true"></span></label></div><div class="settings-option"><div><label for="showFatsAndOilMaintenance" th:text="#{settings.ui.visibility}"></label><p th:text="#{settings.ui.visibility_help}"></p></div><label class="settings-switch"><input id="showFatsAndOilMaintenance" name="showFatsAndOilMaintenance" type="checkbox" value="true" th:checked="${applicationSetting.showFatsAndOilMaintenance}" th:attr="aria-label=#{settings.ui.visibility}"><span aria-hidden="true"></span></label></div>
+                <div class="settings-option">
+                    <div><label for="arrivalAutoReply">Telegram auto-replies for truck arrivals</label>
+                        <p>Reply to the original arrival when a destination is recorded, a fuel record is created and deduction completes. Requires an active Truck arrival bot. The initial notification remains manual.</p></div>
+                    <label class="settings-switch"><input id="arrivalAutoReply" name="arrivalAutoReply" type="checkbox"
+                        value="true" th:checked="${applicationSetting.arrivalAutoReply}"><span aria-hidden="true"></span></label>
+                </div>
+                <div class="settings-option">
+                    <div><label for="arrivalReminderMinutes">ចន្លោះពេលជូនដំណឹងឡានមកដល់ និងចូលយានដ្ឋាន (នាទី)</label>
+                        <p>Wait between manual Telegram reminders for the same truck arrival or garage maintenance cycle. Default 5 minutes.</p></div>
+                    <input id="arrivalReminderMinutes" name="arrivalReminderMinutes" type="number" min="1" required
+                           style="width:6rem;padding:6px 10px;border:1px solid #94a3b8;border-radius:8px"
+                           th:value="${applicationSetting.arrivalReminderMinutes}">
+                </div>
+                <div class="settings-option">
+                    <div><label for="fuelDistanceSync">Sync truck distance on “Mark as Deducted”</label>
+                        <p>Send Total KM when fuel is deducted. A trip already synced counts only once.</p><div class="settings-links"><a sec:authorize="hasAuthority('SETTING_UPDATE')" th:href="@{/settings/distance-sync}">Sync past deductions by date →</a></div></div>
+                    <label class="settings-switch"><input id="fuelDistanceSync" name="fuelDistanceSync" type="checkbox"
+                        value="true" th:checked="${applicationSetting.fuelDistanceSync}"><span aria-hidden="true"></span></label>
+                </div>
+                <div class="settings-option">
+                    <div><label for="fuelTripSync">Sync truck distance from Fuel Trips</label>
+                        <p>Sync Big and Small Truck trips immediately when added, imported, edited or revised.
+                           Clearing or deleting a trip removes its distance. Turning this on leaves existing trips unchanged.</p></div>
+                    <label class="settings-switch"><input id="fuelTripSync" name="fuelTripSync" type="checkbox"
+                        value="true" th:checked="${applicationSetting.fuelTripSync}"><span aria-hidden="true"></span></label>
+                </div>
             </section>
             <section class="settings-card" aria-labelledby="settings-fuel-heading">
                 <header class="settings-card-heading"><span class="settings-group-icon blue"><i class="fas fa-gas-pump" aria-hidden="true"></i></span><div><h2 id="settings-fuel-heading" th:text="#{settings.ui.fuel}">Fuel access</h2><p th:text="#{settings.ui.fuel_help}">Cabinet assignments and operator shifts</p></div></header>

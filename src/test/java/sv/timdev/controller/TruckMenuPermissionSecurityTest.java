@@ -197,16 +197,18 @@ class TruckMenuPermissionSecurityTest {
         assertEquals("duplicate-data/index", controller.index(model, null));
         assertEquals(false, model.get("canManage"));
         verifyNoInteractions(service);
-        controller.data(1, 0, 10, null, null, "", "", "PENDING", "ALL", "PENDING");
+        controller.data(1, sv.timdev.repository.DuplicateDataRepository.Fleet.BIG, 0, 10, null, null, "", "", "PENDING", "ALL", "PENDING");
         verify(service).list(any(), eq(0), eq(10));
         var response = new org.springframework.mock.web.MockHttpServletResponse();
-        controller.export(1, 0, 10, null, null, "route", "plate", "PENDING", "ALL", "PENDING", "all", response);
+        controller.export(1, sv.timdev.repository.DuplicateDataRepository.Fleet.SMALL, 0, 10, null, null, "route", "plate", "PENDING", "ALL", "PENDING", "all", response);
         assertEquals("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", response.getContentType());
         assertTrue(response.getHeader("Content-Disposition").contains(".xlsx"));
         verify(service).exportExcel(argThat(filter -> "plate".equals(filter.licensePlate()) && "route".equals(filter.query())), eq(0), eq(10), eq("all"), any());
 
         assertThrows(AccessDeniedException.class, () -> controller.check(1L, 1, principal));
         assertThrows(AccessDeniedException.class, () -> controller.clear(1L, 1, principal));
+        assertThrows(AccessDeniedException.class, () -> controller.clearSmall(1L, 4, principal));
+        assertThrows(AccessDeniedException.class, () -> controller.checkSmall(1L, 4, principal));
         verify(service, never()).review(any(), anyInt(), anyBoolean(), any());
         var review=new sv.timdev.entity.Permission();review.setName("DUPLICATE_DATA_REVIEW");account.setPermissions(java.util.Set.of(review));
         authenticate("ROLE_USER","DUPLICATE_DATA_ACCESS","DUPLICATE_DATA_REVIEW");
@@ -215,6 +217,8 @@ class TruckMenuPermissionSecurityTest {
         controller.check(1L, 1, principal); controller.clear(1L, 2, principal);
         verify(service).review(1L, 1, false, account);
         verify(service).review(1L, 2, true, account);
+        controller.clearSmall(1L, 4, principal);
+        verify(service).review(1L, 4, true, account, sv.timdev.repository.DuplicateDataRepository.Fleet.SMALL);
     }
 
     private void authenticate(String... authorities) {

@@ -17,8 +17,9 @@ public class TruckMaintenanceOperationGate {
     private final org.springframework.context.MessageSource messages;
     public String blockedMessage(){return messages.getMessage("maintenance.gate.blocked",null,org.springframework.context.i18n.LocaleContextHolder.getLocale());}
     public record TypeStatus(TruckMaintenanceType type,TruckMaintenanceStatus status) {}
-    public record State(List<TypeStatus> types,boolean blocked,boolean notified,java.time.LocalDateTime arrivedAt) {
-        public State(List<TypeStatus> types,boolean blocked){this(types,blocked,false,null);}
+    public record State(List<TypeStatus> types,boolean blocked,boolean notified,java.time.LocalDateTime arrivedAt,
+                        List<String> garageHistory, long garageWait) {
+        public State(List<TypeStatus> types,boolean blocked){this(types,blocked,false,null,List.of(),0);}
     }
 
     @Transactional(readOnly=true)
@@ -32,6 +33,7 @@ public class TruckMaintenanceOperationGate {
             if(previous==null || (!previous.isActive() && h.isActive())) types.put(h.getMaintenanceType(),h);
         }
         var result=new HashMap<Long,State>();
+        int minutes = settings.arrivalReminderMinutes();
         for(Long id:ids){
             var types=grouped.getOrDefault(id,new EnumMap<>(TruckMaintenanceType.class));
             boolean blocked=types.values().stream().anyMatch(h->h.isActive() && h.getTruckMaintenance().getStatus()==TruckMaintenanceStatus.CLOSED);
@@ -41,7 +43,13 @@ public class TruckMaintenanceOperationGate {
             var closed=types.values().stream().filter(h->h.isActive() && h.getTruckMaintenance().getStatus()==TruckMaintenanceStatus.CLOSED).toList();
             boolean notified=!closed.isEmpty() && closed.stream().allMatch(h->h.getGarageArrivedAt()!=null);
             var arrivedAt=types.values().stream().map(h->h.getGarageArrivedAt()).filter(Objects::nonNull).max(java.time.LocalDateTime::compareTo).orElse(null);
-            if(!display.isEmpty()) result.put(id,new State(display,blocked,notified,arrivedAt));
+            if (!display.isEmpty()) {
+                var reminders = GarageReminders.forCycle(blocked ? closed : types.values());
+                if (closed.stream().anyMatch(h -> h.getGarageReminderCycle() != null)) {
+                    notified = !reminders.times().isEmpty();
+                }
+                result.put(id,new State(display,blocked,notified,arrivedAt,reminders.lines(),reminders.remaining(minutes)));
+            }
         }
         return result;
     }

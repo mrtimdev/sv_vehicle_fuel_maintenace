@@ -32,7 +32,7 @@ class DestinationStoreTest {
         DestinationService destinationService = mock(DestinationService.class);
         DestinationInvoiceService invoiceService = mock(DestinationInvoiceService.class);
         PermissionChecker permissionChecker = mock(PermissionChecker.class);
-        when(permissionChecker.hasRole("ADMIN")).thenReturn(true);
+        when(permissionChecker.hasAny("DESTINATION_CREATE", "DESTINATION_UPDATE", "DESTINATION_DELETE")).thenReturn(true);
         DestinationController controller = new DestinationController(
                 destinationService, invoiceService, null, null,
                 mock(NotificationService.class), permissionChecker);

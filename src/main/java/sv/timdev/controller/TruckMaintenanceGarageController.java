@@ -18,7 +18,8 @@ public class TruckMaintenanceGarageController {
     public Map<String,Object> notifySmallArrival(@PathVariable Long id,java.util.Locale locale){return response(arrivals.notifySmallArrival(id),locale);}
     private Map<String,Object> response(sv.timdev.service.TruckMaintenanceGarageNotificationService.Notice notice,java.util.Locale locale){
         var formatted=notice.arrivedAt().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd hh:mm a",java.util.Locale.ENGLISH));
-        return Map.of("message",messages.getMessage(notice.partial()?"maintenance.gate.partial":"maintenance.gate.sent",null,locale),"notified",true,"arrival",messages.getMessage("maintenance.gate.arrived",new Object[]{formatted},locale));
+        return Map.of("history", notice.history(), "waitSeconds", notice.waitSeconds(), "coolingDown", notice.coolingDown(),
+                "message",messages.getMessage(notice.coolingDown()?"maintenance.gate.wait":notice.partial()?"maintenance.gate.partial":"maintenance.gate.sent",null,locale),"notified",true,"arrival",messages.getMessage("maintenance.gate.arrived",new Object[]{formatted},locale));
     }
     @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
     public org.springframework.http.ResponseEntity<?> error(org.springframework.web.server.ResponseStatusException failure,java.util.Locale locale){

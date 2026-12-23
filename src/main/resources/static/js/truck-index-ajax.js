@@ -50,6 +50,9 @@ jQuery(function ($) {
         headerObserver.observe(table.parentElement);
         update();
     }
+    function fuelStatusForSync(state) {
+        return state === 'NOT_SYNCED' ? 'PENDING' : state === 'NONE' ? 'DEDUCTED' : '';
+    }
     function restoreFilters(url) {
         $('#filterContent [name]').each(function(){const value=url.searchParams.get(this.name)||''; if(this._flatpickr) this._flatpickr.setDate(value || null,false,'M d, Y'); else $(this).val(value);});
     }
@@ -57,6 +60,8 @@ jQuery(function ($) {
         const target=new URL(url,location.origin);
         ['export','all'].forEach(key=>target.searchParams.delete(key));
         target.pathname=base;
+        const syncStatus = target.searchParams.get('syncStatus');
+        if (syncStatus) target.searchParams.set('status', fuelStatusForSync(syncStatus));
         if(reset) selected.clear();
         const ticket=++generation;
         request?.abort(); headerObserver?.disconnect(); loading=true; closeMenu(); skeleton(); results.attr('aria-busy','true'); updateSelection();
@@ -91,6 +96,12 @@ jQuery(function ($) {
     $('#truck-clear-selection').on('click',()=>{selected.clear();updateSelection();});
     $('#truck-export-scope').on('change',updateSelection);
     root.on('submit','form[method="get"]',function(event){event.preventDefault();const url=new URL(base,location.origin);url.search=new URLSearchParams($(this).serialize());url.searchParams.set('page','0');if(!url.searchParams.has('size'))url.searchParams.set('size',current.searchParams.get('size')||'20');load(url,'push',this.id==='filterContent');});
+    root.on('change', '#syncStatus', function () {
+        if (this.value) $('#filterContent [name="status"]').val(fuelStatusForSync(this.value));
+    });
+    root.on('change', '#filterContent [name="status"]', function () {
+        if (this.value !== fuelStatusForSync($('#syncStatus').val())) $('#syncStatus').val('');
+    });
     root.on('change','[data-truck-page-size]',function(){ $(this.form).trigger('submit'); });
     root.on('click','#toggleFilter',function(event){event.preventDefault();$('#filterContent').stop(true,true).slideToggle();});
     root.on('click','.maintenance-toggle',function(){ $(this).next('.maintenance-details').stop(true,true).slideToggle(200);$(this).find('i').toggleClass('fa-eye fa-eye-slash'); });
@@ -110,6 +121,22 @@ jQuery(function ($) {
             .always(function(){mutating=false;updateSelection();});
     }
     $('#truck-delete-selected').on('click',()=>deleteRecords([...selected.keys()].map(Number)));
+    root.on('click', '.distance-sync-retry', function () {
+        if (mutating || loading || this.disabled) return;
+        const button = $(this);
+        const id = button.attr('data-record-id');
+        mutating = true;
+        button.prop('disabled', true).find('span').text('Syncing…');
+        updateSelection();
+        message('Syncing distance for record #' + id + '…');
+        $.ajax({url: base + '/ajax/distance-sync/' + encodeURIComponent(id), method: 'POST', headers: csrf(), dataType: 'json'})
+            .done(data => message(data.message))
+            .fail(xhr => message(errorMessage(xhr, 'Unable to confirm distance sync. Check the record before retrying.'), true))
+            .always(() => {
+                mutating = false;
+                load();
+            });
+    });
     function changeStatus(url) {
         if(mutating)return;
         const params=new URL(url,location.origin).searchParams;params.delete('backUrl');

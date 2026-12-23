@@ -27,9 +27,9 @@ class TruckMaintenanceOperationViewTest {
     }
     @ParameterizedTest @CsvSource({"false,false","false,true","true,false","true,true"})
     void notifiedArrivalIsSavedLabelAndNoMaintenancePanelIsHidden(boolean small,boolean desktop){
-        var state=new State(List.of(new TypeStatus(TruckMaintenanceType.ENGINE_OIL_CHANGE,TruckMaintenanceStatus.CLOSED)),true,true,java.time.LocalDateTime.of(2026,10,8,13,29));
+        var state=new State(List.of(new TypeStatus(TruckMaintenanceType.ENGINE_OIL_CHANGE,TruckMaintenanceStatus.CLOSED)),true,true,java.time.LocalDateTime.of(2026,10,8,13,29),List.of("01:29:00 PM · អ្នកជូនដំណឹង៖ sambath"),123);
         for(var locale:List.of(Locale.ENGLISH,Locale.forLanguageTag("km"))){
-            var html=render(small,desktop,true,true,locale,state);assertTrue(html.contains("2026-10-08 01:29 PM"));assertTrue(html.contains("maintenance-garage-notify is-notified"));assertTrue(html.contains("fa-check-circle"));assertTrue(html.contains("disabled=\"disabled\""));assertTrue(html.contains("maintenance-operation-header"));assertTrue(html.contains("maintenance-operation-status is-closed"));
+            var html=render(small,desktop,true,true,locale,state);assertTrue(html.contains("2026-10-08 01:29 PM"));assertTrue(html.contains("អ្នកជូនដំណឹង៖ sambath"));assertTrue(html.contains("data-wait=\"123\""));assertTrue(html.contains("disabled=\"disabled\""));assertTrue(html.contains("maintenance-operation-header"));assertTrue(html.contains("maintenance-operation-status is-closed"));
             var empty=render(small,desktop,false,true,locale,new State(List.of(),false));assertFalse(empty.contains("maintenance-operation-panel"));assertFalse(empty.contains("No Closed maintenance"));assertTrue(empty.contains("action=DEDUCTED"));
         }
     }
@@ -45,7 +45,7 @@ class TruckMaintenanceOperationViewTest {
     String render(boolean small,boolean desktop,boolean blocked,boolean enabled,Locale locale){return render(small,desktop,blocked,enabled,locale,new State(List.of(new TypeStatus(TruckMaintenanceType.GREASING,blocked?TruckMaintenanceStatus.CLOSED:TruckMaintenanceStatus.OPENED)),blocked));}
     @ParameterizedTest @CsvSource({"false,false","false,true","true,false","true,true"})
     void arrivalLabelReadsCompanyRowRatherThanMaintenanceHistory(boolean small,boolean desktop){
-        var historical=java.time.LocalDateTime.of(2026,10,8,12,0);var actual=java.time.LocalDateTime.of(2026,10,8,13,29);var state=new State(List.of(new TypeStatus(TruckMaintenanceType.GREASING,TruckMaintenanceStatus.CLOSED)),true,true,historical);
+        var historical=java.time.LocalDateTime.of(2026,10,8,12,0);var actual=java.time.LocalDateTime.of(2026,10,8,13,29);var state=new State(List.of(new TypeStatus(TruckMaintenanceType.GREASING,TruckMaintenanceStatus.CLOSED)),true,true,historical,List.of(),0);
         var html=render(small,desktop,true,true,Locale.ENGLISH,state,actual);assertTrue(html.contains("2026-10-08 01:29 PM"));assertFalse(html.contains("2026-10-08 12:00 PM"));
         var empty=render(small,desktop,true,true,Locale.ENGLISH,state,null);assertFalse(empty.contains("2026-10-08 12:00 PM"));assertFalse(empty.contains("maintenance-garage-notify is-notified"));
     }

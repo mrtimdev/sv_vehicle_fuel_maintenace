@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import sv.timdev.entity.TruckMaintenance;
 import sv.timdev.entity.TruckMaintenanceHistory;
 import sv.timdev.enums.TruckMaintenanceStatus;
+import sv.timdev.enums.TruckMaintenanceType;
 import sv.timdev.repository.TruckMaintenanceRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -39,7 +40,8 @@ public class TruckMaintenanceService {
     public record ImportResult(int inserted) {
     }
 
-    public record Opened(Long id, String plate, String reason, LocalDate date, String actor) {
+    public record StatusChanged(Long id, String plate, TruckMaintenanceType type, TruckMaintenanceStatus previous,
+            TruckMaintenanceStatus status, String actor, LocalDateTime changedAt, LocalDate openedDate, String reason) {
     }
 
     public void validate(TruckMaintenance f) {
@@ -139,8 +141,10 @@ public class TruckMaintenanceService {
         trucks.lockForMaintenance(List.of(f.getTruck().getId()));
         var history = histories.findByTruckMaintenanceId(id).orElseThrow(
                 () -> new IllegalStateException("Maintenance history is missing. Apply the history migration first."));
-        if (status == TruckMaintenanceStatus.CLOSED)
+        if (status == TruckMaintenanceStatus.CLOSED) {
             requireAvailable(f.getTruck().getId(), f.getMaintenanceType(), id);
+            resumeOrStartGarageReminders(history);
+        }
         if (status == TruckMaintenanceStatus.OPENED) {
             if (reason == null || reason.isBlank() || reason.trim().length() > 1000 || date == null)
                 throw new IllegalArgumentException("Opening requires a reason (up to 1000 characters) and a date.");
@@ -149,14 +153,39 @@ public class TruckMaintenanceService {
             f.setOpeningReason(reason.trim());
             f.setOpenedDate(date);
             f.setOpenedBy(user);
-            events.publishEvent(new Opened(f.getId(), f.getTruck().getLicensePlate(), reason.trim(), date, actor));
         }
         history.setActive(status == TruckMaintenanceStatus.CLOSED);
         histories.save(history);
+        var previous = f.getStatus();
         f.setStatus(status);
         f.setChangedAt(java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Phnom_Penh")));
         repository.save(f);
+        boolean opened = status == TruckMaintenanceStatus.OPENED;
+        events.publishEvent(new StatusChanged(id, f.getTruck().getLicensePlate(), f.getMaintenanceType(), previous,
+                status, actor, f.getChangedAt(), opened ? f.getOpenedDate() : null, opened ? f.getOpeningReason() : null));
         publishRealtime("STATUS_CHANGED", f);
+    }
+
+    // Called under the truck lock before reactivating an OPENED record.
+    private void resumeOrStartGarageReminders(TruckMaintenanceHistory history) {
+        var rows = histories.findForTruckStatuses(List.of(history.getTruck().getId()));
+        var closed = rows.stream().filter(h -> h.isActive()
+                && h.getTruckMaintenance().getStatus() == TruckMaintenanceStatus.CLOSED).findFirst();
+        if (closed.isEmpty()) {
+            boolean otherOpened = rows.stream().anyMatch(h -> h.getMaintenanceType() != history.getMaintenanceType()
+                    && h.getTruckMaintenance().getStatus() == TruckMaintenanceStatus.OPENED);
+            if (otherOpened) history.setGarageReminderCycle(UUID.randomUUID().toString());
+            return;
+        }
+
+        // Joining an ongoing cycle must not revive receipts from before the reset.
+        var active = closed.get();
+        String cycle = active.getGarageReminderCycle();
+        if (cycle != null) {
+            history.setGarageReminderCycle(cycle);
+            active.getGarageDeliveries().stream().filter(d -> cycle.equals(d.cycle()))
+                    .forEach(history.getGarageDeliveries()::add);
+        }
     }
 
     @Transactional

@@ -12,6 +12,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import sv.timdev.entity.TelegramSetting;
 import sv.timdev.service.TelegramSettingService;
+import sv.timdev.service.TruckArrivalMessage;
+import sv.timdev.service.GarageMessage;
+import sv.timdev.enums.TelegramNotificationType;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 import java.util.Map;
@@ -25,6 +29,43 @@ public class TelegramSettingController {
     @Autowired
     private TelegramSettingService telegramSettingService;
     
+    @Autowired
+    private sv.timdev.repository.DistanceSyncLogRepository distanceLogs;
+
+    @GetMapping("/distance-log")
+    public String distanceLog(@RequestParam(defaultValue = "0") int page, Model model) {
+        var newest = org.springframework.data.domain.Sort.by("id").descending();
+        model.addAttribute("issues", distanceLogs.findAll(org.springframework.data.domain.PageRequest.of(Math.max(0, page), 30, newest)));
+        return "telegram-settings/distance-log";
+    }
+
+    @org.springframework.beans.factory.annotation.Value("${maintenance.public-url:http://127.0.0.1:8082}")
+    private String maintenanceBase = "http://127.0.0.1:8082";
+
+    private void distanceTemplates(Model model, TelegramSetting setting) {
+        if (setting.getMessageLanguage() == null) setting.setMessageLanguage(TelegramSetting.Language.KM);
+        model.addAttribute("garageKm", GarageMessage.KM);
+        if (setting.getNotificationType() == TelegramNotificationType.TRUCK_MAINTENANCE) {
+            setting.setMessageTemplateKm(GarageMessage.template(setting));
+        } else if (setting.getNotificationType() == TelegramNotificationType.TRUCK_NO_PENDING) {
+            setting.setMessageTemplateKm(TruckArrivalMessage.template(setting.getMessageTemplateKm(), false));
+            setting.setMessageTemplateEn(TruckArrivalMessage.template(setting.getMessageTemplateEn(), true));
+        } else {
+            setting.setMessageTemplateKm(sv.timdev.service.DistanceMessage.template(setting, false));
+            setting.setMessageTemplateEn(sv.timdev.service.DistanceMessage.template(setting, true));
+        }
+        model.addAttribute("replySteps", sv.timdev.service.TruckReplyMessage.Step.values());
+        model.addAttribute("arrivalKm", TruckArrivalMessage.KM);
+        model.addAttribute("arrivalEn", TruckArrivalMessage.EN);
+        model.addAttribute("greasePreviewUrl", sv.timdev.service.DistanceMessage.maintenanceUrl(maintenanceBase, "shoot/fats", "3B-5196"));
+        model.addAttribute("oilPreviewUrl", sv.timdev.service.DistanceMessage.maintenanceUrl(maintenanceBase, "change/oils", "3B-5196"));
+        model.addAttribute("reminderKm", sv.timdev.service.DistanceMessage.REMINDER_KM);
+        model.addAttribute("reminderEn", sv.timdev.service.DistanceMessage.REMINDER_EN);
+        model.addAttribute("tripKm", sv.timdev.service.DistanceMessage.KM);
+        model.addAttribute("tripEn", sv.timdev.service.DistanceMessage.EN);
+        model.addAttribute("setting", setting);
+    }
+
     @GetMapping
     public String listSettings(Model model) {
          List<TelegramSetting> settings = telegramSettingService.getAllSettings();
@@ -41,10 +82,27 @@ public class TelegramSettingController {
     
     @GetMapping("/create")
     public String createSettingForm(Model model) {
-        model.addAttribute("setting", new TelegramSetting());
+        distanceTemplates(model, new TelegramSetting());
         return "telegram-settings/create";
     }
     
+    @PostMapping(value = {"/store", "/update/{id}"}, headers = "X-Requested-With=XMLHttpRequest")
+    @ResponseBody
+    public ResponseEntity<?> saveArrivalType(@PathVariable(required = false) Long id,
+                                              @ModelAttribute TelegramSetting setting) {
+        boolean garage = setting.getNotificationType() == TelegramNotificationType.TRUCK_MAINTENANCE;
+        if (!garage && setting.getNotificationType() != TelegramNotificationType.TRUCK_NO_PENDING)
+            return ResponseEntity.badRequest().body(Map.of("message","Select the truck arrival type."));
+        try {
+            setting.setId(id);
+            var saved = id == null ? telegramSettingService.saveSetting(setting)
+                                   : telegramSettingService.updateSetting(id,setting);
+            return ResponseEntity.ok(Map.of("id",saved.getId(),"message",garage ? "Garage reminder settings saved." : "Truck arrival settings saved."));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("message",ex.getMessage()));
+        }
+    }
+
     @PostMapping("/store")
     public String storeSetting(@ModelAttribute TelegramSetting setting,
                                RedirectAttributes redirectAttributes) {
@@ -68,7 +126,7 @@ public class TelegramSettingController {
     public String editSettingForm(@PathVariable Long id, Model model) {
         TelegramSetting setting = telegramSettingService.getSettingById(id)
                 .orElseThrow(() -> new RuntimeException("Setting not found"));
-        model.addAttribute("setting", setting);
+        distanceTemplates(model, setting);
         return "telegram-settings/edit";
     }
     

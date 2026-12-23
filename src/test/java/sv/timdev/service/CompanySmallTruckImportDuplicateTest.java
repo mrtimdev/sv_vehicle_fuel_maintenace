@@ -66,6 +66,7 @@ class CompanySmallTruckImportDuplicateTest {
         verify(repository).saveAll(List.of(oldRecord));
         ArgumentCaptor<CompanySmallTruck> newRecord = ArgumentCaptor.forClass(CompanySmallTruck.class);
         verify(repository).save(newRecord.capture());
+        org.junit.jupiter.api.Assertions.assertTrue(newRecord.getValue().fromImport());
         assertEquals(ReviseStatus.PENDING, newRecord.getValue().getReviseStatus());
         assertEquals(DuplicateStatus.DUPLICATED, newRecord.getValue().getDuplicateStatus());
         assertEquals("DEST-02", newRecord.getValue().getTotalDestination());

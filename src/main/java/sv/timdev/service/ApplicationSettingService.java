@@ -24,6 +24,11 @@ public class ApplicationSettingService {
     }
 
     @Transactional(readOnly = true)
+    public int arrivalReminderMinutes() {
+        return Math.max(1, getSetting().getArrivalReminderMinutes());
+    }
+
+    @Transactional(readOnly = true)
     public boolean showFatsAndOilMaintenance() {
         return repository.findFirstByOrderByIdAsc().map(ApplicationSetting::isShowFatsAndOilMaintenance).orElse(true);
     }
@@ -58,13 +63,44 @@ public class ApplicationSettingService {
     }
     @Transactional
     public void updateSettings(boolean show,boolean allowed,boolean cabinet,boolean shift,java.util.Set<sv.timdev.enums.TruckMaintenanceDuplicateField> selectedFields,User admin){
+        updateSettings(show,allowed,cabinet,shift,selectedFields,getSetting().isFuelDistanceSync(),admin);
+    }
+    @Transactional
+    public void updateSettings(boolean show,boolean allowed,boolean cabinet,boolean shift,
+            java.util.Set<sv.timdev.enums.TruckMaintenanceDuplicateField> selectedFields,boolean fuelDistanceSync,User admin){
+        updateSettings(show,allowed,cabinet,shift,selectedFields,fuelDistanceSync,getSetting().isArrivalAutoReply(),admin);
+    }
+    @Transactional
+    public void updateSettings(boolean show,boolean allowed,boolean cabinet,boolean shift,
+            java.util.Set<sv.timdev.enums.TruckMaintenanceDuplicateField> selectedFields,boolean fuelDistanceSync,
+            boolean arrivalAutoReply,User admin){
+        updateSettings(show,allowed,cabinet,shift,selectedFields,fuelDistanceSync,arrivalAutoReply,null,admin);
+    }
+
+    @Transactional
+    public void updateSettings(boolean show,boolean allowed,boolean cabinet,boolean shift,
+            java.util.Set<sv.timdev.enums.TruckMaintenanceDuplicateField> selectedFields,boolean fuelDistanceSync,
+            boolean arrivalAutoReply,Integer minutes,User admin){
+        updateSettings(show,allowed,cabinet,shift,selectedFields,fuelDistanceSync,getSetting().isFuelTripSync(),
+                arrivalAutoReply,minutes,admin);
+    }
+
+    @Transactional
+    public void updateSettings(boolean show,boolean allowed,boolean cabinet,boolean shift,
+            java.util.Set<sv.timdev.enums.TruckMaintenanceDuplicateField> selectedFields,boolean fuelDistanceSync,
+            boolean fuelTripSync,boolean arrivalAutoReply,Integer minutes,User admin){
+        if (minutes != null && minutes < 1) throw new IllegalArgumentException("Minimum interval is one minute.");
         var selected=java.util.EnumSet.noneOf(sv.timdev.enums.TruckMaintenanceDuplicateField.class);selected.addAll(selectedFields);
         String fields=selected.stream().map(Enum::name).collect(java.util.stream.Collectors.joining(","));
         boolean duplicates=!selected.isEmpty();
         var setting=getSetting();
         if(setting.getId()==null){
+            setting.setFuelDistanceSync(fuelDistanceSync);
+            setting.setFuelTripSync(fuelTripSync);
+            setting.setArrivalAutoReply(arrivalAutoReply);
+            if (minutes != null) setting.setArrivalReminderMinutes(minutes);
             setting.setTruckMaintenanceDuplicateFields(fields);setting.setCheckTruckMaintenanceDuplicates(duplicates);setting.setShowFatsAndOilMaintenance(show);setting.setAllowTruckMaintenanceStatus(allowed);setting.setRequireFuelCabinetSetup(cabinet);setting.setRequireFuelShift(shift);setting.setUpdatedBy(admin);repository.saveAndFlush(setting);
-        }else requireUpdated(repository.updateAllSettings(setting.getId(),show,allowed,cabinet,shift,duplicates,fields,admin,now()));
+        }else requireUpdated(repository.updateAllSettings(setting.getId(),show,allowed,cabinet,shift,duplicates,fields,fuelDistanceSync,fuelTripSync,arrivalAutoReply,minutes == null ? setting.getArrivalReminderMinutes() : minutes,admin,now()));
     }
 
     @Transactional

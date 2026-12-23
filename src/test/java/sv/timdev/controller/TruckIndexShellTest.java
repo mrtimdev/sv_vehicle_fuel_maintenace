@@ -15,6 +15,14 @@ class TruckIndexShellTest {
         var fuelLoanController=new FuelLoanController(loans);
         var mvc=MockMvcBuilders.standaloneSetup(bigController,smallController,fuelLoanController).build();
         for(String base:List.of("/company-trucks","/company-small-trucks","/fuel-loans"))mvc.perform(get(base).servletPath(base)).andExpect(status().isOk()).andExpect(view().name(base.substring(1)+"/index")).andExpect(model().attribute("ajaxShell",true));
+        for (String base : List.of("/company-trucks", "/company-small-trucks")) {
+            mvc.perform(get(base + "/data").servletPath(base + "/data").param("syncStatus", "FAILED"))
+                    .andExpect(status().isForbidden());
+            mvc.perform(get(base).servletPath(base).with(request -> { request.addUserRole("ADMIN"); return request; })
+                    .param("syncStatus", "NOT_SYNCED").param("status", "DEDUCTED"))
+                    .andExpect(status().isOk()).andExpect(model().attribute("status", sv.timdev.dto.Status.PENDING))
+                    .andExpect(model().attribute("syncStatus", FuelDistanceSync.State.NOT_SYNCED));
+        }
         verifyNoInteractions(big,small,maintenance);
         verify(loans, never()).list(any(), any(), any(), any(), any());
         when(big.findReportWithLicensePlate(any(),any(),any(),any(),any(),any())).thenReturn(Page.empty());

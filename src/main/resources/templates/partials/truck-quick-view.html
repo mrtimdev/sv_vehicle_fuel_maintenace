@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title th:text="${smallTruck ? 'Small Truck details' : 'Big Truck details'}"></title>
+    <link rel="stylesheet" th:href="@{/css/output.css}">
+    <link rel="stylesheet" th:href="@{/css/truck-record-details.css}">
+</head>
+<body class="truck-quick-page">
+<main class="truck-details-dialog">
+    <header class="truck-details-dialog-header">
+        <h1 th:text="${smallTruck ? 'Small Truck details' : 'Big Truck details'}"></h1>
+        <a class="truck-quick-link" th:href="${smallTruck} ? @{/company-small-trucks} : @{/company-trucks}">View list →</a>
+    </header>
+    <th:block th:if="${smallTruck}"><div th:replace="~{company-small-trucks/details :: details}"></div></th:block>
+    <th:block th:unless="${smallTruck}"><div th:replace="~{company-trucks/details :: details}"></div></th:block>
+</main>
+</body>
+</html>

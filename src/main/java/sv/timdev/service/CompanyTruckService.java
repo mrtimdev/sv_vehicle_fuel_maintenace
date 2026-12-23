@@ -70,6 +70,20 @@ public class CompanyTruckService {
         return repository.findById(id).orElse(null);
     }
 
+    @Autowired
+    private FuelDistanceSync distanceSync;
+
+    public FuelDistanceSync.PageStatus distanceStatus(List<CompanyTruck> records) {
+        return distanceSync.pageStatus("BIG-", records.stream()
+                .map(CompanyTruck::getId).toList());
+    }
+
+    // Repository.save commits the deduction before the outbound HTTP request.
+    public FuelDistanceSync.Result saveDeduction(CompanyTruck truck) {
+        saveTruck(truck);
+        return distanceSync.syncDeduction(truck);
+    }
+
     public CompanyTruck saveTruck(CompanyTruck truck) {
         return repository.save(truck);
     }
@@ -256,6 +270,11 @@ public class CompanyTruckService {
         return repository.findByFilterQueriesPage(startDate, endDate, query, pageable);
     }
 
+    public Page<CompanyTruck> findPendingUserRecords(LocalDate startDate, LocalDate endDate, String query,
+            Pageable pageable) {
+        return repository.findPageByEntryDateAndStatus(startDate, endDate, query, pageable, Status.PENDING);
+    }
+
     public Page<CompanyTruck> findByFilterQueriesPageAndStatus(LocalDate startDate, LocalDate endDate, String query,
             Pageable pageable, Status status) {
 
@@ -270,10 +289,11 @@ public class CompanyTruckService {
 
     public Page<CompanyTruck> findIndexFiltered(LocalDate startDate, LocalDate endDate, String query,
             String licensePlate, Pageable pageable, Status status, sv.timdev.enums.ReviseStatus reviseStatus,
-            sv.timdev.enums.ClearStatus clearStatus) {
-        if (reviseStatus == null && clearStatus == null)
+            sv.timdev.enums.ClearStatus clearStatus, FuelDistanceSync.State syncStatus) {
+        if (reviseStatus == null && clearStatus == null && syncStatus == null)
             return findReportWithLicensePlate(startDate, endDate, query, licensePlate, pageable, status);
-        return repository.findIndexFiltered(startDate, endDate, query, licensePlate, pageable, status, reviseStatus, clearStatus);
+        return repository.findIndexFiltered(startDate, endDate, query, licensePlate, pageable, status, reviseStatus, clearStatus,
+                syncStatus == null ? null : syncStatus.name());
     }
 
     public List<CompanyTruck> findByFilterQueriesList(LocalDate startDate, LocalDate endDate, String query,
@@ -469,6 +489,7 @@ public class CompanyTruckService {
         CompanyTruck companyTruck = convertToEntity(dto);
         companyTruck.setCreatedBy(user);
         companyTruck.setDestination(destination);
+        companyTruck.markImported();
         repository.save(companyTruck);
         completeDestination(destination);
         temporaryMatchingService.synchronize(companyTruck);

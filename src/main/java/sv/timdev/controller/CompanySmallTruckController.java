@@ -50,6 +50,8 @@ import sv.timdev.dto.CustomUserDetails;
 import sv.timdev.dto.Measurement;
 import sv.timdev.dto.RequestStatus;
 import sv.timdev.dto.Status;
+import sv.timdev.service.TruckIndexOperations;
+import sv.timdev.service.FuelDistanceSync;
 import sv.timdev.entity.CompanySmallTruck;
 import sv.timdev.entity.Truck;
 import sv.timdev.entity.User;
@@ -117,6 +119,7 @@ public class CompanySmallTruckController {
             @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
             @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
             @RequestParam(value = "status", required = false) Status status,
+            @RequestParam(value = "syncStatus", required = false) FuelDistanceSync.State syncStatus,
             @RequestParam(value = "reviseStatus", required = false) sv.timdev.enums.ReviseStatus reviseStatus,
             @RequestParam(value = "clearStatus", required = false) sv.timdev.enums.ClearStatus clearStatus,
             @RequestParam(value = "export", required = false) String export,
@@ -124,6 +127,10 @@ public class CompanySmallTruckController {
             HttpServletResponse response,
             RedirectAttributes redirectAttributes) throws IOException {
 
+        if (syncStatus != null && !request.isUserInRole("ADMIN"))
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
+        model.addAttribute("syncStatus", syncStatus);
+        if (syncStatus != null) status = syncStatus.fuelStatus();
         model.addAttribute("reviseStatus", reviseStatus);
         model.addAttribute("clearStatus", clearStatus);
         boolean dataRequest = request.getServletPath().endsWith("/data");
@@ -142,10 +149,8 @@ public class CompanySmallTruckController {
         model.addAttribute("ajaxShell", false);
         model.addAttribute("requestPathWithParams",
                 "/company-small-trucks" + (request.getQueryString() == null ? "" : "?" + request.getQueryString()));
-        if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.BAD_REQUEST, "Start date cannot be after end date.");
-        }
+        var filter = new TruckIndexOperations.Filter(startDate, endDate, query, null, status,
+                reviseStatus, clearStatus, syncStatus);
 
         // ===== SIZE / ALL =====
         boolean fetchAll = "all".equalsIgnoreCase(sizeParam);
@@ -159,20 +164,10 @@ public class CompanySmallTruckController {
                 ? Pageable.unpaged(sort)
                 : PageRequest.of(page, size, sort);
 
-        // ===== QUERY =====
-        Page<CompanySmallTruck> resultPage = (reviseStatus == null && clearStatus == null
-                ? service.findByFilterQueriesPageAndStatus(startDate, endDate, query,
-                        pageable, status)
-                : service.findIndexFiltered(startDate, endDate, query,
-                        pageable, status, reviseStatus, clearStatus));
-
+        Page<CompanySmallTruck> resultPage = filter.smallPage(service, pageable);
         if (!fetchAll && page > 0 && page >= resultPage.getTotalPages()) {
             page = Math.max(0, resultPage.getTotalPages() - 1);
-            resultPage = (reviseStatus == null && clearStatus == null
-                    ? service.findByFilterQueriesPageAndStatus(startDate, endDate, query,
-                            PageRequest.of(page, size, sort), status)
-                    : service.findIndexFiltered(startDate, endDate, query, PageRequest.of(page, size, sort), status,
-                            reviseStatus, clearStatus));
+            resultPage = filter.smallPage(service, PageRequest.of(page, size, sort));
         }
         List<CompanySmallTruck> trucks = resultPage.getContent();
 
@@ -197,6 +192,7 @@ public class CompanySmallTruckController {
 
         // ===== MODEL =====
         model.addAttribute("trucks", trucks);
+        model.addAttribute("distanceSync", service.distanceStatus(trucks));
         model.addAttribute("currentPage", page);
         model.addAttribute("totalPages", totalPages);
         model.addAttribute("pageSize", sizeParam);
@@ -224,8 +220,23 @@ public class CompanySmallTruckController {
         return Math.min(endIndex, totalElements);
     }
 
-    // --- Create Form ---
-    @GetMapping("/{id}/details")
+    @org.springframework.beans.factory.annotation.Autowired
+    private sv.timdev.service.TruckQuickLinks quickLinks;
+
+    @GetMapping(value = "/{token}/details", params = "quickView=true")
+    public String quickView(@PathVariable String token, Model model) {
+        details(quickLinks.decode(true, token), model);
+        model.addAttribute("smallTruck", true);
+        return "partials/truck-quick-view";
+    }
+
+    @GetMapping(value = "/{id}/details", params = "!quickView")
+    public String modalDetails(@PathVariable Long id, Model model) {
+        String fragment = details(id, model);
+        if (quickLinks.configured()) model.addAttribute("quickUrl", quickLinks.path(true, id));
+        return fragment;
+    }
+
     public String details(@PathVariable Long id, Model model) {
         CompanySmallTruck record = service.findById(id)
                 .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
@@ -725,6 +736,7 @@ public class CompanySmallTruckController {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM dd, yyyy");
         String dateString = truck.getDate().format(formatter);
 
+        java.math.BigDecimal totalFuel = null;
         switch (action.toUpperCase()) {
             case "DEDUCTED" -> {
                 if (truck.getClearStatus() == sv.timdev.enums.ClearStatus.CLEARED) {
@@ -757,6 +769,7 @@ public class CompanySmallTruckController {
                     return "redirect:/fuel-shifts?required=true&returnTo=/company-small-trucks/user-record";
                 }
                 var fuelBalance = fuelLoanService.companySmallTruckBalances(List.of(truck)).get(truck.getId());
+                totalFuel = fuelBalance == null ? null : fuelBalance.remainingQuantity();
                 // allow for fuel teams to mark deducted even if fuel balance is 0, as they may
                 // have already filled the fuel and just forgot to mark it deducted
                 // if (fuelBalance == null || fuelBalance.isDepleted()) {
@@ -864,7 +877,15 @@ public class CompanySmallTruckController {
             }
         }
 
-        service.saveTruck(truck);
+        if ("DEDUCTED".equalsIgnoreCase(action)) {
+            var result = service.saveDeduction(truck, totalFuel);
+            if (result != null && !result.message.isBlank()) {
+                redirectAttributes.addFlashAttribute("success",
+                        redirectAttributes.getFlashAttributes().get("success") + ". " + result.message);
+            }
+        } else {
+            service.saveTruck(truck);
+        }
         if ("DEDUCTED".equalsIgnoreCase(action) && requestId != null) {
             truckMaintenanceStatusService.markApprovedRequestDeducted(requestId, id);
         }
@@ -967,6 +988,9 @@ public class CompanySmallTruckController {
     }
 
     // for user's records
+    @org.springframework.beans.factory.annotation.Autowired
+    private sv.timdev.service.TruckArrivals truckArrivals;
+
     @GetMapping("/user-record")
     public Object companySmallTrucksForUser(Model model,
             @RequestParam(value = "page", defaultValue = "0") int page,
@@ -977,6 +1001,7 @@ public class CompanySmallTruckController {
             @RequestParam(value = "startDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate startDate,
             @RequestParam(value = "endDate", required = false) @DateTimeFormat(pattern = "MMM dd, yyyy") LocalDate endDate,
             @RequestParam(value = "export", required = false) String export,
+            @RequestParam(defaultValue = "false") boolean noPending,
             HttpServletResponse response,
             RedirectAttributes redirectAttributes) throws IOException {
 
@@ -995,19 +1020,16 @@ public class CompanySmallTruckController {
             size = Integer.parseInt(sizeParam);
         }
 
-        List<CompanySmallTruck> allTrucks;
+        if (query == null || query.isBlank()) query = licensePlate;
+        if (query != null) query = query.strip();
         Sort sortByIdDesc = Sort.by(Sort.Direction.DESC, "id");
-
-        allTrucks = service.findByFilterQueriesListAndSortAndStatus(startDate, endDate, query, sortByIdDesc,
-                Status.PENDING);
-
-        if (showAll) {
-            trucks = allTrucks;
+        if (noPending) {
+            trucks = List.of();
+        } else if (showAll) {
+            trucks = service.findByFilterQueriesListAndSortAndStatus(startDate, endDate, query, sortByIdDesc, Status.PENDING);
         } else {
             Pageable pageable = PageRequest.of(page, size, sortByIdDesc);
-            Page<CompanySmallTruck> truckPage = service.findByFilterQueriesPageAndStatus(startDate, endDate, query,
-                    pageable, Status.PENDING);
-
+            var truckPage = service.findPendingUserRecords(startDate, endDate, query, pageable);
             trucks = truckPage.getContent();
             totalPages = truckPage.getTotalPages();
         }
@@ -1029,6 +1051,9 @@ public class CompanySmallTruckController {
         model.addAttribute("truckStatuses", truckMaintenanceStatusService.getStatuses(
                 trucks.stream().map(data -> data.getTruck().getLicensePlate()).toList()));
         model.addAttribute("fuelLoanBalances", fuelLoanService.companySmallTruckBalances(trucks));
+        model.addAttribute("noPending", noPending);
+        if (noPending || (trucks.isEmpty() && page == 0 && query != null && !query.isBlank()))
+            truckArrivals.candidates(model, sv.timdev.enums.TruckSize.SMALL, query, page, size, showAll);
         return "company-small-trucks/trucks_for_users_mark";
     }
 

@@ -4,6 +4,7 @@
         <div><span class="truck-details-eyebrow" th:text="${'Record #' + record.id}"></span><h3 th:text="${record.truck?.licensePlate ?: '—'}"></h3><p th:text="${record.date != null ? #temporals.format(record.date, 'dd MMM yyyy') : '—'}"></p></div>
         <span class="truck-details-status" th:text="${record.status}"></span>
     </section>
+    <a class="truck-quick-link" th:if="${quickUrl != null}" th:href="${quickUrl}" target="_blank" rel="noopener noreferrer">Open quick view ↗</a>
     <section class="truck-details-metrics" aria-label="Fuel summary">
         <div><span>Fuel quantity</span><strong th:text="${record.litreQuantityFormat}"></strong></div>
         <div><span>Loan</span><strong th:text="${balance?.loanQuantityFormat ?: '—'}"></strong></div>

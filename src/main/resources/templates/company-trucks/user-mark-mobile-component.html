@@ -366,7 +366,7 @@
                 <div class="flex gap-2"
                     th:with="deductionUrl=@{/company-trucks/status/update(id=${data.id}, action='DEDUCTED', requestId=${setting.showFatsAndOilMaintenance and maintenance != null and maintenance.hasAnyApprovedRequest() ? (maintenance.hasApprovedFatsRequest() ? maintenance.fats.request.id : maintenance.oils.request.id) : null}, backUrl=${requestPathWithParams})}">
                     <!-- Has invoice: JS-gated button -->
-                    <button th:if="${data.status.name == 'PENDING' and data.destination?.invoice != null}" type="button"
+                    <button th:if="${data.status.name == 'PENDING' and !fuelBalance.depleted and data.destination?.invoice != null}" type="button"
                         class="mark-deducted-submit flex-1 px-4 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-xl text-center transition-all duration-200 shadow-md"
                         th:classappend="${invoiceOk} ? 'hover:from-blue-600 hover:to-blue-700 hover:shadow-lg cursor-pointer' : 'opacity-50 cursor-not-allowed'"
                         th:disabled="${!invoiceOk}"
@@ -374,16 +374,16 @@
                         <i class="fa fa-check-double mr-2"></i> Mark Deducted
                     </button>
                     <!-- No invoice: direct link -->
-                    <a th:if="${data.status.name == 'PENDING' and (data.destination == null or data.destination.invoice == null)}"
+                    <a th:if="${data.status.name == 'PENDING' and !fuelBalance.depleted and (data.destination == null or data.destination.invoice == null)}"
                         th:href="${deductionUrl}"
                         class="flex-1 px-4 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-xl hover:from-blue-600 hover:to-blue-700 text-center transition shadow-md">
                         <i class="fa fa-check-double mr-2"></i> Mark Deducted
                     </a>
-                    <!-- <button th:if="${data.status.name == 'PENDING'}" type="button" disabled aria-disabled="true"
+                    <button th:if="${data.status.name == 'PENDING' and fuelBalance.depleted}" type="button" disabled aria-disabled="true"
                         title="No fuel balance remaining"
                         class="flex-1 px-4 py-3 bg-blue-600 text-white font-semibold rounded-xl text-center cursor-not-allowed opacity-50">
                         <i class="fa fa-check-double mr-2" aria-hidden="true"></i> Mark Deducted
-                    </button> -->
+                    </button>
                 </div>
             </div>
             <!-- <th:block th:replace="~{partials/truck-clear-report :: control(${data}, '/company-trucks')}"></th:block> -->

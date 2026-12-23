@@ -1,11 +1,19 @@
 <!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org">
 <th:block th:fragment="panel(data,state,module)">
-<section th:if="${state != null and !state.types.isEmpty()}" class="maintenance-operation-panel" th:classappend="${state.blocked} ? 'is-blocked'" th:attr="data-maintenance-record=${module + ':' + data.id}">
+<section th:if="${state != null and !state.types.isEmpty()}" class="maintenance-operation-panel" th:classappend="${state.blocked} ? 'is-blocked'" th:attr="data-garage-truck=${data.truck.id},data-maintenance-record=${module + ':' + data.id}">
     <div class="maintenance-operation-header"><h4><i class="fas fa-tools" aria-hidden="true"></i><span th:text="#{maintenance.gate.title}">Truck maintenance</span></h4><span class="maintenance-operation-status" th:classappend="${state.blocked} ? 'is-closed' : 'is-opened'" th:text="${#messages.msg(state.blocked ? 'maintenance.modal.closed' : 'maintenance.modal.opened')}"></span></div>
     <div class="maintenance-operation-types"><span th:each="item : ${state.types}" th:if="${!state.blocked or item.status.name() == 'CLOSED'}" class="maintenance-operation-type"><strong th:text="${#messages.msg('maintenance.type.'+item.type.name())}"></strong></span></div>
     <p th:if="${state.blocked}" th:text="#{maintenance.gate.blocked}"></p>
     <small class="maintenance-operation-arrival" th:hidden="${data.garageArrivedAt == null}" th:text="${data.garageArrivedAt != null ? #messages.msg('maintenance.gate.arrived',#temporals.format(data.garageArrivedAt,'yyyy-MM-dd hh:mm a',T(java.util.Locale).ENGLISH)) : ''}"></small>
-    <button th:if="${state.blocked}" type="button" class="maintenance-garage-notify" th:classappend="${data.garageArrivedAt != null} ? 'is-notified'" th:disabled="${data.garageArrivedAt != null}" th:attr="data-url=@{/{module}/user-record/{id}/garage-arrival(module=${module},id=${data.id})},data-sending=#{maintenance.gate.sending},data-failed=#{maintenance.gate.failed},data-notified=#{maintenance.gate.notified}"><i class="fas" th:classappend="${data.garageArrivedAt != null} ? 'fa-check-circle' : 'fa-bell'" aria-hidden="true"></i><span th:text="${data.garageArrivedAt != null} ? #{maintenance.gate.notified} : #{maintenance.gate.notify}"></span></button>
+    <details class="garage-reminders" th:hidden="${state.garageHistory.empty}">
+        <summary>បានជូនដំណឹង <span th:text="${state.garageHistory.size()}"></span> លើក</summary>
+        <ol><li th:each="line : ${state.garageHistory}" th:text="${line}"></li></ol>
+    </details>
+    <button th:if="${state.blocked}" type="button" class="maintenance-garage-notify"
+            th:disabled="${state.garageWait > 0}"
+            th:attr="data-url=@{/{module}/user-record/{id}/garage-arrival(module=${module},id=${data.id})},data-sending=#{maintenance.gate.sending},data-failed=#{maintenance.gate.failed},data-notify=#{maintenance.gate.notify},data-wait=${state.garageWait},data-count=${state.garageHistory.size()}">
+        <i class="fas fa-bell" aria-hidden="true"></i><span th:text="#{maintenance.gate.notify}"></span>
+    </button>
     <p class="maintenance-operation-result" role="status" hidden></p>
 </section>
 </th:block></html>
